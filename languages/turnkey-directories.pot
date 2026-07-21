@@ -1,0 +1,3908 @@
+# Copyright (C) 2026 turnkey.directories
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: TurnKey Directories 3.1.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/turnkey-directories\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-07-13T08:39:20+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: turnkey-directories\n"
+
+#. Plugin Name of the plugin
+#: turnkey-directories.php:3
+#: admin/partials/admin-tabs.php:115
+msgid "TurnKey Directories"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: turnkey-directories.php:4
+msgid "https://turnkeydirectories.com/getting-started/"
+msgstr ""
+
+#. Description of the plugin
+#: turnkey-directories.php:5
+msgid "Build a high-performance business directory: create listings manually, dynamic directory pages, LocalBusiness schema, and XML + HTML sitemaps."
+msgstr ""
+
+#. Author of the plugin
+#: turnkey-directories.php:7
+msgid "turnkey.directories"
+msgstr ""
+
+#. Author URI of the plugin
+#: turnkey-directories.php:8
+msgid "https://turnkeydirectories.com/"
+msgstr ""
+
+#: admin/class-turnkeydir-admin-listings.php:44
+msgid "Invalid listing ID."
+msgstr ""
+
+#: admin/class-turnkeydir-admin-listings.php:51
+#: includes/class-turnkeydir-listing-editor.php:795
+msgid "Listing not found."
+msgstr ""
+
+#: admin/class-turnkeydir-admin-settings.php:271
+msgid "Settings saved. Cache cleared to reflect color changes."
+msgstr ""
+
+#: admin/class-turnkeydir-admin-settings.php:309
+msgid "Settings saved. Cache cleared to reflect font changes."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:213
+msgid "Select a property..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:214
+msgid "No GA4 properties found"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:215
+msgid "Failed to load properties. You can enter your Property ID manually below."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:216
+#: admin/class-turnkeydir-installation-wizard.php:175
+#: admin/partials/tabs/settings.php:381
+#: admin/partials/wizard-google.php:575
+msgid "Saving..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:217
+#: admin/partials/tabs/analytics.php:85
+#: admin/partials/tabs/analytics.php:105
+msgid "Save & Start Sync"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:218
+msgid "Failed to save property"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:219
+msgid "Please enter a GA4 Property ID (numeric)."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:220
+msgid "Syncing..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:221
+msgid "Fetching data..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:222
+#: admin/partials/tabs/analytics.php:50
+msgid "Refresh"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:223
+#: admin/partials/tabs/analytics.php:238
+msgid "Fetch Analytics Data"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:224
+msgid "Sync failed. Please try again."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:225
+msgid "No data available for this period."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:226
+#: admin/partials/tabs/analytics.php:380
+#: admin/partials/tabs/analytics.php:410
+#: admin/partials/tabs/analytics.php:431
+msgid "Clicks"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:227
+#: admin/partials/tabs/analytics.php:252
+msgid "Visitors"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:228
+#: admin/partials/tabs/analytics.php:302
+msgid "Impressions"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:247
+#: admin/partials/tabs/listings.php:180
+msgid "Loading listings..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:248
+msgid "No Listings Found"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:249
+msgid "Add a listing to get started with your directory."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:250
+msgid "Add a Listing"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:251
+msgid "Please select an action."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:252
+msgid "Please select at least one listing."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:253
+msgid "Are you sure you want to delete the selected listings? This cannot be undone."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:254
+msgid "selected"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:255
+msgid "Preparing export..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:256
+msgid "Export complete. Download started."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:257
+msgid "Export failed. Please try again."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:258
+msgid "Deleting listings..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:259
+msgid "Listings deleted successfully."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:260
+msgid "Delete failed. Please try again."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:261
+#: admin/partials/tabs/listings.php:32
+msgid "Export All"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:262
+#: admin/partials/tabs/listings.php:96
+msgid "Export Selected"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:279
+msgid "Saving changes..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:280
+msgid "Changes saved successfully!"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:281
+msgid "An error occurred while saving"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:282
+msgid "Uploading image..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:283
+msgid "Image uploaded successfully!"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:284
+msgid "An error occurred during upload"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:285
+msgid "Revert this field to its original value?"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:287
+msgid "Monday"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:288
+msgid "Tuesday"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:289
+msgid "Wednesday"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:290
+msgid "Thursday"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:291
+msgid "Friday"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:292
+msgid "Saturday"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:293
+msgid "Sunday"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:305
+msgid "Creating listing..."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:306
+msgid "Listing created successfully!"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:307
+msgid "An error occurred while creating the listing"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:334
+msgid "TurnKey Directories 2.0"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:340
+msgid "TurnkeyDir"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:363
+#: admin/class-turnkeydir-admin.php:364
+#: admin/partials/admin-tabs.php:92
+msgid "Dashboard"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:373
+#: admin/class-turnkeydir-admin.php:374
+#: admin/class-turnkeydir-admin.php:386
+#: admin/partials/edit-listing.php:142
+msgid "Edit Listing"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:397
+#: admin/class-turnkeydir-admin.php:398
+#: admin/class-turnkeydir-admin.php:407
+#: admin/partials/add-listing.php:111
+#: admin/partials/add-listing.php:123
+#: admin/partials/tabs/listings.php:36
+msgid "Add New Listing"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:555
+#: admin/partials/security-logs.php:19
+#: includes/class-turnkeydir-core.php:349
+msgid "You do not have sufficient permissions to access this page."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:613
+#: admin/class-turnkeydir-admin.php:665
+#: admin/class-turnkeydir-admin.php:719
+#: admin/class-turnkeydir-admin.php:835
+#: admin/class-turnkeydir-admin.php:1028
+#: admin/class-turnkeydir-admin.php:1077
+#: admin/class-turnkeydir-admin.php:1209
+#: admin/class-turnkeydir-admin.php:1264
+#: admin/partials/security-logs.php:66
+#: includes/class-turnkeydir-listing-editor.php:985
+msgid "Security check failed."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:618
+#: admin/class-turnkeydir-admin.php:670
+#: admin/class-turnkeydir-admin.php:724
+#: admin/class-turnkeydir-admin.php:838
+#: admin/class-turnkeydir-admin.php:1031
+#: admin/class-turnkeydir-admin.php:1083
+#: admin/class-turnkeydir-admin.php:1212
+#: admin/class-turnkeydir-admin.php:1267
+#: admin/class-turnkeydir-admin.php:1415
+#: admin/class-turnkeydir-admin.php:2368
+#: admin/class-turnkeydir-admin.php:2399
+#: admin/class-turnkeydir-admin.php:2426
+#: admin/class-turnkeydir-admin.php:2449
+#: admin/class-turnkeydir-analytics-admin.php:38
+#: admin/class-turnkeydir-analytics-admin.php:84
+#: admin/class-turnkeydir-analytics-admin.php:113
+#: admin/class-turnkeydir-installation-wizard.php:195
+#: admin/class-turnkeydir-installation-wizard.php:312
+#: admin/class-turnkeydir-installation-wizard.php:509
+#: admin/class-turnkeydir-installation-wizard.php:542
+#: includes/class-turnkeydir-admin-notice.php:176
+#: includes/class-turnkeydir-google-oauth.php:566
+#: includes/class-turnkeydir-google-oauth.php:692
+#: includes/class-turnkeydir-google-oauth.php:719
+#: includes/class-turnkeydir-google-oauth.php:761
+#: includes/class-turnkeydir-google-oauth.php:784
+#: includes/class-turnkeydir-listing-editor.php:109
+msgid "Permission denied."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:624
+msgid "No address provided."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:645
+msgid "Failed to contact geocoding service."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:652
+msgid "No results found."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:676
+msgid "Coordinates not provided."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:700
+msgid "Failed to contact reverse geocoding service."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:707
+msgid "No address found for these coordinates."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:729
+msgid "No listing ID provided."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:734
+msgid "No file uploaded."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:750
+msgid "Invalid file type. Supported: JPEG, PNG, GIF, WebP, HEIC, AVIF, BMP, TIFF."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:776
+msgid "Failed to move uploaded file."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:790
+msgid "Image uploaded successfully."
+msgstr ""
+
+#. translators: 1: first row index, 2: last row index, 3: total row count
+#: admin/class-turnkeydir-admin.php:992
+#, php-format
+msgid "Showing %1$s-%2$s of %3$s"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:993
+msgid "No listings found"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1034
+msgid "No listings selected for export."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1039
+msgid "No valid listings selected for export."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1055
+msgid "No listings found with the provided IDs."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1066
+#: admin/class-turnkeydir-admin.php:1316
+msgid "Export failed: "
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1089
+msgid "No listings selected for deletion."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1096
+msgid "No valid listings selected for deletion."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1110
+msgid "Listings table does not exist. Please deactivate and reactivate the plugin."
+msgstr ""
+
+#. translators: %d: number of listings deleted
+#: admin/class-turnkeydir-admin.php:1186
+#: admin/class-turnkeydir-admin.php:1249
+#, php-format
+msgid "%d listing deleted successfully."
+msgid_plural "%d listings deleted successfully."
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/class-turnkeydir-admin.php:1196
+#: admin/class-turnkeydir-admin.php:1255
+msgid "An error occurred while deleting listings."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1200
+msgid "A critical error occurred during deletion."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1382
+msgid "Could not write export file."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1412
+msgid "Invalid download link."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1420
+msgid "Export file not found or has expired. Please export again."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1467
+msgid "ID"
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:1703
+msgid "Settings saved successfully."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:2381
+msgid "Sitemap regenerated successfully."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:2385
+msgid "Failed to generate sitemap."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:2388
+#: admin/class-turnkeydir-admin.php:2404
+msgid "Sitemap class not available."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:2415
+msgid "Discovery status checked — see details below. Search engines find the sitemap via robots.txt and Search Console."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:2437
+msgid "Sitemap settings saved."
+msgstr ""
+
+#: admin/class-turnkeydir-admin.php:2463
+msgid "Wizard reset successfully. All progress and credentials cleared."
+msgstr ""
+
+#: admin/class-turnkeydir-analytics-admin.php:53
+msgid "Custom range must be between 1 and 90 days."
+msgstr ""
+
+#: admin/class-turnkeydir-analytics-admin.php:92
+msgid "Analytics data synced successfully."
+msgstr ""
+
+#: admin/class-turnkeydir-analytics-admin.php:98
+msgid "Google account is not connected. Please connect in the Setup Wizard."
+msgstr ""
+
+#: admin/class-turnkeydir-analytics-admin.php:99
+msgid "Could not refresh access token. Please reconnect your Google account."
+msgstr ""
+
+#: admin/class-turnkeydir-analytics-admin.php:101
+msgid "Sync failed. Check the sync log for details."
+msgstr ""
+
+#: admin/class-turnkeydir-analytics-admin.php:145
+msgid "Invalid export type."
+msgstr ""
+
+#: admin/class-turnkeydir-health-page.php:81
+msgid "You do not have permission to view this page."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:108
+#: admin/class-turnkeydir-installation-wizard.php:109
+#: admin/class-turnkeydir-installation-wizard.php:125
+#: admin/partials/admin-tabs.php:24
+#: admin/partials/tabs/setup-wizard.php:41
+msgid "Setup Wizard"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:176
+msgid "An error occurred."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:177
+msgid "Are you sure you want to skip the setup wizard?"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:227
+msgid "Credentials saved. Now click \"Connect Google Account\" below — the Google authorization window opens from that button."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:289
+msgid "Installation Wizard"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:290
+msgid "Wizard template not found."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:323
+msgid "Invalid step number."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:344
+msgid "Step saved successfully."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:376
+msgid "Invalid Mapillary API key format. Key should start with \"MLY|\"."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:435
+msgid "Credentials are set in wp-config.php and cannot be changed here."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:442
+msgid "Both Client ID and Client Secret are required."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:446
+msgid "Invalid Client ID format. It should end with .apps.googleusercontent.com"
+msgstr ""
+
+#. translators: %s: the storage layer(s) that failed
+#: admin/class-turnkeydir-installation-wizard.php:481
+#, php-format
+msgid "The credentials could not be stored (%s). Check wp-content/debug.log and report this — the save is NOT working on this site."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:531
+msgid "Credentials saved successfully!"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:548
+msgid "Credentials are set in wp-config.php and cannot be cleared here."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:560
+msgid "All Google credentials cleared successfully."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:599
+msgid "Welcome to TurnKey Directories"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:600
+#: admin/partials/tabs/setup-wizard.php:68
+#: admin/partials/tabs/setup-wizard.php:144
+#: admin/partials/wizard-complete.php:96
+#: admin/partials/wizard-welcome.php:45
+msgid "Google Integration"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:601
+#: admin/partials/tabs/setup-wizard.php:149
+#: admin/partials/wizard-welcome.php:52
+msgid "Mapillary Setup"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:602
+#: admin/partials/wizard-data-import.php:51
+#: admin/partials/wizard-welcome.php:59
+msgid "Add Your Listings"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:603
+msgid "Setup Complete!"
+msgstr ""
+
+#: admin/partials/add-listing.php:25
+#: admin/partials/edit-listing.php:32
+msgid "Business Information"
+msgstr ""
+
+#: admin/partials/add-listing.php:29
+#: admin/partials/edit-listing.php:36
+msgid "Contact Details"
+msgstr ""
+
+#: admin/partials/add-listing.php:33
+#: admin/partials/edit-listing.php:40
+#: admin/partials/tabs/listings.php:169
+msgid "Location"
+msgstr ""
+
+#: admin/partials/add-listing.php:37
+#: admin/partials/edit-listing.php:44
+msgid "Social Media"
+msgstr ""
+
+#: admin/partials/add-listing.php:41
+#: admin/partials/edit-listing.php:48
+msgid "Reviews & Rating"
+msgstr ""
+
+#: admin/partials/add-listing.php:108
+#: admin/partials/admin-tabs.php:44
+#: admin/partials/edit-listing.php:126
+#: admin/partials/tabs/listings.php:26
+#: admin/partials/wizard-complete.php:116
+msgid "Manage Listings"
+msgstr ""
+
+#: admin/partials/add-listing.php:125
+msgid "Create a single business listing. Fields marked with * are required."
+msgstr ""
+
+#: admin/partials/add-listing.php:225
+msgid "Required Fields"
+msgstr ""
+
+#: admin/partials/add-listing.php:231
+msgid "Business Name, Business Category, Country, State/Province, and City are required. They form the listing URL: category / country / state / city / business."
+msgstr ""
+
+#: admin/partials/add-listing.php:245
+#: admin/partials/edit-listing.php:551
+#: admin/partials/tabs/analytics.php:222
+msgid "Cancel"
+msgstr ""
+
+#: admin/partials/add-listing.php:249
+msgid "Create Listing"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:28
+#: admin/partials/tabs/compatibility.php:170
+#: admin/partials/tabs/settings.php:52
+#: admin/partials/tabs/sitemap.php:274
+#: admin/partials/wizard-complete.php:154
+msgid "Settings"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:32
+msgid "Compatibility"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:36
+#: admin/partials/tabs/analytics.php:37
+msgid "Analytics"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:40
+#: admin/partials/tabs/sitemap.php:54
+#: public/templates/sitemap-html.php:24
+#: public/templates/sitemap-html.php:39
+msgid "Sitemap"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:51
+msgid "Health"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:60
+msgid "Upgrade"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:101
+msgid "Open navigation menu"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:106
+msgid "Back to WP Admin"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:132
+#: admin/partials/admin-tabs.php:134
+#: admin/partials/wizard-complete.php:134
+#: admin/partials/wizard-complete.php:137
+msgid "View Directory"
+msgstr ""
+
+#: admin/partials/admin-tabs.php:142
+msgid "Dashboard sections"
+msgstr ""
+
+#. translators: %s: dynamic value
+#: admin/partials/edit-listing.php:146
+#, php-format
+msgid "Editing: %s"
+msgstr ""
+
+#: admin/partials/edit-listing.php:155
+msgid "Tip:"
+msgstr ""
+
+#: admin/partials/edit-listing.php:155
+msgid "to save"
+msgstr ""
+
+#: admin/partials/edit-listing.php:160
+msgid "View Listing"
+msgstr ""
+
+#: admin/partials/edit-listing.php:205
+#: admin/partials/edit-listing.php:275
+#: admin/partials/edit-listing.php:317
+msgid "Revert"
+msgstr ""
+
+#: admin/partials/edit-listing.php:222
+msgid "Search for a location..."
+msgstr ""
+
+#: admin/partials/edit-listing.php:225
+#: public/templates/modern-niche.php:790
+msgid "Search"
+msgstr ""
+
+#: admin/partials/edit-listing.php:235
+msgid "Click on the map to set the location or drag the marker. Coordinates update automatically."
+msgstr ""
+
+#: admin/partials/edit-listing.php:366
+msgid "Preview"
+msgstr ""
+
+#: admin/partials/edit-listing.php:401
+msgid "Featured Image"
+msgstr ""
+
+#. translators: %s: "click to browse" wrapped in <strong> tags
+#: admin/partials/edit-listing.php:411
+#, php-format
+msgid "Drag & drop or %s"
+msgstr ""
+
+#: admin/partials/edit-listing.php:412
+msgid "click to browse"
+msgstr ""
+
+#: admin/partials/edit-listing.php:418
+msgid "JPEG, PNG, GIF, WebP, HEIC, AVIF, BMP, TIFF - Max 50MB"
+msgstr ""
+
+#: admin/partials/edit-listing.php:434
+msgid "Selected image preview"
+msgstr ""
+
+#: admin/partials/edit-listing.php:439
+msgid "Remove"
+msgstr ""
+
+#: admin/partials/edit-listing.php:451
+msgid "Or paste image URL"
+msgstr ""
+
+#: admin/partials/edit-listing.php:461
+msgid "Owner Custom Image (overrides above)"
+msgstr ""
+
+#: admin/partials/edit-listing.php:467
+msgid "Image supplied for this listing. Clear this field to revert to the default image."
+msgstr ""
+
+#: admin/partials/edit-listing.php:479
+msgid "Listing Info"
+msgstr ""
+
+#: admin/partials/edit-listing.php:484
+msgid "Listing ID"
+msgstr ""
+
+#: admin/partials/edit-listing.php:488
+#: admin/partials/health.php:293
+#: admin/partials/security-logs.php:172
+#: admin/partials/tabs/listings.php:139
+#: admin/partials/tabs/listings.php:171
+msgid "Status"
+msgstr ""
+
+#: admin/partials/edit-listing.php:490
+#: admin/partials/tabs/listings.php:72
+#: admin/partials/tabs/listings.php:142
+#: includes/class-turnkeydir-activator.php:918
+msgid "Edited"
+msgstr ""
+
+#: admin/partials/edit-listing.php:492
+#: admin/partials/tabs/listings.php:143
+msgid "Default"
+msgstr ""
+
+#: admin/partials/edit-listing.php:496
+msgid "Overrides"
+msgstr ""
+
+#: admin/partials/edit-listing.php:497
+msgid "fields"
+msgstr ""
+
+#: admin/partials/edit-listing.php:502
+#: admin/partials/tabs/listings.php:144
+#: includes/class-turnkeydir-activator.php:772
+#: includes/class-turnkeydir-listing-editor.php:624
+msgid "Claimed"
+msgstr ""
+
+#: admin/partials/edit-listing.php:510
+#: admin/partials/tabs/listings.php:145
+#: includes/class-turnkeydir-activator.php:782
+#: includes/class-turnkeydir-listing-editor.php:630
+#: public/templates/single-listing.php:1479
+#: public/templates/single-listing.php:1482
+msgid "Sponsored"
+msgstr ""
+
+#: admin/partials/edit-listing.php:518
+#: admin/partials/tabs/listings.php:146
+#: includes/class-turnkeydir-activator.php:792
+#: includes/class-turnkeydir-listing-editor.php:636
+msgid "Verified"
+msgstr ""
+
+#: admin/partials/edit-listing.php:526
+#: admin/partials/tabs/listings.php:147
+#: includes/class-turnkeydir-activator.php:802
+#: includes/class-turnkeydir-listing-editor.php:642
+msgid "Priority Boost"
+msgstr ""
+
+#: admin/partials/edit-listing.php:545
+msgid "Unsaved changes"
+msgstr ""
+
+#: admin/partials/edit-listing.php:555
+msgid "Save Changes"
+msgstr ""
+
+#: admin/partials/health.php:45
+#: admin/partials/health.php:176
+#: admin/partials/health.php:196
+#: admin/partials/tabs/sitemap.php:101
+#: admin/partials/tabs/sitemap.php:220
+#: includes/class-turnkeydir-analytics-fetcher.php:960
+#: public/templates/sitemap-html.php:54
+msgid "Never"
+msgstr ""
+
+#: admin/partials/health.php:50
+msgid "Just now"
+msgstr ""
+
+#. translators: %d: minutes
+#: admin/partials/health.php:55
+#, php-format
+msgid "%d min ago"
+msgstr ""
+
+#. translators: %d: hours
+#: admin/partials/health.php:62
+#, php-format
+msgid "%dh ago"
+msgstr ""
+
+#. translators: %d: days
+#: admin/partials/health.php:69
+#, php-format
+msgid "%dd ago"
+msgstr ""
+
+#: admin/partials/health.php:88
+msgid "OK"
+msgstr ""
+
+#: admin/partials/health.php:89
+msgid "Warning"
+msgstr ""
+
+#: admin/partials/health.php:90
+#: admin/partials/tabs/sitemap.php:337
+msgid "Error"
+msgstr ""
+
+#: admin/partials/health.php:91
+msgid "Inactive"
+msgstr ""
+
+#: admin/partials/health.php:102
+msgid "Plugin Health"
+msgstr ""
+
+#: admin/partials/health.php:106
+msgid "A quick status overview of your TurnKey Directories setup. Each card shows whether an integration is connected and when it last did its job. Nothing here contacts outside services — it reads the data already stored on your site."
+msgstr ""
+
+#: admin/partials/health.php:125
+#: admin/partials/tabs/sitemap.php:150
+#: admin/partials/tabs/sitemap.php:182
+msgid "Google Search Console"
+msgstr ""
+
+#: admin/partials/health.php:126
+#: admin/partials/health.php:166
+#: admin/partials/health.php:186
+#: admin/partials/tabs/settings.php:295
+#: admin/partials/tabs/sitemap.php:159
+#: admin/partials/tabs/sitemap.php:185
+#: admin/partials/wizard-complete.php:97
+msgid "Connected"
+msgstr ""
+
+#: admin/partials/health.php:126
+#: admin/partials/health.php:162
+#: admin/partials/health.php:186
+#: admin/partials/tabs/setup-wizard.php:72
+msgid "Not connected"
+msgstr ""
+
+#: admin/partials/health.php:131
+#: admin/partials/health.php:191
+msgid "How to connect"
+msgstr ""
+
+#: admin/partials/health.php:132
+msgid "Run the Setup Wizard's Google Integration step to connect your Google account."
+msgstr ""
+
+#: admin/partials/health.php:135
+msgid "Verified site URL"
+msgstr ""
+
+#: admin/partials/health.php:136
+msgid "Not yet verified"
+msgstr ""
+
+#: admin/partials/health.php:140
+msgid "Recent sync events"
+msgstr ""
+
+#: admin/partials/health.php:159
+msgid "Google Analytics 4"
+msgstr ""
+
+#: admin/partials/health.php:164
+msgid "Property not chosen"
+msgstr ""
+
+#: admin/partials/health.php:172
+msgid "Property ID"
+msgstr ""
+
+#: admin/partials/health.php:173
+#: admin/partials/tabs/setup-wizard.php:88
+#: admin/partials/wizard-complete.php:97
+#: admin/partials/wizard-complete.php:102
+msgid "Not configured"
+msgstr ""
+
+#: admin/partials/health.php:175
+msgid "Last sync"
+msgstr ""
+
+#: admin/partials/health.php:185
+msgid "Mapillary street view"
+msgstr ""
+
+#: admin/partials/health.php:192
+msgid "Enter your Mapillary client token under Settings → Integrations."
+msgstr ""
+
+#: admin/partials/health.php:195
+msgid "Last image fetch run"
+msgstr ""
+
+#: admin/partials/health.php:198
+msgid "Pending fetch jobs"
+msgstr ""
+
+#: admin/partials/health.php:202
+#: admin/partials/health.php:255
+msgid "Backlog"
+msgstr ""
+
+#: admin/partials/health.php:213
+msgid "Scheduled tasks"
+msgstr ""
+
+#: admin/partials/health.php:219
+msgid "Hook"
+msgstr ""
+
+#: admin/partials/health.php:220
+msgid "Schedule"
+msgstr ""
+
+#: admin/partials/health.php:221
+msgid "Next run"
+msgstr ""
+
+#: admin/partials/health.php:222
+#: admin/partials/wizard-google.php:197
+#: admin/partials/wizard-google.php:287
+msgid "Pending"
+msgstr ""
+
+#: admin/partials/health.php:223
+#: includes/class-turnkeydir-activator.php:622
+#: includes/class-turnkeydir-listing-editor.php:519
+msgid "Description"
+msgstr ""
+
+#: admin/partials/health.php:235
+msgid "one-shot"
+msgstr ""
+
+#: admin/partials/health.php:246
+msgid "Not scheduled"
+msgstr ""
+
+#: admin/partials/health.php:278
+msgid "Recent migrations"
+msgstr ""
+
+#: admin/partials/health.php:280
+msgid "Destructive pending"
+msgstr ""
+
+#: admin/partials/health.php:285
+msgid "No migrations recorded."
+msgstr ""
+
+#: admin/partials/health.php:290
+#: admin/partials/health.php:368
+msgid "When"
+msgstr ""
+
+#: admin/partials/health.php:291
+msgid "From"
+msgstr ""
+
+#: admin/partials/health.php:292
+msgid "To"
+msgstr ""
+
+#: admin/partials/health.php:294
+msgid "Message"
+msgstr ""
+
+#: admin/partials/health.php:319
+msgid "Active snapshot tables"
+msgstr ""
+
+#: admin/partials/health.php:321
+msgid "Created by destructive migrations. Pruned automatically after 30 days by turnkeydir_migration_snapshots_prune."
+msgstr ""
+
+#: admin/partials/health.php:341
+msgid "Security activity"
+msgstr ""
+
+#: admin/partials/health.php:349
+msgid "All clear"
+msgstr ""
+
+#. translators: %d: number of blocked/suspicious events
+#: admin/partials/health.php:351
+#, php-format
+msgid "%d events"
+msgstr ""
+
+#: admin/partials/health.php:357
+msgid "Failed logins and unusual requests that the plugin blocked automatically. Nothing here needs action from you — an empty list simply means nothing has been blocked recently."
+msgstr ""
+
+#: admin/partials/health.php:359
+msgid "View the full security log"
+msgstr ""
+
+#: admin/partials/health.php:363
+msgid "Nothing has been blocked recently."
+msgstr ""
+
+#: admin/partials/health.php:369
+msgid "Type"
+msgstr ""
+
+#: admin/partials/health.php:370
+msgid "IP"
+msgstr ""
+
+#: admin/partials/health.php:371
+#: admin/partials/security-logs.php:267
+msgid "Details"
+msgstr ""
+
+#: admin/partials/health.php:413
+msgid "Hooks registry"
+msgstr ""
+
+#. translators: 1: action count, 2: filter count
+#: admin/partials/health.php:420
+#, php-format
+msgid "TURNKEYDIR_Hooks currently registers %1$d actions and %2$d filters. Every hook in the registry maps to a real do_action / apply_filters site (verified by bin/regenerate-hooks-doc.php)."
+msgstr ""
+
+#: admin/partials/health.php:428
+msgid "Registry source:"
+msgstr ""
+
+#: admin/partials/health.php:432
+msgid "Markdown documentation:"
+msgstr ""
+
+#: admin/partials/health.php:436
+msgid "Drift checker:"
+msgstr ""
+
+#: admin/partials/health.php:439
+msgid "(run via composer ci or php bin/regenerate-hooks-doc.php)"
+msgstr ""
+
+#: admin/partials/security-logs.php:29
+msgid "Security logs cleared successfully."
+msgstr ""
+
+#. translators: %s: dynamic value
+#: admin/partials/security-logs.php:42
+#, php-format
+msgid "IP %s has been unblocked."
+msgstr ""
+
+#. translators: %s: dynamic value
+#: admin/partials/security-logs.php:54
+#, php-format
+msgid "IP %s has been blocked."
+msgstr ""
+
+#: admin/partials/security-logs.php:57
+msgid "IP could not be blocked or is already blocked."
+msgstr ""
+
+#: admin/partials/security-logs.php:60
+msgid "Invalid IP address format."
+msgstr ""
+
+#: admin/partials/security-logs.php:107
+#: includes/class-turnkeydir-core.php:323
+#: includes/class-turnkeydir-core.php:324
+#: includes/class-turnkeydir-core.php:336
+msgid "Security Logs"
+msgstr ""
+
+#: admin/partials/security-logs.php:110
+msgid "This page shows security-related events and blocked IPs. Use these logs to monitor and respond to potential security threats."
+msgstr ""
+
+#: admin/partials/security-logs.php:116
+msgid "Security Metrics"
+msgstr ""
+
+#: admin/partials/security-logs.php:121
+#: admin/partials/security-logs.php:219
+msgid "Blocked IPs"
+msgstr ""
+
+#: admin/partials/security-logs.php:126
+msgid "Security Events"
+msgstr ""
+
+#: admin/partials/security-logs.php:131
+msgid "CSRF Attempts"
+msgstr ""
+
+#: admin/partials/security-logs.php:136
+msgid "Auth Violations"
+msgstr ""
+
+#: admin/partials/security-logs.php:141
+msgid "Security Actions"
+msgstr ""
+
+#: admin/partials/security-logs.php:146
+msgid "Are you sure you want to clear all security logs?"
+msgstr ""
+
+#: admin/partials/security-logs.php:147
+msgid "Clear Logs"
+msgstr ""
+
+#: admin/partials/security-logs.php:154
+msgid "Enter IP to block"
+msgstr ""
+
+#: admin/partials/security-logs.php:156
+msgid "Block IP"
+msgstr ""
+
+#: admin/partials/security-logs.php:164
+msgid "Most Active IPs"
+msgstr ""
+
+#: admin/partials/security-logs.php:170
+#: admin/partials/security-logs.php:225
+#: admin/partials/security-logs.php:263
+msgid "IP Address"
+msgstr ""
+
+#: admin/partials/security-logs.php:171
+msgid "Event Count"
+msgstr ""
+
+#: admin/partials/security-logs.php:173
+#: admin/partials/security-logs.php:228
+#: admin/partials/tabs/listings.php:172
+msgid "Actions"
+msgstr ""
+
+#: admin/partials/security-logs.php:184
+msgid "Blocked"
+msgstr ""
+
+#: admin/partials/security-logs.php:186
+#: admin/partials/tabs/sitemap.php:205
+msgid "Active"
+msgstr ""
+
+#: admin/partials/security-logs.php:196
+#: admin/partials/security-logs.php:242
+msgid "Unblock"
+msgstr ""
+
+#: admin/partials/security-logs.php:203
+msgid "Block"
+msgstr ""
+
+#: admin/partials/security-logs.php:212
+msgid "No suspicious IP activity detected yet."
+msgstr ""
+
+#: admin/partials/security-logs.php:226
+msgid "Blocked On"
+msgstr ""
+
+#: admin/partials/security-logs.php:227
+msgid "Reason"
+msgstr ""
+
+#: admin/partials/security-logs.php:250
+msgid "No IP addresses are currently blocked."
+msgstr ""
+
+#: admin/partials/security-logs.php:256
+msgid "Recent Suspicious Activity"
+msgstr ""
+
+#: admin/partials/security-logs.php:262
+msgid "Time"
+msgstr ""
+
+#: admin/partials/security-logs.php:264
+msgid "User ID"
+msgstr ""
+
+#: admin/partials/security-logs.php:265
+msgid "Event Type"
+msgstr ""
+
+#: admin/partials/security-logs.php:266
+msgid "URI"
+msgstr ""
+
+#: admin/partials/security-logs.php:287
+msgid "View"
+msgstr ""
+
+#: admin/partials/security-logs.php:298
+msgid "No suspicious activity has been logged."
+msgstr ""
+
+#: admin/partials/security-logs.php:306
+msgid "Event Details"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:43
+msgid "Last sync:"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:64
+msgid "Connect Google to View Analytics"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:65
+msgid "Connect your Google account in the Setup Wizard to start tracking your directory performance with Search Console and Analytics data."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:67
+msgid "Go to Setup Wizard"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:77
+msgid "Select Your GA4 Property"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:78
+msgid "Choose the Google Analytics 4 property for your directory website."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:82
+msgid "Loading properties..."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:91
+msgid "Could not load properties:"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:98
+msgid "Or enter your GA4 Property ID manually:"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:102
+msgid "e.g. 123456789"
+msgstr ""
+
+#. translators: %s: dynamic value
+#: admin/partials/tabs/analytics.php:112
+#, php-format
+msgid "Find your Property ID in %s under Admin > Property Settings."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:120
+msgid "Search Console data will be fetched automatically using your verified site URL."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:125
+msgid "Skip GA4 — Use Search Console Only"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:128
+msgid "You can add GA4 later from the Settings tab."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:139
+msgid "Select Your Search Console Property"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:140
+msgid "Choose the Google Search Console property that matches your directory website."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:144
+msgid "Loading sites..."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:147
+#: admin/partials/tabs/analytics.php:175
+#: admin/partials/wizard-mapillary.php:103
+msgid "Save & Continue"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:153
+msgid "Could not load sites:"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:160
+msgid "Why do I see different domains?"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:162
+msgid "Your Search Console may have properties for domains different from this WordPress site. Select the property that contains the analytics data you want to display. This is common when using a staging/test domain."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:168
+msgid "Or enter your Search Console property URL manually:"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:172
+msgid "e.g. sc-domain:example.com"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:179
+msgid "For domain properties use: sc-domain:yourdomain.com"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:180
+msgid "For URL prefix use: https://yourdomain.com/"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:186
+msgid "Skip GSC — Use GA4 Only"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:189
+msgid "You can add Search Console later from the Settings tab."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:200
+msgid "7D"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:201
+msgid "28D"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:202
+msgid "90D"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:203
+msgid "Custom"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:208
+msgid "Date range"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:212
+msgid "Start date"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:217
+msgid "End date"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:223
+#: admin/partials/tabs/listings.php:99
+msgid "Apply"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:234
+msgid "Ready to Fetch Your Data"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:235
+msgid "Click the button below to pull your first analytics data from Google. This may take a moment."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:262
+msgid "Sessions"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:272
+msgid "Pageviews"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:282
+msgid "Bounce Rate"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:292
+msgid "Search Clicks"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:312
+msgid "Avg CTR"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:322
+msgid "Avg Position"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:335
+msgid "Metrics Over Time"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:348
+msgid "Traffic Map"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:357
+msgid "Top Countries"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:369
+msgid "Top Search Queries"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:379
+msgid "Query"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:381
+msgid "Impr."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:382
+#: admin/partials/tabs/analytics.php:411
+#: admin/partials/tabs/analytics.php:432
+msgid "Pos."
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:397
+msgid "Top Pages"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:407
+msgid "Page"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:408
+msgid "GA4 Pageviews"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:408
+#: admin/partials/tabs/analytics.php:430
+msgid "Views"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:409
+msgid "GA4 Active Users"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:409
+msgid "Users"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:410
+msgid "GSC Search Clicks"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:411
+msgid "GSC Average Position"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:422
+msgid "Top Listing Pages"
+msgstr ""
+
+#: admin/partials/tabs/analytics.php:429
+msgid "Listing"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:50
+msgid "Elementor"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:51
+msgid "Divi Builder"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:52
+msgid "Avada / Fusion Builder"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:53
+msgid "Beaver Builder"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:54
+msgid "Breakdance"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:55
+msgid "Bricks"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:56
+msgid "WPBakery Page Builder"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:57
+msgid "Brizy"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:63
+msgid "Optimized"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:66
+msgid "Generic compatibility"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:76
+msgid "Theme Compatibility"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:78
+msgid "TurnKey Directories auto-detects your theme and page builder so it can apply the right compatibility rules. The card below shows what was detected on this site."
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:84
+msgid "Compatibility settings saved."
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:88
+msgid "Detected environment"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:92
+msgid "Active theme"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:100
+msgid "Unknown"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:108
+msgid "Child theme"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:114
+#: admin/partials/tabs/settings.php:194
+msgid "None"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:121
+msgid "Page builder"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:125
+msgid "None detected"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:136
+msgid "Block theme (FSE)"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:138
+#: admin/partials/tabs/sitemap.php:195
+msgid "Yes"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:138
+#: admin/partials/tabs/sitemap.php:197
+msgid "No"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:143
+msgid "Compatibility status"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:150
+msgid "TurnKey Directories ships a dedicated compatibility profile for this theme/builder. Theme-specific CSS rules are being applied automatically."
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:152
+msgid "TurnKey Directories does not ship a dedicated profile for this theme yet. The plugin still works on the base CSS — if you spot a rendering issue, let us know which theme so a profile can be added."
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:159
+msgid "Compat stylesheet"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:161
+msgid "Loaded"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:161
+msgid "Skipped (not needed)"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:164
+msgid "TurnKey Directories ships per-theme overrides in a small stylesheet. On themes where the base CSS already handles everything, the stylesheet is skipped to keep page weight low. Use the toggle below to force-load it regardless (useful when debugging a layout issue)."
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:178
+msgid "Always load the compatibility stylesheet"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:197
+msgid "Enable (debugging only)"
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:200
+msgid "When unchecked (default), TurnKey Directories only loads the per-theme compatibility stylesheet on themes that need it. Check this to force-load it on every theme — useful when troubleshooting a layout issue."
+msgstr ""
+
+#: admin/partials/tabs/compatibility.php:207
+msgid "Save Compatibility Settings"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:27
+msgid "View and manage all business listings in your directory."
+msgstr ""
+
+#: admin/partials/tabs/listings.php:54
+msgid "Total Listings"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:63
+#: admin/partials/tabs/settings.php:341
+msgid "With Images"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:81
+msgid "Categories"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:92
+msgid "Search listings..."
+msgstr ""
+
+#: admin/partials/tabs/listings.php:95
+msgid "Bulk Actions"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:97
+msgid "Delete Selected"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:105
+msgid "Filters"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:115
+#: admin/partials/tabs/listings.php:168
+msgid "Category"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:117
+#: admin/partials/tabs/listings.php:123
+#: admin/partials/tabs/listings.php:129
+#: admin/partials/tabs/listings.php:135
+#: admin/partials/tabs/listings.php:141
+msgid "All"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:121
+#: includes/class-turnkeydir-activator.php:524
+#: includes/class-turnkeydir-listing-editor.php:465
+msgid "Country"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:127
+msgid "State"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:133
+#: includes/class-turnkeydir-activator.php:542
+#: includes/class-turnkeydir-listing-editor.php:477
+msgid "City"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:152
+msgid "Apply Filters"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:153
+msgid "Reset"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:167
+msgid "Business"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:170
+msgid "Image"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:193
+#: public/templates/sitemap-html.php:183
+msgid "Go to page:"
+msgstr ""
+
+#: admin/partials/tabs/listings.php:197
+#: public/templates/sitemap-html.php:190
+msgid "Go"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:33
+msgid "Appearance"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:35
+msgid "Integrations"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:53
+msgid "Configure your directory appearance, connections, and other settings."
+msgstr ""
+
+#: admin/partials/tabs/settings.php:81
+msgid "Colors"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:86
+msgid "Background Color"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:86
+msgid "Background behind glass cards"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:87
+msgid "Accent / Brand Color"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:87
+msgid "Buttons, borders, highlights"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:88
+msgid "Text Color"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:88
+msgid "Main text color"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:110
+msgid "Typography"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:114
+msgid "Font Family"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:119
+msgid "Bundled Font"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:122
+msgid "System Fonts"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:135
+msgid "Sizes & Weights"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:171
+msgid "Global"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:173
+msgid "Line Height"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:179
+msgid "Letter Spacing"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:192
+msgid "Transform"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:195
+msgid "Capitalize"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:196
+msgid "Uppercase"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:197
+msgid "Lowercase"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:201
+msgid "Italic"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:211
+#: admin/partials/tabs/settings.php:364
+#: admin/partials/tabs/sitemap.php:318
+msgid "Save Settings"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:224
+msgid "Mapillary"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:231
+msgid "Enable Mapillary Images"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:233
+msgid "Fetch street view images during import"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:236
+msgid "Client Token"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:245
+msgid "Saved — enter a new token to replace"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:247
+msgid "Get token"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:249
+msgid "Leave blank to keep the saved token."
+msgstr ""
+
+#: admin/partials/tabs/settings.php:254
+msgid "View Mode"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:256
+msgid "Classic"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:257
+msgid "Split"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:258
+msgid "Full Image"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:268
+msgid "Credit"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:275
+msgid "Show a \"Powered by TurnKey Directories\" credit on directory pages"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:277
+msgid "Off by default. When enabled, a small credit link appears at the foot of the plugin's public pages."
+msgstr ""
+
+#: admin/partials/tabs/settings.php:286
+msgid "API Connections"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:293
+msgid "Google Services"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:295
+msgid "Disabled"
+msgstr ""
+
+#. translators: %s: human-readable date
+#: admin/partials/tabs/settings.php:303
+#, php-format
+msgid "Connected since %s"
+msgstr ""
+
+#. translators: %s: error message from the last Google API call
+#: admin/partials/tabs/settings.php:308
+#, php-format
+msgid "Last error: %s"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:318
+msgid "Mapillary API"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:320
+msgid "Configured"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:320
+msgid "Not Configured"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:337
+msgid "Coverage"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:345
+msgid "No Coverage"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:351
+msgid "Refresh Images"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:355
+msgid "Stop"
+msgstr ""
+
+#: admin/partials/tabs/settings.php:382
+msgid "Settings saved."
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:42
+msgid "Configure your directory and connect all necessary services."
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:53
+msgid "Setup Wizard Completed"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:54
+msgid "Your directory has been configured and is ready to use."
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:59
+msgid "Current Configuration:"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:74
+msgid "Connect Now"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:86
+#: admin/partials/wizard-complete.php:101
+msgid "Mapillary Images"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:88
+#: admin/partials/wizard-complete.php:102
+msgid "Enabled"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:92
+#: admin/partials/wizard-google.php:206
+msgid "Configure"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:105
+#: admin/partials/wizard-complete.php:106
+msgid "Business Listings"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:107
+msgid "listings"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:111
+#: admin/partials/tabs/setup-wizard.php:154
+msgid "Add Listings"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:122
+msgid "Open Setup Wizard"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:126
+msgid "Restart Wizard"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:138
+msgid "Get Started with Setup Wizard"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:139
+msgid "The setup wizard will guide you through configuring your business directory in just a few steps."
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:145
+msgid "Connect Search Console & Analytics"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:150
+#: admin/partials/wizard-welcome.php:53
+msgid "Free street view images"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:155
+msgid "Add your first business listings"
+msgstr ""
+
+#. translators: %1$d: current step, %2$d: total steps
+#: admin/partials/tabs/setup-wizard.php:163
+#, php-format
+msgid "Current progress: Step %1$d of %2$d"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:173
+msgid "Continue Setup Wizard"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:173
+msgid "Start Setup Wizard"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:177
+msgid "Start from Beginning"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:194
+msgid "This will clear all wizard progress and saved credentials (Google, etc.) and start fresh. Continue?"
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:195
+msgid "Resetting..."
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:200
+msgid "Failed to reset wizard."
+msgstr ""
+
+#: admin/partials/tabs/setup-wizard.php:201
+#: admin/partials/wizard-google.php:579
+msgid "Network error. Please try again."
+msgstr ""
+
+#. translators: %s: dynamic value
+#: admin/partials/tabs/sitemap.php:59
+#, php-format
+msgid "Manage your XML and HTML sitemaps. Last generated %s ago."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:63
+msgid "Generate and manage your XML and HTML sitemaps for search engine discovery."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:71
+msgid "Regenerate"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:75
+msgid "Ping Search Engines"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:84
+msgid "Total URLs"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:88
+msgid "Listings"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:92
+msgid "File Size"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:99
+#: admin/partials/tabs/sitemap.php:217
+#: includes/class-turnkeydir-analytics-fetcher.php:962
+msgid "ago"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:105
+msgid "Last Generated"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:114
+msgid "Quick Links"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:120
+msgid "XML Sitemap"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:121
+msgid "The file search engines read"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:130
+msgid "HTML Sitemap"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:131
+msgid "Human-readable page listing"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:140
+msgid "Copy Sitemap URL"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:144
+#: admin/partials/tabs/sitemap.php:339
+#: admin/partials/wizard-google.php:149
+#: admin/partials/wizard-google.php:162
+#: admin/partials/wizard-google.php:175
+#: admin/partials/wizard-google.php:253
+#: admin/partials/wizard-google.php:496
+msgid "Copy"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:153
+msgid "Submit your sitemap directly in GSC"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:154
+msgid "Open GSC to submit your sitemap manually"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:168
+msgid "robots.txt"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:169
+msgid "Check sitemap visibility to crawlers"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:179
+msgid "Sitemap Status"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:187
+msgid "Set up"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:192
+msgid "In robots.txt"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:202
+msgid "Auto-regeneration"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:207
+msgid "Off"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:212
+msgid "Last submitted"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:226
+msgid "Cache expires"
+msgstr ""
+
+#. translators: %s: dynamic value
+#: admin/partials/tabs/sitemap.php:233
+#, php-format
+msgid "In %s"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:235
+msgid "Expired"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:238
+msgid "No cache"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:246
+msgid "The sitemap tells search engines which pages exist. Search engines discover it via robots.txt and Search Console."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:253
+msgid "Sitemap Contents"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:258
+msgid "Directory Home Page"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:265
+msgid "Individual Business Listings"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:280
+msgid "Search Engine Discovery"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:285
+msgid "Add to robots.txt"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:286
+msgid "Let search engines discover your sitemap automatically via robots.txt"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:299
+msgid "Generation"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:304
+msgid "Auto-regenerate on changes"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:305
+msgid "Automatically rebuild the sitemap when listings are created, updated or deleted"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:331
+msgid "Regenerate the sitemap? This may take a moment for large directories."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:332
+msgid "Regenerating sitemap..."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:333
+msgid "Sitemap regenerated successfully! Refreshing..."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:334
+msgid "Error regenerating sitemap."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:335
+msgid "Request failed. Please try again."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:336
+msgid "Submitting sitemap to search engines..."
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:338
+#: admin/partials/wizard-google.php:571
+msgid "Copied!"
+msgstr ""
+
+#: admin/partials/tabs/sitemap.php:340
+msgid "Request failed."
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:22
+msgid "Free"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:23
+msgid "Starter"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:24
+msgid "Growth"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:25
+msgid "Pro"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:26
+msgid "Agency"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:35
+msgid "Bulk CSV/XLSX import"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:36
+msgid "Bulk data import via the Outscraper API"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:39
+msgid "Site activations"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:39
+#: admin/partials/tabs/upgrade.php:46
+msgid "Unlimited"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:40
+msgid "Reviews (Google import + on-site)"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:41
+msgid "Google Indexing API"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:42
+msgid "IndexNow (Bing / Yandex / Seznam / Naver)"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:43
+msgid "Claimable listings"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:44
+msgid "Customer portal"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:45
+msgid "Stripe billing"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:46
+msgid "Owner subscription plans"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:47
+msgid "Display ad zones"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:48
+msgid "A la carte upgrade marketplace"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:49
+msgid "Sponsored placement"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:50
+msgid "Keyword tracker (base tabs)"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:51
+msgid "Keyword tracker (Opportunities + Cannibalization)"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:52
+msgid "Network Hub"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:53
+msgid "Email support"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:54
+msgid "Priority email"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:55
+msgid "Direct Discord access"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:62
+msgid "TurnKey Directories Pro (separate add-on)"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:63
+msgid "This plugin is complete and fully functional on its own — unlimited manual listings, directory pages, schema, sitemaps, analytics, and branding controls are all included. TurnKey Directories Pro is a separate plugin, sold on our website, that adds bulk import, monetization, and SEO tooling on top. It installs alongside this plugin; your data and settings carry over as-is."
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:65
+msgid "See full pricing and FAQs"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:73
+msgid "Feature"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:78
+msgid "or "
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:81
+msgid "View plan"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:95
+msgid "Included"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:97
+msgid "Not included"
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:110
+msgid "Included in every plan (this free plugin does all of this on its own): the setup wizard, unlimited manual listing creation, the virtual directory page engine, faceted search + Leaflet map, Mapillary street view, live working hours, the GSC + GA4 analytics dashboard, XML and HTML sitemaps, LocalBusiness schema on listings plus directory-level schema on city / state / country / category pages, accent-color and typography customization, and the optional (off by default) footer credit setting."
+msgstr ""
+
+#: admin/partials/tabs/upgrade.php:115
+msgid "Compare all plans on turnkeydirectories.com"
+msgstr ""
+
+#: admin/partials/wizard-complete.php:53
+msgid "Congratulations! Your directory is ready to use."
+msgstr ""
+
+#. translators: %d, %d: dynamic value
+#: admin/partials/wizard-complete.php:61
+#: admin/partials/wizard-data-import.php:41
+#: admin/partials/wizard-google.php:54
+#: admin/partials/wizard-mapillary.php:37
+#: admin/partials/wizard-welcome.php:33
+#, php-format
+msgid "Step %1$d of %2$d"
+msgstr ""
+
+#: admin/partials/wizard-complete.php:74
+msgid "You're All Set!"
+msgstr ""
+
+#: admin/partials/wizard-complete.php:80
+msgid "Import Successful!"
+msgstr ""
+
+#. translators: %d: dynamic value
+#: admin/partials/wizard-complete.php:83
+#, php-format
+msgid "%d business listings were imported."
+msgstr ""
+
+#: admin/partials/wizard-complete.php:90
+msgid "Your TurnKey Directories plugin has been successfully configured. Here's a summary of your setup:"
+msgstr ""
+
+#: admin/partials/wizard-complete.php:111
+msgid "What's Next?"
+msgstr ""
+
+#: admin/partials/wizard-complete.php:117
+msgid "View, edit, and organize your business listings."
+msgstr ""
+
+#: admin/partials/wizard-complete.php:119
+msgid "Go to Listings"
+msgstr ""
+
+#: admin/partials/wizard-complete.php:125
+msgid "Customize Settings"
+msgstr ""
+
+#: admin/partials/wizard-complete.php:126
+msgid "Adjust colors, fonts, and other appearance settings."
+msgstr ""
+
+#: admin/partials/wizard-complete.php:128
+msgid "Go to Settings"
+msgstr ""
+
+#: admin/partials/wizard-complete.php:135
+msgid "See how your directory looks to visitors."
+msgstr ""
+
+#: admin/partials/wizard-complete.php:145
+msgid "Go to Dashboard"
+msgstr ""
+
+#. translators: %s: dynamic value
+#: admin/partials/wizard-complete.php:153
+#, php-format
+msgid "Need to change something? You can always adjust your settings from the %s page."
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:33
+msgid "Choose how you want to populate your directory with business listings."
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:52
+msgid "Get started by adding your first business listing:"
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:60
+msgid "Add a Listing Manually"
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:61
+msgid "Create a business listing one at a time with a simple form."
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:64
+msgid "Add your first listing manually"
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:78
+msgid "Note:"
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:78
+msgid "You can add more listings at any time, and re-run this wizard from the Setup Wizard tab on the dashboard."
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:83
+#: admin/partials/wizard-google.php:542
+#: admin/partials/wizard-mapillary.php:115
+msgid "← Previous"
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:88
+#: admin/partials/wizard-google.php:547
+msgid "Skip This Step"
+msgstr ""
+
+#: admin/partials/wizard-data-import.php:92
+#: admin/partials/wizard-google.php:552
+msgid "Continue →"
+msgstr ""
+
+#: admin/partials/wizard-google.php:46
+msgid "Connect Search Console & Analytics in 3 steps"
+msgstr ""
+
+#: admin/partials/wizard-google.php:87
+msgid "Google account connected!"
+msgstr ""
+
+#: admin/partials/wizard-google.php:99
+msgid "Search Console and Analytics are now available in your dashboard."
+msgstr ""
+
+#: admin/partials/wizard-google.php:105
+msgid "Reconnect Google Account"
+msgstr ""
+
+#: admin/partials/wizard-google.php:109
+msgid "Disconnect"
+msgstr ""
+
+#: admin/partials/wizard-google.php:113
+msgid "Google data not syncing, or did you recreate your Google Cloud credentials? Click \"Reconnect Google Account\" to authorize again."
+msgstr ""
+
+#: admin/partials/wizard-google.php:127
+msgid "Enable Google APIs"
+msgstr ""
+
+#: admin/partials/wizard-google.php:128
+msgid "Current"
+msgstr ""
+
+#: admin/partials/wizard-google.php:134
+msgid "Enable 3 APIs in Google Cloud Console:"
+msgstr ""
+
+#: admin/partials/wizard-google.php:137
+msgid "Open API Library"
+msgstr ""
+
+#: admin/partials/wizard-google.php:182
+msgid "In the API Library, search each name, click the result, then click \"Enable\". (Or open \"Enabled APIs & services\" and use \"+ Enable APIs and services\".)"
+msgstr ""
+
+#: admin/partials/wizard-google.php:187
+#: admin/partials/wizard-google.php:277
+msgid "Done — Next"
+msgstr ""
+
+#: admin/partials/wizard-google.php:196
+msgid "Configure OAuth (Google Auth Platform)"
+msgstr ""
+
+#: admin/partials/wizard-google.php:212
+msgid "Open Google Auth Platform → \"Branding\", then click \"Get started\""
+msgstr ""
+
+#: admin/partials/wizard-google.php:215
+#: admin/partials/wizard-google.php:300
+#: public/templates/dynamic-city.php:1573
+#: public/templates/single-listing.php:1069
+#: public/templates/single-listing.php:1642
+#: public/templates/single-listing.php:1825
+msgid "Open"
+msgstr ""
+
+#: admin/partials/wizard-google.php:222
+msgid "App Information: enter an App name (any) + User support email"
+msgstr ""
+
+#: admin/partials/wizard-google.php:222
+#: admin/partials/wizard-google.php:227
+#: public/templates/sitemap-html.php:172
+msgid "Next"
+msgstr ""
+
+#: admin/partials/wizard-google.php:227
+msgid "Audience:"
+msgstr ""
+
+#: admin/partials/wizard-google.php:227
+msgid "External"
+msgstr ""
+
+#: admin/partials/wizard-google.php:232
+msgid "Contact Information: your email → Next. Then agree to the \"User Data Policy\" → Continue → Create"
+msgstr ""
+
+#: admin/partials/wizard-google.php:240
+msgid "Critical Step"
+msgstr ""
+
+#: admin/partials/wizard-google.php:247
+msgid "Add yourself as a test user!"
+msgstr ""
+
+#: admin/partials/wizard-google.php:248
+msgid "Go to the \"Audience\" tab → under \"Test users\" click \"Add users\" → enter your email → Save:"
+msgstr ""
+
+#: admin/partials/wizard-google.php:258
+msgid "Open Audience"
+msgstr ""
+
+#: admin/partials/wizard-google.php:262
+msgid "Required while the app is in \"Testing\" — without this you'll get an \"Access blocked\" error!"
+msgstr ""
+
+#: admin/partials/wizard-google.php:269
+msgid "Scopes (optional): the plugin requests the scopes it needs at sign-in, so you can skip the \"Data Access\" tab."
+msgstr ""
+
+#: admin/partials/wizard-google.php:286
+msgid "Create Credentials"
+msgstr ""
+
+#: admin/partials/wizard-google.php:297
+msgid "Open Google Auth Platform → \"Clients\""
+msgstr ""
+
+#: admin/partials/wizard-google.php:307
+msgid "Click \"Create client\" (or \"Credentials\" → \"Create credentials\" → \"OAuth client ID\")"
+msgstr ""
+
+#: admin/partials/wizard-google.php:312
+msgid "Application type:"
+msgstr ""
+
+#: admin/partials/wizard-google.php:312
+msgid "Web application"
+msgstr ""
+
+#: admin/partials/wizard-google.php:318
+msgid "Under \"Authorized redirect URIs\" click \"Add URI\" and paste this:"
+msgstr ""
+
+#: admin/partials/wizard-google.php:323
+msgid "Copy URI"
+msgstr ""
+
+#: admin/partials/wizard-google.php:328
+msgid "\"redirect_uri_mismatch\"? Copy using button — must match exactly."
+msgstr ""
+
+#: admin/partials/wizard-google.php:338
+msgid "Click \"Create\", then paste credentials below:"
+msgstr ""
+
+#: admin/partials/wizard-google.php:363
+msgid "Client ID"
+msgstr ""
+
+#: admin/partials/wizard-google.php:379
+msgid "Client Secret"
+msgstr ""
+
+#: admin/partials/wizard-google.php:388
+#: admin/partials/wizard-mapillary.php:92
+msgid "Saved — enter a new value to replace"
+msgstr ""
+
+#: admin/partials/wizard-google.php:398
+msgid "Save Credentials"
+msgstr ""
+
+#: admin/partials/wizard-google.php:402
+msgid "Stored securely in your database."
+msgstr ""
+
+#: admin/partials/wizard-google.php:421
+msgid "Connect Your Google Account"
+msgstr ""
+
+#: admin/partials/wizard-google.php:422
+msgid "Ready"
+msgstr ""
+
+#: admin/partials/wizard-google.php:429
+#: admin/partials/wizard-google.php:509
+msgid "Connect Google Account"
+msgstr ""
+
+#: admin/partials/wizard-google.php:433
+msgid "Read-only access. We cannot modify or delete any data."
+msgstr ""
+
+#: admin/partials/wizard-google.php:445
+msgid "Need help? Tutorials & FAQs"
+msgstr ""
+
+#: admin/partials/wizard-google.php:450
+msgid "Video & Guides"
+msgstr ""
+
+#: admin/partials/wizard-google.php:454
+msgid "Video: How to Enable Google APIs"
+msgstr ""
+
+#: admin/partials/wizard-google.php:458
+msgid "Written Guide with Screenshots"
+msgstr ""
+
+#: admin/partials/wizard-google.php:462
+msgid "Official Google OAuth Docs"
+msgstr ""
+
+#: admin/partials/wizard-google.php:467
+msgid "Common Questions"
+msgstr ""
+
+#: admin/partials/wizard-google.php:469
+msgid "Need a Google Cloud account?"
+msgstr ""
+
+#: admin/partials/wizard-google.php:469
+msgid "No — use your regular Google account, it's free."
+msgstr ""
+
+#: admin/partials/wizard-google.php:470
+msgid "Cost?"
+msgstr ""
+
+#: admin/partials/wizard-google.php:470
+msgid "Free. These APIs have no charge."
+msgstr ""
+
+#: admin/partials/wizard-google.php:471
+#: admin/partials/wizard-google.php:491
+msgid "\"Access blocked\"?"
+msgstr ""
+
+#: admin/partials/wizard-google.php:471
+msgid "Add your email as test user in Step 2E."
+msgstr ""
+
+#: admin/partials/wizard-google.php:472
+msgid "Made a mistake?"
+msgstr ""
+
+#: admin/partials/wizard-google.php:472
+msgid "Click \"Clear Credentials & Start Over\" below."
+msgstr ""
+
+#: admin/partials/wizard-google.php:485
+msgid "Credentials configured! Connect your Google account."
+msgstr ""
+
+#: admin/partials/wizard-google.php:491
+msgid "Add your email as test user:"
+msgstr ""
+
+#: admin/partials/wizard-google.php:501
+msgid "Open Audience (Test users)"
+msgstr ""
+
+#: admin/partials/wizard-google.php:515
+msgid "Read-only access. Your data stays private."
+msgstr ""
+
+#: admin/partials/wizard-google.php:523
+msgid "Reset credentials"
+msgstr ""
+
+#: admin/partials/wizard-google.php:528
+msgid "Clear Credentials & Start Over"
+msgstr ""
+
+#: admin/partials/wizard-google.php:572
+msgid "Please manually copy: "
+msgstr ""
+
+#: admin/partials/wizard-google.php:573
+msgid "Please enter both Client ID and Client Secret."
+msgstr ""
+
+#: admin/partials/wizard-google.php:574
+msgid "Client ID should end with .apps.googleusercontent.com"
+msgstr ""
+
+#: admin/partials/wizard-google.php:576
+msgid "Credentials saved! The page will reload."
+msgstr ""
+
+#: admin/partials/wizard-google.php:577
+msgid "Error: "
+msgstr ""
+
+#: admin/partials/wizard-google.php:578
+msgid "Failed to save."
+msgstr ""
+
+#: admin/partials/wizard-google.php:580
+msgid "Google OAuth URL not available. Please save credentials first."
+msgstr ""
+
+#: admin/partials/wizard-google.php:581
+msgid "Popup was blocked! Please allow popups for this site."
+msgstr ""
+
+#: admin/partials/wizard-google.php:582
+msgid "Waiting for authorization..."
+msgstr ""
+
+#: admin/partials/wizard-google.php:583
+msgid "Are you sure you want to disconnect your Google account?"
+msgstr ""
+
+#: admin/partials/wizard-google.php:584
+msgid "Disconnecting..."
+msgstr ""
+
+#: admin/partials/wizard-google.php:585
+msgid "Failed to disconnect."
+msgstr ""
+
+#: admin/partials/wizard-google.php:586
+msgid "Network error."
+msgstr ""
+
+#: admin/partials/wizard-google.php:587
+msgid "This will delete your saved credentials. Continue?"
+msgstr ""
+
+#: admin/partials/wizard-google.php:588
+msgid "Clearing..."
+msgstr ""
+
+#: admin/partials/wizard-google.php:589
+msgid "Credentials cleared! Page will reload."
+msgstr ""
+
+#: admin/partials/wizard-google.php:590
+msgid "Failed."
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:29
+msgid "Free street view images for your listings"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:46
+msgid "Google connected!"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:46
+msgid "Now let's set up Mapillary."
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:53
+msgid "Mapillary is configured!"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:53
+msgid "Street view images will be added automatically."
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:60
+msgid "Get Your Free API Key"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:61
+msgid "Mapillary provides free street-level images for your listings."
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:66
+msgid "Open Mapillary Dashboard"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:69
+msgid "Free sign-up, 30 seconds"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:71
+msgid "Sign up or log in to your account"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:72
+msgid "Create a new application (any name)"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:73
+msgid "Copy your Client Token:"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:80
+msgid "Mapillary Client Token"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:97
+msgid "Starts with \"MLY|\""
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:103
+msgid "Update & Continue"
+msgstr ""
+
+#: admin/partials/wizard-mapillary.php:106
+msgid "Skip"
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:25
+msgid "Let's get your business directory up and running in just a few steps."
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:38
+msgid "Welcome!"
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:39
+msgid "This wizard will configure your directory in a few minutes:"
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:46
+msgid "Search Console & Analytics"
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:60
+msgid "Add your first listings manually; add-ons can import in bulk"
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:66
+msgid "Sitemap Generation"
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:67
+msgid "Auto-generate for search engines"
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:74
+msgid "Get Started"
+msgstr ""
+
+#: admin/partials/wizard-welcome.php:77
+msgid "Skip Setup"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:506
+#: includes/class-turnkeydir-listing-editor.php:453
+msgid "Business Name"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:509
+msgid "Name of the business"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:515
+msgid "Business Category/Niche"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:518
+msgid "Category or niche of the business"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:527
+msgid "Country location"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:533
+#: includes/class-turnkeydir-listing-editor.php:471
+msgid "State/Province"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:536
+msgid "State/province/region"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:545
+msgid "City/town"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:553
+#: includes/class-turnkeydir-listing-editor.php:485
+msgid "Street Address"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:556
+msgid "Street address"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:562
+msgid "Postal/ZIP Code"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:565
+msgid "Postal/ZIP code"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:573
+#: includes/class-turnkeydir-listing-editor.php:499
+msgid "Phone Number"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:576
+msgid "Primary phone number"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:582
+#: includes/class-turnkeydir-listing-editor.php:505
+msgid "Email Address"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:585
+msgid "Primary email address"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:591
+#: includes/class-turnkeydir-listing-editor.php:511
+#: public/templates/dynamic-city.php:1351
+#: public/templates/dynamic-city.php:1358
+msgid "Website"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:594
+msgid "Website URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:602
+#: includes/class-turnkeydir-listing-editor.php:558
+msgid "Latitude"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:605
+msgid "Geographic latitude"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:611
+#: includes/class-turnkeydir-listing-editor.php:565
+msgid "Longitude"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:614
+msgid "Geographic longitude"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:625
+msgid "Business description"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:631
+#: includes/class-turnkeydir-listing-editor.php:714
+msgid "Featured Image URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:634
+msgid "Featured image URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:645
+msgid "Photo URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:648
+msgid "Uploaded photo URL (preferred over the Mapillary image when set)"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:654
+msgid "Custom Featured Image"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:657
+msgid "Owner-supplied featured image override"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:663
+#: includes/class-turnkeydir-listing-editor.php:525
+msgid "Working Hours"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:666
+msgid "Business operating hours"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:674
+#: includes/class-turnkeydir-listing-editor.php:533
+msgid "Rating"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:677
+msgid "Average rating (0-5)"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:683
+msgid "Reviews Count"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:686
+msgid "Number of reviews"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:692
+#: includes/class-turnkeydir-listing-editor.php:550
+msgid "Reviews URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:695
+msgid "Link to reviews page"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:704
+msgid "Reviews Display"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:708
+msgid "Which reviews to show on the listing page"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:716
+#: includes/class-turnkeydir-listing-editor.php:574
+msgid "Facebook"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:719
+msgid "Facebook profile URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:725
+#: includes/class-turnkeydir-listing-editor.php:580
+msgid "Instagram"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:728
+msgid "Instagram profile URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:734
+#: includes/class-turnkeydir-listing-editor.php:586
+msgid "LinkedIn"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:737
+msgid "LinkedIn profile URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:743
+#: includes/class-turnkeydir-listing-editor.php:592
+msgid "Twitter"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:746
+msgid "Twitter profile URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:752
+#: includes/class-turnkeydir-listing-editor.php:598
+msgid "YouTube"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:755
+msgid "YouTube channel URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:761
+#: includes/class-turnkeydir-listing-editor.php:604
+msgid "WhatsApp"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:764
+msgid "WhatsApp contact"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:776
+msgid "Business claimed by owner (0=unclaimed, 1=claimed)"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:786
+msgid "Business sponsored for extra features (0=not sponsored, 1=sponsored)"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:796
+msgid "Business verified as legitimate (shows a Verified badge)"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:806
+msgid "Boosted ranking in search results (0=normal, 1=boosted)"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:814
+#: includes/class-turnkeydir-listing-editor.php:650
+msgid "Video URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:817
+msgid "YouTube/Vimeo embed URL or uploaded video URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:823
+#: includes/class-turnkeydir-listing-editor.php:656
+msgid "CTA Button Text"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:826
+msgid "Call-to-action button label"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:832
+#: includes/class-turnkeydir-listing-editor.php:662
+msgid "CTA Button URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:835
+msgid "Call-to-action button destination URL"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:841
+#: includes/class-turnkeydir-listing-editor.php:668
+msgid "CTA Button Color"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:844
+msgid "Hex color for CTA button"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:850
+#: includes/class-turnkeydir-listing-editor.php:674
+msgid "CTA Content Type"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:854
+msgid "CTA banner content type: text or image"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:860
+#: includes/class-turnkeydir-listing-editor.php:680
+msgid "CTA Description"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:863
+msgid "CTA banner description text"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:869
+#: includes/class-turnkeydir-listing-editor.php:686
+msgid "CTA Button Label"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:872
+msgid "CTA button label text"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:878
+msgid "CTA Banner Image"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:881
+msgid "Image URL for CTA image banner type"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:887
+#: includes/class-turnkeydir-listing-editor.php:698
+msgid "Business Highlights"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:890
+msgid "JSON array of highlight slugs"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:898
+#: includes/class-turnkeydir-listing-editor.php:706
+msgid "Booking Link"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:901
+msgid "Booking or appointment link"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:909
+msgid "URL Slug"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:912
+msgid "URL slug for the listing"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:922
+msgid "Whether the listing has been edited"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:928
+msgid "Created Date"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:931
+msgid "Creation date"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:937
+msgid "Updated Date"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:940
+msgid "Last update date"
+msgstr ""
+
+#: includes/class-turnkeydir-admin-notice.php:180
+msgid "Missing notice id."
+msgstr ""
+
+#: includes/class-turnkeydir-analytics-fetcher.php:622
+msgid "Max retries exceeded for API request."
+msgstr ""
+
+#: includes/class-turnkeydir-core.php:307
+msgid "You must be logged in to access this endpoint."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:212
+msgid "No authorization code received."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:222
+msgid "Invalid state parameter. Please try again."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:246
+msgid "Google account connected successfully!"
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:269
+msgid "Failed to connect to Google. Please try again."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:277
+msgid "Google authentication failed: "
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:281
+msgid "No access token received from Google."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:351
+msgid "No refresh token available. Please reconnect Google."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:366
+msgid "Failed to refresh Google token."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:375
+msgid "Your Google connection has expired. Please reconnect."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:497
+msgid "You denied permission. TurnKey Directories needs access to Google Search Console and Analytics to track your directory performance."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:498
+msgid "Your Google connection expired. Please reconnect."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:499
+msgid "Invalid OAuth configuration. Please check your Google API credentials."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:500
+msgid "Invalid request. Please try again."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:501
+msgid "This application is not authorized. Please check your Google API configuration."
+msgstr ""
+
+#. translators: %s: dynamic value
+#: includes/class-turnkeydir-google-oauth.php:505
+#, php-format
+msgid "Google authentication error: %s"
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:573
+msgid "Google account disconnected."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:586
+#: includes/class-turnkeydir-google-oauth.php:627
+msgid "Google is not connected."
+msgstr ""
+
+#. translators: %s: Google Search Console URL (plain HTTPS link inside translated sentence).
+#: includes/class-turnkeydir-google-oauth.php:605
+#, php-format
+msgid "No Search Console property found. <a href=\"%s\" target=\"_blank\">Set one up here</a>."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:609
+#: includes/class-turnkeydir-google-oauth.php:648
+msgid "Unknown API error"
+msgstr ""
+
+#. translators: %s: URL to enable the API
+#: includes/class-turnkeydir-google-oauth.php:655
+#, php-format
+msgid "The Google Analytics Admin API is not enabled in your Cloud project. Please enable it at: %s — Then wait 1-2 minutes and try again. You can also enter your Property ID manually below."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:726
+msgid "No property ID provided."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:734
+msgid "GA4 skipped. Search Console data will be used."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:743
+msgid "Invalid property ID. Please enter a numeric GA4 property ID."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:750
+msgid "GA4 property saved successfully."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:791
+msgid "No site URL provided."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:799
+msgid "GSC skipped. GA4 data will be used."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:807
+msgid "Search Console property saved successfully."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:116
+msgid "Invalid parameters."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:121
+msgid "Invalid field name."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:131
+msgid "Field reverted to original value."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:135
+msgid "Failed to revert field."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:158
+msgid "The specified listing does not exist."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:459
+msgid "Business Category"
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:491
+msgid "Postal Code"
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:542
+msgid "Number of Reviews"
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:610
+msgid "Medium"
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:616
+msgid "GitHub"
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:692
+msgid "CTA Banner Image URL"
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:720
+msgid "Custom Featured Image (Owner)"
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:737
+msgid "No file was uploaded."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:765
+msgid "Failed to upload image."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:906
+msgid "Failed to save listing changes."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:969
+msgid "Listing updated successfully."
+msgstr ""
+
+#: includes/class-turnkeydir-listing-editor.php:1042
+msgid "Listing created successfully."
+msgstr ""
+
+#: includes/class-turnkeydir-security.php:77
+msgid "Access denied. Your IP address has been blocked due to suspicious activity."
+msgstr ""
+
+#: includes/class-turnkeydir-security.php:78
+msgid "Access Denied"
+msgstr ""
+
+#. translators: %s: category / niche name
+#. translators: %s: niche / category name
+#: includes/class-turnkeydir-seo-content-generator.php:497
+#: public/templates/modern-niche.php:339
+#, php-format
+msgid "%s Directory"
+msgstr ""
+
+#. translators: %s: category / niche name
+#: includes/class-turnkeydir-seo-content-generator.php:510
+#, php-format
+msgid "%s by Country"
+msgstr ""
+
+#: includes/class-turnkeydir-shortcodes.php:89
+msgid "No Business Categories Available"
+msgstr ""
+
+#: includes/class-turnkeydir-shortcodes.php:90
+msgid "Add business listings to see available categories here."
+msgstr ""
+
+#: includes/class-turnkeydir-shortcodes.php:103
+msgid "Business Directory"
+msgstr ""
+
+#: includes/class-turnkeydir-shortcodes.php:105
+msgid "Find local businesses in your area. Browse by category to discover top-rated services and businesses near you."
+msgstr ""
+
+#. translators: %s: formatted number of businesses in the category
+#: includes/class-turnkeydir-shortcodes.php:119
+#, php-format
+msgid "%s businesses"
+msgstr ""
+
+#: includes/class-turnkeydir-shortcodes.php:142
+msgid "The city directory shortcode requires category, state, and city parameters."
+msgstr ""
+
+#: includes/class-turnkeydir-shortcodes.php:159
+msgid "No businesses found for this location."
+msgstr ""
+
+#: includes/class-turnkeydir-shortcodes.php:173
+msgid "Phone:"
+msgstr ""
+
+#: includes/class-turnkeydir-sitemap.php:394
+msgid "Discoverable via robots.txt."
+msgstr ""
+
+#: includes/class-turnkeydir-sitemap.php:395
+msgid "Enable \"Add to robots.txt\" so Google can find your sitemap."
+msgstr ""
+
+#: includes/class-turnkeydir-sitemap.php:397
+msgid "Open Google Search Console"
+msgstr ""
+
+#: includes/class-turnkeydir-sitemap.php:490
+msgid "Directory Home"
+msgstr ""
+
+#: public/class-turnkeydir-public.php:54
+msgid "Pwrd by"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1272
+#: public/templates/dynamic-state.php:1056
+msgid "Common Services"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1290
+#: public/templates/dynamic-state.php:1074
+msgid "OPEN"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1290
+#: public/templates/dynamic-state.php:1074
+msgid "CLOSED"
+msgstr ""
+
+#. translators: %s: today's opening hours, e.g. "9:00 AM - 5:00 PM".
+#: public/templates/dynamic-city.php:1293
+#, php-format
+msgid "Today: %s"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1305
+msgid "Distance"
+msgstr ""
+
+#. translators: 1: distance in miles, 2: distance in kilometers.
+#: public/templates/dynamic-city.php:1308
+#, php-format
+msgid "%1$s • %2$s from center"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1331
+#: public/templates/dynamic-city.php:1338
+msgid "Call Now"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1336
+msgid "Phone number not available for this listing"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1356
+msgid "Website not available for this listing"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1368
+#: public/templates/dynamic-city.php:1375
+msgid "Directions"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1373
+msgid "Address not available for directions"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1385
+#: public/templates/dynamic-city.php:1392
+msgid "Book Service"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1390
+msgid "Online booking not available for this listing"
+msgstr ""
+
+#. translators: %s: number of reviews.
+#: public/templates/dynamic-city.php:1548
+#, php-format
+msgid "%s review"
+msgid_plural "%s reviews"
+msgstr[0] ""
+msgstr[1] ""
+
+#: public/templates/dynamic-city.php:1577
+#: public/templates/single-listing.php:1069
+#: public/templates/single-listing.php:1642
+#: public/templates/single-listing.php:1825
+msgid "Closed"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1701
+msgid "Street View & Map"
+msgstr ""
+
+#: public/templates/dynamic-city.php:1701
+msgid "Business Photo"
+msgstr ""
+
+#: public/templates/dynamic-state.php:251
+msgid "Open 24 hours"
+msgstr ""
+
+#: public/templates/dynamic-state.php:255
+msgid "Closed today"
+msgstr ""
+
+#: public/templates/modern-niche.php:321
+msgid "Home"
+msgstr ""
+
+#: public/templates/modern-niche.php:327
+msgid "Directory"
+msgstr ""
+
+#: public/templates/modern-niche.php:539
+msgid "Add filters"
+msgstr ""
+
+#: public/templates/modern-niche.php:645
+msgid "Choose location"
+msgstr ""
+
+#: public/templates/single-listing.php:934
+msgid "Skip to main content"
+msgstr ""
+
+#: public/templates/single-listing.php:1065
+msgid "Open — show hours"
+msgstr ""
+
+#: public/templates/single-listing.php:1065
+msgid "Closed — show hours"
+msgstr ""
+
+#. translators: %s: business niche/category name
+#: public/templates/single-listing.php:1553
+#, php-format
+msgid "Common %s services"
+msgstr ""
+
+#: public/templates/single-listing.php:1555
+msgid "Common services"
+msgstr ""
+
+#: public/templates/sitemap-html.php:40
+msgid "Complete list of all pages in this directory"
+msgstr ""
+
+#: public/templates/sitemap-html.php:44
+msgid "Total Pages"
+msgstr ""
+
+#: public/templates/sitemap-html.php:48
+msgid "Last Updated"
+msgstr ""
+
+#: public/templates/sitemap-html.php:68
+msgid "Page Title & URL"
+msgstr ""
+
+#: public/templates/sitemap-html.php:69
+msgid "Last Modified"
+msgstr ""
+
+#. translators: %s, %s, %s: dynamic value
+#: public/templates/sitemap-html.php:114
+#, php-format
+msgid "Showing %1$s-%2$s of %3$s results"
+msgstr ""
+
+#: public/templates/sitemap-html.php:119
+msgid "Show:"
+msgstr ""
+
+#: public/templates/sitemap-html.php:125
+msgid "per page"
+msgstr ""
+
+#: public/templates/sitemap-html.php:132
+msgid "First page"
+msgstr ""
+
+#: public/templates/sitemap-html.php:133
+msgid "First"
+msgstr ""
+
+#: public/templates/sitemap-html.php:135
+msgid "Previous page"
+msgstr ""
+
+#: public/templates/sitemap-html.php:136
+msgid "Prev"
+msgstr ""
+
+#. translators: %d: dynamic value
+#: public/templates/sitemap-html.php:155
+#, php-format
+msgid "Current page %d"
+msgstr ""
+
+#. translators: %d: dynamic value
+#: public/templates/sitemap-html.php:158
+#, php-format
+msgid "Go to page %d"
+msgstr ""
+
+#: public/templates/sitemap-html.php:166
+#: public/templates/sitemap-html.php:174
+msgid "Last page"
+msgstr ""
+
+#: public/templates/sitemap-html.php:171
+msgid "Next page"
+msgstr ""
+
+#: public/templates/sitemap-html.php:175
+msgid "Last"
+msgstr ""
+
+#. translators: %d: dynamic value
+#: public/templates/sitemap-html.php:188
+#, php-format
+msgid "Enter page number (1-%d)"
+msgstr ""
+
+#: public/templates/sitemap-html.php:189
+msgid "Jump to specified page"
+msgstr ""
+
+#. translators: %s: dynamic value
+#: public/templates/sitemap-html.php:194
+#, php-format
+msgid "of %s pages"
+msgstr ""
+
+#: public/templates/sitemap-html.php:199
+msgid "No URLs found in sitemap."
+msgstr ""
+
+#: admin/js/turnkeydir-directory-block.js:23
+msgid "Directory Listings"
+msgstr ""
+
+#: admin/js/turnkeydir-directory-block.js:24
+msgid "The TurnKey directory search and listings render here. Add blocks above or below this one to personalise the page — this block stays fixed."
+msgstr ""
+
+#: admin/js/turnkeydir-directory-block.js:50
+msgid "Your directory search & listings appear here"
+msgstr ""
+
+#: admin/js/turnkeydir-directory-block.js:54
+msgid "Add blocks above or below to personalise this page."
+msgstr ""
+
+#. translators: %s: directory niche/category name.
+#: includes/class-turnkeydir-niche-page-manager.php:386
+msgid "Find %s Services"
+msgstr ""
+
+#. translators: 1: number of businesses, 2: number of countries.
+#: includes/class-turnkeydir-niche-page-manager.php:391
+msgid "Search %1$s businesses across %2$s countries"
+msgstr ""
+
+#: includes/class-turnkeydir-niche-page-manager.php:397
+msgid "Search businesses, services, or locations..."
+msgstr ""
+
+#. translators: %s: directory niche/category name.
+#: includes/class-turnkeydir-niche-page-manager.php:403
+msgid "View All %s Services"
+msgstr ""

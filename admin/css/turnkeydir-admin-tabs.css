@@ -1,0 +1,2281 @@
+/**
+ * Admin Tabs Interface Styles
+ * Modern dashboard design
+ */
+
+/* ============================================
+   DESIGN TOKENS
+   ============================================ */
+:root {
+    --tkd-primary: #1A5BFA;
+    --tkd-primary-soft: rgba(26, 91, 250, 0.08);
+    --tkd-primary-hover: #1448C8;
+    --tkd-bg: #F7F8FC;
+    --tkd-bg-light: #F7F8FC;
+    --tkd-bg-sidebar: #FAFBFC;
+    --tkd-surface: #FFFFFF;
+    --tkd-surface-raised: #FFFFFF;
+    --tkd-text-dark: #3D3D3D;
+    --tkd-text-heading: #1F2937;
+    --tkd-text-light: #646970;
+    --tkd-border: rgba(0, 0, 0, 0.06);
+    --tkd-border-strong: rgba(0, 0, 0, 0.10);
+    --tkd-white: #FFFFFF;
+    --tkd-shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+    --tkd-shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03);
+    --tkd-shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+    --tkd-shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+    --tkd-shadow: rgba(0, 0, 0, 0.1);
+    --tkd-shadow-subtle: rgba(0, 0, 0, 0.05);
+    --tkd-radius-sm: 8px;
+    --tkd-radius-md: 12px;
+    --tkd-radius-lg: 16px;
+    --tkd-radius-xl: 20px;
+    --tkd-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --tkd-success: #10B981;
+    --tkd-warning: #F59E0B;
+    --tkd-danger: #EF4444;
+    --tkd-font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ============================================
+   BASE TYPOGRAPHY & BACKGROUND
+   ============================================ */
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper,
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper *:not(.dashicons) {
+    font-family: var(--tkd-font) !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper {
+    color: var(--tkd-text-dark);
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-tab-panel {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper,
+body.toplevel_page_turnkeydir-dashboard .wrap.tkd-admin-wrapper {
+    background: var(--tkd-bg) !important;
+    margin: 0;
+    padding: 0;
+}
+
+body.toplevel_page_turnkeydir-dashboard #wpcontent {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+body.toplevel_page_turnkeydir-dashboard .notice {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+/* ============================================
+   HEADER BAR
+   ============================================ */
+.tkd-admin-header {
+    background: var(--tkd-surface) !important;
+    border-bottom: 1px solid var(--tkd-border) !important;
+    padding: 0 28px;
+    height: 64px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--tkd-shadow-xs) !important;
+    margin: 0;
+    position: relative;
+}
+
+.tkd-admin-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--tkd-primary) 0%, #6366F1 100%);
+}
+
+.tkd-back-wp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--tkd-radius-sm);
+    color: var(--tkd-text-light);
+    text-decoration: none;
+    transition: var(--tkd-transition);
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.tkd-back-wp:hover {
+    background: var(--tkd-primary-soft);
+    color: var(--tkd-primary);
+}
+
+.tkd-back-wp .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.tkd-header-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tkd-admin-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700 !important;
+    color: var(--tkd-text-heading) !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: -0.3px;
+    line-height: 1.4;
+}
+
+.tkd-logo-icon {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 0;
+}
+
+.tkd-logo-icon img {
+    width: auto;
+    height: 28px;
+    max-width: 200px;
+    flex-shrink: 0;
+}
+
+/* Breadcrumb */
+.tkd-breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    font-size: 13px;
+    color: var(--tkd-text-light);
+    font-weight: 500;
+}
+
+.tkd-breadcrumb-sep {
+    margin: 0 8px;
+    color: var(--tkd-border-strong);
+    font-size: 16px;
+}
+
+.tkd-breadcrumb-current {
+    color: var(--tkd-text-dark);
+    font-weight: 600;
+}
+
+.tkd-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tkd-btn-view-dir {
+    border: 1px solid var(--tkd-border-strong) !important;
+    background: transparent !important;
+    color: var(--tkd-text-light) !important;
+    border-radius: var(--tkd-radius-sm) !important;
+    transition: var(--tkd-transition) !important;
+}
+
+.tkd-btn-view-dir:hover {
+    border-color: var(--tkd-primary) !important;
+    color: var(--tkd-primary) !important;
+    background: var(--tkd-primary-soft) !important;
+}
+
+/* ============================================
+   MAIN LAYOUT: SINGLE CARD WITH SIDEBAR
+   ============================================ */
+.tkd-tabs-wrapper {
+    display: flex;
+    background: var(--tkd-surface);
+    margin: 0;
+    border-radius: 0;
+    overflow: hidden;
+    min-height: calc(100vh - 64px);
+}
+
+/* ============================================
+   LEFT SIDEBAR NAVIGATION
+   ============================================ */
+.tkd-sidebar-nav {
+    width: 230px;
+    flex-shrink: 0;
+    background: var(--tkd-surface);
+    border-right: 1px solid var(--tkd-border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 10px;
+    gap: 2px;
+}
+
+.tkd-sidebar-nav .tkd-tab {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    text-decoration: none;
+    color: var(--tkd-text-light);
+    border-left: none;
+    border-radius: var(--tkd-radius-sm);
+    transition: var(--tkd-transition);
+    white-space: nowrap;
+    font-weight: 500;
+    font-size: 13.5px;
+    position: relative;
+}
+
+.tkd-sidebar-nav .tkd-tab:hover {
+    background: var(--tkd-primary-soft);
+    color: var(--tkd-primary);
+}
+
+.tkd-sidebar-nav .tkd-tab.active {
+    color: var(--tkd-primary) !important;
+    background: var(--tkd-primary-soft) !important;
+    font-weight: 600 !important;
+}
+
+.tkd-sidebar-nav .tkd-tab.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    background: var(--tkd-primary);
+    border-radius: 0 3px 3px 0;
+}
+
+.tkd-sidebar-nav .tkd-tab.active .dashicons {
+    color: var(--tkd-primary) !important;
+}
+
+.tkd-sidebar-nav .tkd-tab .dashicons {
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+    color: inherit;
+    display: inline-block;
+    vertical-align: middle;
+    flex-shrink: 0;
+    transition: color 0.15s ease;
+}
+
+.tkd-tab-label {
+    font-size: 13.5px;
+    font-weight: inherit;
+    display: inline-block;
+}
+
+/* Settings divider line before bottom-section items */
+.tkd-sidebar-nav .tkd-tab[data-tab="listings"] {
+    margin-top: 8px;
+    padding-top: 16px;
+    position: relative;
+}
+
+.tkd-sidebar-nav .tkd-tab[data-tab="listings"]::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 16px;
+    right: 16px;
+    height: 1px;
+    background: var(--tkd-border-strong);
+}
+
+/* ============================================
+   RIGHT CONTENT PANEL
+   ============================================ */
+.tkd-tab-panel {
+    flex: 1;
+    padding: 28px 36px;
+    overflow-y: auto;
+    background: var(--tkd-bg);
+    min-width: 0;
+}
+
+/* ============================================
+   TYPOGRAPHY
+   ============================================ */
+.tkd-tab-header {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--tkd-border);
+}
+
+.tkd-tab-header h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 700 !important;
+    color: var(--tkd-text-heading) !important;
+    letter-spacing: -0.5px;
+    line-height: 1.3;
+}
+
+.tkd-tab-description {
+    margin: 0;
+    color: var(--tkd-text-light);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Section Headings */
+.tkd-section-header h3,
+.tkd-wizard-step h3,
+.tkd-connection-info h4,
+.tkd-connection-details h4,
+.tkd-tool-content h3 {
+    font-weight: 700 !important;
+    color: var(--tkd-text-heading) !important;
+    font-size: 16px;
+    line-height: 1.4;
+    margin: 20px 0 10px;
+}
+
+/* ============================================
+   BUTTONS
+   ============================================ */
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button,
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button-secondary,
+.tkd-admin-wrapper .button,
+.tkd-admin-wrapper .button-secondary {
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+    border: 1px solid var(--tkd-border-strong) !important;
+    border-radius: 10px !important;
+    background: var(--tkd-surface) !important;
+    color: var(--tkd-text-dark) !important;
+    cursor: pointer;
+    transition: var(--tkd-transition);
+    line-height: 1.4 !important;
+    height: auto !important;
+    min-height: auto !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    box-shadow: var(--tkd-shadow-xs) !important;
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button:hover,
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button-secondary:hover,
+.tkd-admin-wrapper .button:hover,
+.tkd-admin-wrapper .button-secondary:hover {
+    background: var(--tkd-primary-soft) !important;
+    border-color: var(--tkd-primary) !important;
+    color: var(--tkd-primary) !important;
+    box-shadow: var(--tkd-shadow-sm) !important;
+    transform: translateY(-1px);
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button-primary,
+.tkd-admin-wrapper .button-primary {
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    border: 1px solid var(--tkd-primary) !important;
+    border-radius: 10px !important;
+    background: var(--tkd-primary) !important;
+    color: var(--tkd-white) !important;
+    cursor: pointer;
+    transition: var(--tkd-transition);
+    line-height: 1.4 !important;
+    height: auto !important;
+    min-height: auto !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(26, 91, 250,0.2) !important;
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button-primary:hover,
+.tkd-admin-wrapper .button-primary:hover {
+    background: var(--tkd-primary-hover) !important;
+    border-color: var(--tkd-primary-hover) !important;
+    color: var(--tkd-white) !important;
+    box-shadow: 0 4px 14px rgba(26, 91, 250,0.35) !important;
+    transform: translateY(-1px);
+}
+
+/* ============================================
+   CARDS
+   ============================================ */
+.tkd-connection-card,
+.tkd-connection-status-card,
+.tkd-tool-card,
+.tkd-stat-card,
+.tkd-overview-card,
+.tkd-import-option-card {
+    background: var(--tkd-surface);
+    border: none;
+    border-radius: var(--tkd-radius-lg);
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--tkd-shadow-sm);
+    transition: var(--tkd-transition);
+}
+
+.tkd-connection-card:hover,
+.tkd-connection-status-card:hover,
+.tkd-tool-card:hover,
+.tkd-import-option-card:hover {
+    box-shadow: var(--tkd-shadow-md);
+    transform: translateY(-2px);
+}
+
+.tkd-connection-card.connected {
+    border-left: 3px solid var(--tkd-success);
+}
+
+.tkd-connection-card.disconnected {
+    border-left: 3px solid var(--tkd-warning);
+}
+
+/* ============================================
+   WIZARD PROGRESS
+   ============================================ */
+.tkd-wizard-progress-container {
+    margin: 24px 0;
+    padding: 20px;
+    background: var(--tkd-white);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px var(--tkd-shadow-subtle);
+}
+
+.tkd-progress-steps {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+}
+
+.tkd-progress-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    position: relative;
+    z-index: 2;
+}
+
+.tkd-step-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #E5E7EB;
+    color: var(--tkd-text-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    margin-bottom: 8px;
+    transition: all 0.3s ease;
+}
+
+.tkd-progress-step.active .tkd-step-circle {
+    background: var(--tkd-primary);
+    color: var(--tkd-white);
+}
+
+.tkd-progress-step.completed .tkd-step-circle {
+    background: #10B981;
+    color: var(--tkd-white);
+}
+
+.tkd-step-label {
+    font-size: 12px;
+    color: var(--tkd-text-light);
+    text-align: center;
+    max-width: 100px;
+}
+
+.tkd-progress-line {
+    position: absolute;
+    top: 18px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #E5E7EB;
+    z-index: 1;
+}
+
+.tkd-progress-line.completed {
+    background: #10B981;
+}
+
+/* ============================================
+   CONNECTION CARDS
+   ============================================ */
+.tkd-connection-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.tkd-connection-icon {
+    width: 44px;
+    height: 44px;
+    background: var(--tkd-bg-sidebar);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tkd-connection-icon .dashicons {
+    font-size: 22px !important;
+    width: 22px !important;
+    height: 22px !important;
+    color: var(--tkd-primary);
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.tkd-connection-info h4 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--tkd-text-heading);
+}
+
+.tkd-connection-info p {
+    margin: 0;
+    color: var(--tkd-text-light);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.tkd-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tkd-status-connected {
+    background: #D1FAE5;
+    color: #065F46;
+}
+
+.tkd-status-disconnected {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+/* ============================================
+   SETTINGS FIELDS
+   ============================================ */
+.tkd-setting-field {
+    background: var(--tkd-surface);
+    padding: 18px;
+    border-radius: var(--tkd-radius-md);
+    border: none;
+    box-shadow: var(--tkd-shadow-sm);
+}
+
+.tkd-setting-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--tkd-text-heading);
+    font-size: 14px;
+}
+
+.tkd-setting-field input[type="text"],
+.tkd-setting-field input[type="number"],
+.tkd-setting-field select {
+    width: 100%;
+    max-width: 400px;
+    padding: 10px 14px;
+    border: 1px solid var(--tkd-border-strong);
+    border-radius: var(--tkd-radius-sm);
+    font-size: 14px;
+    transition: var(--tkd-transition);
+    background: var(--tkd-surface);
+}
+
+.tkd-setting-field input[type="text"]:focus,
+.tkd-setting-field input[type="number"]:focus,
+.tkd-setting-field select:focus {
+    outline: none;
+    border-color: var(--tkd-primary);
+    box-shadow: 0 0 0 3px var(--tkd-primary-soft);
+}
+
+.tkd-setting-field .description {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--tkd-text-light);
+    line-height: 1.5;
+}
+
+/* ============================================
+   TOOL CARDS
+   ============================================ */
+.tkd-tool-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--tkd-bg-sidebar);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+
+.tkd-tool-icon .dashicons {
+    font-size: 24px !important;
+    width: 24px !important;
+    height: 24px !important;
+    color: var(--tkd-primary);
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.tkd-tool-content p {
+    margin: 0 0 14px;
+    color: var(--tkd-text-light);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* ============================================
+   STAT CARDS
+   ============================================ */
+.tkd-stat-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--tkd-bg-sidebar);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tkd-stat-icon .dashicons {
+    font-size: 24px !important;
+    width: 24px !important;
+    height: 24px !important;
+    color: var(--tkd-primary);
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.tkd-stat-content h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: var(--tkd-text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+}
+
+.tkd-stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--tkd-text-heading);
+    margin: 0;
+    letter-spacing: -0.5px;
+}
+
+/* ============================================
+   LISTINGS TAB - Styles moved to turnkeydir-listings-dashboard.css
+   ============================================ */
+
+/* Compact Buttons */
+.tkd-btn-compact {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--tkd-border-strong);
+    border-radius: 10px;
+    background: var(--tkd-surface);
+    color: var(--tkd-text-dark);
+    cursor: pointer;
+    transition: var(--tkd-transition);
+    line-height: 1.4;
+    height: auto;
+    min-height: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    box-sizing: border-box;
+    box-shadow: var(--tkd-shadow-xs);
+}
+
+.tkd-btn-compact:hover {
+    background: var(--tkd-primary-soft);
+    border-color: var(--tkd-primary);
+    color: var(--tkd-primary);
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: var(--tkd-shadow-sm);
+}
+
+.tkd-btn-compact.tkd-btn-primary {
+    background: var(--tkd-primary);
+    color: var(--tkd-white);
+    border-color: var(--tkd-primary);
+    box-shadow: 0 1px 3px rgba(26, 91, 250,0.2);
+}
+
+.tkd-btn-compact.tkd-btn-primary:hover {
+    background: var(--tkd-primary-hover);
+    border-color: var(--tkd-primary-hover);
+    box-shadow: 0 4px 14px rgba(26, 91, 250,0.35);
+}
+
+.tkd-btn-compact.tkd-btn-secondary {
+    background: transparent;
+    color: var(--tkd-text-light);
+}
+
+.tkd-btn-compact.tkd-btn-secondary:hover {
+    background: var(--tkd-bg-sidebar);
+    color: var(--tkd-text-dark);
+}
+
+.tkd-btn-compact .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.tkd-btn-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--tkd-border);
+    border-radius: 6px;
+    background: var(--tkd-white);
+    color: var(--tkd-text-dark);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    line-height: 1.4;
+}
+
+.tkd-btn-icon:hover {
+    background: var(--tkd-bg-sidebar);
+    border-color: var(--tkd-primary);
+    color: var(--tkd-primary);
+}
+
+.tkd-btn-icon.tkd-btn-primary {
+    background: var(--tkd-primary);
+    color: var(--tkd-white);
+    border-color: var(--tkd-primary);
+}
+
+.tkd-btn-icon.tkd-btn-primary:hover {
+    background: var(--tkd-primary-hover);
+    border-color: var(--tkd-primary-hover);
+}
+
+.tkd-btn-icon .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* Old listings-specific styles removed – now in turnkeydir-listings-dashboard.css */
+
+/* ============================================
+   MESSAGES
+   ============================================ */
+.tkd-message {
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.tkd-message-success {
+    background: #D1FAE5;
+    color: #065F46;
+    border-left: 3px solid #10B981;
+}
+
+.tkd-message-error {
+    background: #FEE2E2;
+    color: #991B1B;
+    border-left: 3px solid #EF4444;
+}
+
+.tkd-message-info {
+    background: #DBEAFE;
+    color: #1E40AF;
+    border-left: 3px solid #2563EB;
+}
+
+/* ============================================
+   TOOLS TAB - COMPACT 2-COLUMN GRID
+   ============================================ */
+.tkd-tools-header-compact {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding: 0;
+}
+
+.tkd-tools-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--tkd-text-heading);
+    letter-spacing: -0.3px;
+}
+
+.tkd-tools-grid-compact {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+/* Tool Card Compact */
+.tkd-tool-card-compact {
+    background: var(--tkd-surface);
+    border: none;
+    border-radius: var(--tkd-radius-md);
+    padding: 18px;
+    box-shadow: var(--tkd-shadow-sm);
+    transition: var(--tkd-transition);
+    position: relative;
+    overflow: hidden;
+}
+
+.tkd-tool-card-compact:hover {
+    box-shadow: var(--tkd-shadow-md);
+    transform: translateY(-2px);
+}
+
+.tkd-tool-card-compact.tkd-tool-featured {
+    border-color: var(--tkd-primary);
+    background: linear-gradient(135deg, var(--tkd-white) 0%, rgba(26, 91, 250, 0.02) 100%);
+}
+
+.tkd-tool-badge-compact {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--tkd-primary);
+    color: var(--tkd-white);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.tkd-tool-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.tkd-tool-icon-compact {
+    width: 36px;
+    height: 36px;
+    background: var(--tkd-bg-sidebar);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tkd-tool-icon-compact .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--tkd-primary);
+}
+
+.tkd-tool-title-compact {
+    flex: 1;
+    min-width: 0;
+}
+
+.tkd-tool-title-compact h3 {
+    margin: 0 0 2px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--tkd-text-heading);
+    letter-spacing: -0.3px;
+}
+
+.tkd-tool-title-compact p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--tkd-text-light);
+    line-height: 1.4;
+}
+
+.tkd-tool-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Status Badge Compact */
+.tkd-status-badge-compact {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.tkd-status-badge-compact.tkd-status-warning {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.tkd-status-badge-compact.connected {
+    background: #D1FAE5;
+    color: #065F46;
+}
+
+.tkd-status-badge-compact.disconnected {
+    background: #FEF3C7;
+    color: #92400E;
+}
+
+.tkd-status-badge-compact .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* Link Stats Compact */
+.tkd-link-stats-compact {
+    display: flex;
+    gap: 14px;
+    margin: 10px 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--tkd-border);
+    border-bottom: 1px solid var(--tkd-border);
+}
+
+.tkd-stat-compact {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.tkd-stat-value-compact {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--tkd-primary);
+    letter-spacing: -0.3px;
+}
+
+.tkd-stat-label-compact {
+    font-size: 10px;
+    color: var(--tkd-text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+}
+
+/* Spinner Animation */
+.spin {
+    animation: tkd-spin 1s linear infinite;
+}
+
+@keyframes tkd-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* ============================================
+   SITEMAP DASHBOARD (tkd-sm-*)
+   Card-based layout matching the Indexing tab
+   ============================================ */
+
+/* -- Header --------------------------------- */
+.tkd-sm-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.tkd-sm-header-text h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tkd-text-heading);
+}
+
+.tkd-sm-header-text p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--tkd-text-light);
+}
+
+.tkd-sm-header-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tkd-sm-header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.tkd-sm-header-actions .dashicons.spin {
+    animation: tkd-spin 1s linear infinite;
+}
+
+/* -- Cards ---------------------------------- */
+.tkd-sm-card {
+    background: var(--tkd-surface, #fff);
+    border: none;
+    border-radius: var(--tkd-radius-md, 12px);
+    padding: 22px;
+    margin-bottom: 16px;
+    box-shadow: var(--tkd-shadow-sm, 0 1px 3px rgba(0,0,0,0.06));
+}
+
+.tkd-sm-card-title {
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--tkd-text-heading);
+}
+
+/* -- Metric Cards Row ----------------------- */
+.tkd-sm-metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.tkd-sm-metric-card {
+    text-align: center;
+    padding: 18px 12px;
+}
+
+.tkd-sm-metric-num {
+    display: block;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--tkd-primary);
+    letter-spacing: -0.3px;
+    line-height: 1.3;
+}
+
+.tkd-sm-metric-lbl {
+    display: block;
+    font-size: 11px;
+    color: var(--tkd-text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+}
+
+/* -- Two-Column Layout ---------------------- */
+.tkd-sm-two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 0;
+}
+
+.tkd-sm-two-col .tkd-sm-card {
+    margin-bottom: 16px;
+}
+
+/* -- Quick Links List ----------------------- */
+.tkd-sm-link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.tkd-sm-link-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--tkd-border);
+    text-decoration: none;
+    color: var(--tkd-text-dark);
+    transition: background 0.15s ease;
+    cursor: pointer;
+    background: none;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    width: 100%;
+    text-align: left;
+    font-size: 14px;
+}
+
+.tkd-sm-link-row:last-child {
+    border-bottom: none;
+}
+
+.tkd-sm-link-row:hover {
+    background: var(--tkd-bg-sidebar);
+    text-decoration: none;
+    color: var(--tkd-text-dark);
+}
+
+.tkd-sm-link-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tkd-sm-link-info .dashicons {
+    color: var(--tkd-primary);
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.tkd-sm-link-info strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.tkd-sm-link-note {
+    display: block;
+    font-size: 12px;
+    color: var(--tkd-text-light);
+    margin-top: 2px;
+}
+
+.tkd-sm-link-row > .dashicons {
+    color: var(--tkd-text-light);
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.tkd-sm-link-btn {
+    font-family: inherit;
+}
+
+.tkd-sm-copy-feedback {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tkd-primary);
+    padding: 3px 10px;
+    border-radius: 4px;
+    background: rgba(26, 91, 250, 0.08);
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.tkd-sm-copy-feedback.tkd-sm-copied {
+    background: #D1FAE5;
+    color: #065F46;
+}
+
+/* -- Status Card Rows ----------------------- */
+.tkd-sm-status-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.tkd-sm-status-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--tkd-border);
+}
+
+.tkd-sm-status-item:last-child {
+    border-bottom: none;
+}
+
+.tkd-sm-status-key {
+    font-size: 13px;
+    color: var(--tkd-text-dark);
+    font-weight: 500;
+}
+
+.tkd-sm-status-val {
+    font-size: 13px;
+    color: var(--tkd-text-dark);
+}
+
+.tkd-sm-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.tkd-sm-badge-ok {
+    background: #D1FAE5;
+    color: #065F46;
+}
+
+.tkd-sm-badge-off {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+
+.tkd-sm-status-tip {
+    margin: 14px 0 0;
+    padding: 10px 14px;
+    background: var(--tkd-bg-sidebar);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--tkd-text-light);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.5;
+}
+
+.tkd-sm-status-tip .dashicons {
+    color: #F59E0B;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+/* -- Contents Card List --------------------- */
+.tkd-sm-contents-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.tkd-sm-contents-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--tkd-border);
+}
+
+.tkd-sm-contents-row:last-child {
+    border-bottom: none;
+}
+
+.tkd-sm-contents-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--tkd-text-dark);
+}
+
+.tkd-sm-contents-info .dashicons {
+    color: var(--tkd-primary);
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.tkd-sm-contents-count {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--tkd-text-heading);
+    letter-spacing: -0.3px;
+}
+
+/* -- Settings Sections ---------------------- */
+.tkd-sm-stg-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.tkd-sm-stg-section {
+    border-bottom: 1px solid var(--tkd-border);
+    padding-bottom: 16px;
+}
+
+.tkd-sm-stg-section:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.tkd-sm-stg-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tkd-text-heading);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+}
+
+.tkd-sm-stg-heading .dashicons {
+    color: var(--tkd-primary);
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.tkd-sm-stg-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.tkd-sm-stg-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid var(--tkd-border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.tkd-sm-stg-row:hover {
+    background: var(--tkd-bg-sidebar);
+}
+
+.tkd-sm-stg-row:last-child {
+    margin-bottom: 0;
+}
+
+.tkd-sm-stg-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.tkd-sm-stg-name {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tkd-text-heading);
+}
+
+.tkd-sm-stg-desc {
+    display: block;
+    font-size: 12px;
+    color: var(--tkd-text-light);
+    margin-top: 2px;
+}
+
+/* -- Toggle Switch (same as indexing tab) --- */
+.tkd-sm-toggle {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+    margin-left: 16px;
+}
+
+.tkd-sm-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.tkd-sm-toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #ccc;
+    transition: 0.25s;
+    border-radius: 24px;
+}
+
+.tkd-sm-toggle-slider::before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.25s;
+    border-radius: 50%;
+}
+
+.tkd-sm-toggle input:checked + .tkd-sm-toggle-slider {
+    background-color: var(--tkd-primary);
+}
+
+.tkd-sm-toggle input:checked + .tkd-sm-toggle-slider::before {
+    transform: translateX(18px);
+}
+
+.tkd-sm-toggle input:focus + .tkd-sm-toggle-slider {
+    box-shadow: 0 0 0 3px rgba(26, 91, 250, 0.15);
+}
+
+/* -- Settings Footer ------------------------ */
+.tkd-sm-settings-footer {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--tkd-border);
+}
+
+/* -- Message Wrap --------------------------- */
+.tkd-sm-msg-wrap {
+    margin-top: 4px;
+}
+
+.tkd-sm-msg-wrap .notice {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+/* -- Responsive ----------------------------- */
+@media (max-width: 782px) {
+    .tkd-sm-metrics-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tkd-sm-two-col {
+        grid-template-columns: 1fr;
+    }
+
+    .tkd-sm-header {
+        flex-direction: column;
+    }
+
+    .tkd-sm-header-actions {
+        width: 100%;
+    }
+
+    .tkd-sm-header-actions .tkd-btn-compact {
+        flex: 1;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .tkd-sm-metrics-row {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .tkd-sm-metric-num {
+        font-size: 20px;
+    }
+}
+
+/* ============================================
+   SETTINGS CARD-BASED LAYOUT (2-COLUMN)
+   ============================================ */
+.tkd-settings-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+    align-items: start;
+}
+
+.tkd-settings-card {
+    background: var(--tkd-surface);
+    border: none;
+    border-radius: var(--tkd-radius-md);
+    box-shadow: var(--tkd-shadow-sm);
+    transition: var(--tkd-transition);
+    overflow: hidden;
+}
+
+.tkd-settings-card:hover {
+    box-shadow: var(--tkd-shadow-md);
+}
+
+.tkd-settings-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--tkd-bg-sidebar);
+    border-bottom: 1px solid var(--tkd-border);
+}
+
+.tkd-settings-card-header .dashicons {
+    font-size: 20px !important;
+    width: 20px !important;
+    height: 20px !important;
+    color: var(--tkd-primary);
+    flex-shrink: 0;
+}
+
+.tkd-settings-card-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--tkd-text-heading);
+}
+
+.tkd-settings-card-content {
+    padding: 12px;
+}
+
+.tkd-settings-field-compact {
+    margin-bottom: 8px;
+}
+
+.tkd-settings-field-compact:last-child {
+    margin-bottom: 0;
+}
+
+.tkd-settings-field-compact label {
+    display: flex;
+    align-items: center;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--tkd-text-heading);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.tkd-settings-field-compact .description {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--tkd-text-light);
+    line-height: 1.5;
+}
+
+.tkd-settings-field-compact input[type="text"],
+.tkd-settings-field-compact input[type="number"] {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--tkd-border);
+    border-radius: 6px;
+    font-size: 13px;
+    transition: all 0.2s ease;
+}
+
+.tkd-settings-field-compact input[type="text"]:focus,
+.tkd-settings-field-compact input[type="number"]:focus {
+    outline: none;
+    border-color: var(--tkd-primary);
+    box-shadow: 0 0 0 3px rgba(26, 91, 250, 0.1);
+}
+
+.tkd-select-compact {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--tkd-border);
+    border-radius: 6px;
+    font-size: 13px;
+    background: var(--tkd-white);
+    color: var(--tkd-text-dark);
+    transition: all 0.2s ease;
+}
+
+.tkd-select-compact:focus {
+    outline: none;
+    border-color: var(--tkd-primary);
+    box-shadow: 0 0 0 3px rgba(26, 91, 250, 0.1);
+}
+
+.tkd-settings-field-compact label input[type="checkbox"] {
+    margin-right: 8px;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--tkd-primary);
+    cursor: pointer;
+}
+
+/* Stats Compact */
+.tkd-stats-compact {
+    display: flex;
+    gap: 14px;
+    padding: 10px 0;
+    margin: 10px 0;
+    border-top: 1px solid var(--tkd-border);
+    border-bottom: 1px solid var(--tkd-border);
+}
+
+.tkd-stat-item-compact {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+}
+
+/* Connection Items Compact */
+.tkd-connection-item-compact {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--tkd-border);
+}
+
+.tkd-connection-item-compact:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.tkd-connection-info-compact {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tkd-connection-info-compact .dashicons {
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    color: var(--tkd-primary);
+    flex-shrink: 0;
+}
+
+.tkd-connection-info-compact > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tkd-connection-info-compact strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tkd-text-heading);
+}
+
+/* Submit Wrapper (legacy) */
+.tkd-settings-submit-wrapper {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--tkd-border);
+    text-align: right;
+}
+
+/* ============================================
+   SETTINGS SUB-TAB NAVIGATION
+   ============================================ */
+.tkd-subtab-nav {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    background: var(--tkd-surface);
+    border-radius: var(--tkd-radius-md);
+    padding: 6px;
+    overflow-x: auto;
+    box-shadow: var(--tkd-shadow-xs);
+}
+
+.tkd-subtab-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border: none;
+    background: transparent;
+    color: var(--tkd-text-light);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: var(--tkd-radius-sm);
+    transition: var(--tkd-transition);
+    white-space: nowrap;
+}
+
+.tkd-subtab-btn .dashicons {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+}
+
+.tkd-subtab-btn:hover {
+    color: var(--tkd-primary);
+    background: var(--tkd-primary-soft);
+}
+
+.tkd-subtab-btn.active {
+    color: var(--tkd-primary);
+    background: var(--tkd-primary-soft);
+    font-weight: 600;
+}
+
+/* Sub-tab panels */
+.tkd-subtab-panel {
+    display: none;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+}
+
+.tkd-subtab-panel.active {
+    display: block;
+}
+
+.tkd-subtab-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+/* A card that spans both rows of the two-column grid so the two shorter cards
+   beside it stack in the other column (Integrations: Mapillary | Credit + API). */
+.tkd-card-tall {
+    grid-row: span 2;
+}
+
+.tkd-subtab-grid-single {
+    grid-template-columns: 1fr;
+    max-width: 600px;
+}
+
+/* Per-panel save button */
+.tkd-subtab-save {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--tkd-border);
+    text-align: right;
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .tkd-subtab-save .button-primary,
+.tkd-admin-wrapper .tkd-subtab-save .button-primary,
+.tkd-subtab-save .tkd-save-settings-btn {
+    padding: 8px 20px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    height: auto !important;
+    line-height: 1.4 !important;
+    background: var(--tkd-primary) !important;
+    color: var(--tkd-white) !important;
+    border: 1px solid var(--tkd-primary) !important;
+    border-radius: 10px !important;
+    cursor: pointer !important;
+    box-shadow: 0 1px 3px rgba(26, 91, 250,0.2) !important;
+    transition: var(--tkd-transition);
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .tkd-subtab-save .button-primary:hover,
+.tkd-admin-wrapper .tkd-subtab-save .button-primary:hover,
+.tkd-subtab-save .tkd-save-settings-btn:hover {
+    background: var(--tkd-primary-hover) !important;
+    border-color: var(--tkd-primary-hover) !important;
+    color: var(--tkd-white) !important;
+    box-shadow: 0 4px 14px rgba(26, 91, 250,0.35) !important;
+    transform: translateY(-1px);
+}
+
+body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .tkd-subtab-save .button-primary:disabled,
+.tkd-subtab-save .tkd-save-settings-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed !important;
+}
+
+/* ── Single-save UX: the floating save bar is the ONE visible save control
+   on dashboard tabs. Elements marked .tkd-savebar-proxied (the in-tab save
+   buttons / their wrappers) stay in the DOM — the floating bar proxies its
+   Save click into them — but are hidden from view. Modal save buttons are
+   never marked: modals keep their own save, and the floating bar never
+   proxies into a modal. */
+.tkd-savebar-proxied {
+    display: none !important;
+}
+
+/* ── Dashicons inside WP-core .button: the 20px dashicon glyph box rides
+   high against the button's 13px text — inline vertical-align:middle hacks
+   never quite line up. Give any .button carrying a dashicon the same
+   inline-flex alignment model .tkd-btn-compact uses, with a sized,
+   text-bottom icon as the fallback for browsers without :has(). Scoped to
+   the plugin's admin wrapper so core screens are untouched. */
+.tkd-admin-wrapper .button .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    vertical-align: text-bottom !important;
+}
+.tkd-admin-wrapper .button:has(.dashicons) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+/* Custom Color Picker */
+.tkd-color-picker-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.tkd-color-swatch {
+    width: 42px;
+    height: 36px;
+    min-width: 42px;
+    border-radius: 6px;
+    border: 1px solid var(--tkd-border);
+    cursor: pointer;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.tkd-color-swatch:hover {
+    border-color: var(--tkd-primary);
+    box-shadow: 0 0 0 2px rgba(26, 91, 250, 0.15);
+}
+
+.tkd-color-native {
+    position: absolute;
+    width: 0;
+    height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.tkd-color-hex {
+    flex: 1;
+    padding: 7px 10px;
+    border: 1px solid var(--tkd-border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    letter-spacing: 0.5px;
+    min-width: 0;
+    background: var(--tkd-white);
+    transition: border-color 0.15s ease;
+}
+
+.tkd-color-hex:focus {
+    border-color: var(--tkd-primary);
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(26, 91, 250, 0.1);
+}
+
+/* ============================================
+   IMAGE COVERAGE CARD (Integrations tab)
+   ============================================ */
+.tkd-coverage-card {
+    margin-top: 16px;
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
+    border: 1px solid var(--tkd-border);
+    border-radius: 10px;
+    padding: 14px 20px;
+}
+
+.tkd-coverage-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.tkd-coverage-stats {
+    display: flex;
+    gap: 32px;
+}
+
+.tkd-coverage-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.tkd-coverage-stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tkd-primary);
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+}
+
+.tkd-coverage-stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--tkd-text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.tkd-coverage-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (max-width: 782px) {
+    .tkd-coverage-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    .tkd-coverage-stats {
+        justify-content: space-around;
+    }
+    .tkd-coverage-actions {
+        justify-content: center;
+    }
+}
+
+/* Typography Section */
+.tkd-typography-separator {
+    height: 1px;
+    background: var(--tkd-border);
+    margin: 12px 0;
+}
+
+.tkd-typography-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.tkd-typography-section {
+    margin-top: 0;
+}
+
+.tkd-typography-heading {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tkd-text-heading);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.tkd-typography-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+    padding: 4px 0;
+}
+
+.tkd-typography-row:last-child {
+    margin-bottom: 0;
+}
+
+.tkd-typography-label {
+    min-width: 70px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--tkd-text-dark);
+    margin: 0;
+}
+
+.tkd-typography-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+}
+
+.tkd-typography-size,
+.tkd-typography-unit,
+.tkd-typography-weight {
+    height: 34px;
+    padding: 5px 8px !important;
+    border: 1px solid var(--tkd-border) !important;
+    border-radius: 6px !important;
+    font-size: 13px !important;
+    box-sizing: border-box;
+    background: var(--tkd-white);
+}
+
+.tkd-typography-size {
+    width: 72px;
+    text-align: center;
+}
+
+.tkd-typography-unit {
+    width: 68px;
+    padding-right: 28px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%23646970' viewBox='0 0 16 16'%3E%3Cpath d='M8 11.5l-5-5h10l-5 5z'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 10px !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+}
+
+.tkd-typography-weight {
+    width: 95px;
+    padding-right: 28px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%23646970' viewBox='0 0 16 16'%3E%3Cpath d='M8 11.5l-5-5h10l-5 5z'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 8px center !important;
+    background-size: 10px !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+}
+
+.tkd-typography-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--tkd-primary);
+    cursor: pointer;
+}
+
+.tkd-typography-row input[type="number"]:focus,
+.tkd-typography-row select:focus {
+    outline: none;
+    border-color: var(--tkd-primary);
+    box-shadow: 0 0 0 3px rgba(26, 91, 250, 0.1);
+}
+
+/* (Rules for a Pro-add-on-only admin tab were removed in 3.1.1 — nothing in
+   this plugin emits those classes.) */
+
+.tkd-stat-change {
+    font-size: 11px;
+    color: var(--tkd-text-light);
+    margin: 4px 0 0;
+}
+
+/* ============================================
+   RESPONSIVE - SIDEBAR COLLAPSES TO HORIZONTAL
+   ============================================ */
+@media (max-width: 1200px) {
+    .tkd-tools-grid-compact {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tkd-settings-cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tkd-subtab-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tkd-filter-grid {
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+
+}
+
+@media (max-width: 960px) {
+    .tkd-tabs-wrapper {
+        flex-direction: column;
+        min-height: auto;
+    }
+
+    .tkd-sidebar-nav {
+        width: 100%;
+        flex-direction: row;
+        border-right: none;
+        border-bottom: 1px solid var(--tkd-border);
+        padding: 6px 8px;
+        overflow-x: auto;
+        gap: 4px;
+    }
+
+    .tkd-sidebar-nav .tkd-tab {
+        border-radius: var(--tkd-radius-sm);
+        padding: 10px 16px;
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    .tkd-sidebar-nav .tkd-tab.active::before {
+        display: none;
+    }
+
+    .tkd-sidebar-nav .tkd-tab[data-tab="listings"] {
+        margin-top: 0;
+        padding-top: 10px;
+    }
+
+    .tkd-sidebar-nav .tkd-tab[data-tab="listings"]::after {
+        display: none;
+    }
+
+    .tkd-tab-panel {
+        padding: 20px;
+    }
+
+    .tkd-settings-cards-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tkd-subtab-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tkd-subtab-btn {
+        padding: 10px 14px;
+        font-size: 12px;
+    }
+
+    .tkd-tools-grid-compact {
+        grid-template-columns: 1fr;
+    }
+
+    .tkd-typography-columns {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 782px) {
+    .tkd-admin-header {
+        padding: 14px 16px;
+    }
+
+    .tkd-breadcrumb {
+        display: none;
+    }
+
+    .tkd-sidebar-nav .tkd-tab {
+        padding: 10px 14px;
+    }
+
+    .tkd-tab-label {
+        font-size: 12px;
+    }
+
+    .tkd-sidebar-nav .tkd-tab .dashicons {
+        font-size: 16px !important;
+        width: 16px !important;
+        height: 16px !important;
+    }
+
+    .tkd-tab-panel {
+        padding: 16px;
+    }
+
+
+    .tkd-toolbar-left,
+    .tkd-toolbar-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .tkd-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+    .tkd-tools-grid-compact {
+        grid-template-columns: 1fr;
+    }
+
+    .tkd-link-stats-compact {
+        justify-content: space-around;
+    }
+
+    .tkd-settings-cards-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tkd-subtab-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .tkd-subtab-nav {
+        gap: 0;
+    }
+
+    .tkd-subtab-btn {
+        padding: 8px 12px;
+        font-size: 11px;
+        gap: 4px;
+    }
+
+    .tkd-subtab-btn .dashicons {
+        font-size: 14px !important;
+        width: 14px !important;
+        height: 14px !important;
+    }
+
+    .tkd-subtab-panel {
+        padding: 14px;
+    }
+
+    .tkd-stats-compact {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .tkd-stat-item-compact {
+        flex-direction: row;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+}
+
+@media (max-width: 480px) {
+    /* Hide tab labels on very small screens, show icons only */
+    .tkd-sidebar-nav .tkd-tab-label {
+        display: none;
+    }
+
+    .tkd-sidebar-nav .tkd-tab {
+        padding: 10px 14px;
+        justify-content: center;
+    }
+
+    .tkd-tab-panel {
+        padding: 12px;
+    }
+}

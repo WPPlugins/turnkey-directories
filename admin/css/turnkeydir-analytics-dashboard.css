@@ -1,0 +1,826 @@
+/**
+ * Analytics Dashboard Styles
+ *
+ * Modern bento-grid layout with visual polish for the
+ * combined GSC + GA4 analytics dashboard tab.
+ *
+ * @package TurnKey_Directories
+ * @since 2.0.5
+ */
+
+/* ─── Empty / Setup States ────────────────────────────────────── */
+
+.tkd-analytics-empty-state,
+.tkd-analytics-setup,
+.tkd-analytics-first-sync {
+    text-align: center;
+    padding: 60px 40px;
+    background: #f8fafc;
+    border-radius: 16px;
+    border: 2px dashed #d1d5db;
+    margin-bottom: 24px;
+}
+
+.tkd-empty-icon {
+    margin-bottom: 16px;
+}
+
+.tkd-empty-icon .dashicons {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: #1A5BFA;
+    opacity: 0.6;
+}
+
+.tkd-analytics-empty-state h3,
+.tkd-analytics-setup h3,
+.tkd-analytics-first-sync h3 {
+    font-size: 20px;
+    color: #1f2937;
+    margin: 0 0 8px;
+}
+
+.tkd-analytics-empty-state p,
+.tkd-analytics-setup p,
+.tkd-analytics-first-sync p {
+    color: #6b7280;
+    font-size: 14px;
+    max-width: 480px;
+    margin: 0 auto 20px;
+}
+
+.tkd-ga4-property-selector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.tkd-ga4-property-selector select {
+    min-width: 320px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #d1d5db;
+    font-size: 14px;
+}
+
+.tkd-help-text {
+    font-size: 13px !important;
+    color: #9ca3af !important;
+}
+
+/* ─── Header Bar ──────────────────────────────────────────────── */
+
+.tkd-analytics-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.tkd-period-selector {
+    display: flex;
+    gap: 4px;
+    background: #f3f4f6;
+    border-radius: 10px;
+    padding: 4px;
+}
+
+.tkd-period-btn {
+    padding: 7px 18px;
+    border: none;
+    background: transparent;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #6b7280;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tkd-period-btn:hover {
+    color: #374151;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.tkd-period-btn.active {
+    background: #1A5BFA;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(26, 91, 250, 0.35);
+}
+
+.tkd-sync-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tkd-last-sync {
+    font-size: 13px;
+    color: #9ca3af;
+}
+
+.tkd-btn-sm {
+    padding: 4px 12px !important;
+    font-size: 13px !important;
+}
+
+.tkd-btn-sm .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+    margin-right: 2px;
+}
+
+/* ─── Card Header (shared) ───────────────────────────────────── */
+
+.tkd-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f0f1f3;
+}
+
+.tkd-card-header h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tkd-card-header h3 svg {
+    width: 16px;
+    height: 16px;
+    color: #1A5BFA;
+    flex-shrink: 0;
+}
+
+/* ─── KPI Cards ───────────────────────────────────────────────── */
+
+.tkd-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.tkd-kpi-card {
+    background: #fff;
+    border-radius: 14px;
+    position: relative;
+    padding: 18px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: all 0.25s ease;
+    border: 1px solid #e8eaed;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    animation: tkd-fadeInUp 0.4s ease both;
+}
+
+.tkd-kpi-card:nth-child(2) { animation-delay: 0.05s; }
+.tkd-kpi-card:nth-child(3) { animation-delay: 0.1s; }
+.tkd-kpi-card:nth-child(4) { animation-delay: 0.15s; }
+.tkd-kpi-card:nth-child(5) { animation-delay: 0.2s; }
+.tkd-kpi-card:nth-child(6) { animation-delay: 0.25s; }
+.tkd-kpi-card:nth-child(7) { animation-delay: 0.3s; }
+.tkd-kpi-card:nth-child(8) { animation-delay: 0.35s; }
+
+.tkd-kpi-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    border-radius: 14px 0 0 14px;
+}
+
+.tkd-kpi-ga4::before {
+    background: linear-gradient(to bottom, #1A5BFA, #6895FF);
+}
+
+.tkd-kpi-gsc::before {
+    background: linear-gradient(to bottom, #f59e0b, #fbbf24);
+}
+
+.tkd-kpi-card:hover {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+    cursor: pointer;
+}
+
+.tkd-kpi-card.tkd-kpi-active {
+    border-color: #1A5BFA;
+    box-shadow: 0 0 0 2px rgba(26, 91, 250, 0.15), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.tkd-kpi-card.tkd-kpi-active.tkd-kpi-gsc {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.15), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.tkd-kpi-card.tkd-kpi-active::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #1A5BFA;
+}
+
+.tkd-kpi-card.tkd-kpi-active.tkd-kpi-gsc::after {
+    background: #f59e0b;
+}
+
+.tkd-kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tkd-kpi-ga4 .tkd-kpi-icon {
+    background: linear-gradient(135deg, #eff3ff, #dbeafe);
+    color: #1A5BFA;
+}
+
+.tkd-kpi-gsc .tkd-kpi-icon {
+    background: linear-gradient(135deg, #fefce8, #fef3c7);
+    color: #d97706;
+}
+
+.tkd-kpi-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.tkd-kpi-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.tkd-kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #9ca3af;
+    margin-bottom: 4px;
+}
+
+.tkd-kpi-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: #1f2937;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.tkd-kpi-change {
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 4px;
+    min-height: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 20px;
+}
+
+.tkd-kpi-change.positive {
+    color: #059669;
+    background: #ecfdf5;
+}
+
+.tkd-kpi-change.negative {
+    color: #dc2626;
+    background: #fef2f2;
+}
+
+.tkd-kpi-change.neutral {
+    color: #9ca3af;
+    background: #f3f4f6;
+}
+
+/* ─── Bento Grid Rows ────────────────────────────────────────── */
+
+.tkd-bento-row {
+    display: grid;
+    gap: 20px;
+    margin-bottom: 20px;
+    animation: tkd-fadeInUp 0.5s ease both;
+}
+
+.tkd-bento-chart-row {
+    grid-template-columns: 1fr;
+    animation-delay: 0.1s;
+}
+
+.tkd-bento-geo-row {
+    grid-template-columns: 1fr 1fr 1fr;
+    animation-delay: 0.2s;
+}
+
+.tkd-bento-tables-row {
+    grid-template-columns: 1fr 1fr;
+    animation-delay: 0.3s;
+}
+
+/* ─── Chart Container ─────────────────────────────────────────── */
+
+.tkd-chart-container {
+    background: #fff;
+    border: 1px solid #e8eaed;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: box-shadow 0.25s ease;
+}
+
+.tkd-chart-container:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+}
+
+.tkd-chart-container canvas {
+    width: 100% !important;
+    max-height: 340px;
+    padding: 16px 20px 20px;
+}
+
+/* ─── Data Tables ─────────────────────────────────────────────── */
+
+.tkd-data-table-card {
+    background: #fff;
+    border: 1px solid #e8eaed;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: box-shadow 0.25s ease;
+}
+
+.tkd-data-table-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+}
+
+.tkd-export-btn {
+    background: none;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 5px 9px;
+    cursor: pointer;
+    color: #9ca3af;
+    transition: all 0.2s ease;
+}
+
+.tkd-export-btn:hover {
+    color: #1A5BFA;
+    border-color: #1A5BFA;
+    background: #eff3ff;
+}
+
+.tkd-export-btn .dashicons {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+}
+
+.tkd-table-scroll {
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.tkd-analytics-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.tkd-analytics-table thead th {
+    position: sticky;
+    top: 0;
+    background: #f9fafb;
+    padding: 10px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6b7280;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.tkd-analytics-table thead th:not(:first-child) {
+    text-align: right;
+}
+
+.tkd-analytics-table tbody td {
+    padding: 10px 16px;
+    border-bottom: 1px solid #f3f4f6;
+    color: #374151;
+}
+
+.tkd-analytics-table tbody td:not(:first-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tkd-analytics-table tbody tr {
+    transition: background 0.15s ease;
+}
+
+.tkd-analytics-table tbody tr:hover {
+    background: #f0f5ff;
+}
+
+.tkd-analytics-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.tkd-query-text,
+.tkd-page-text {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+}
+
+.tkd-listing-name {
+    font-weight: 500;
+    color: #1A5BFA;
+}
+
+.tkd-listing-meta {
+    font-size: 11px;
+    color: #9ca3af;
+}
+
+/* ─── World Map Card ──────────────────────────────────────────── */
+
+.tkd-map-card {
+    background: #fff;
+    border: 1px solid #e8eaed;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: box-shadow 0.25s ease;
+}
+
+.tkd-map-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+}
+
+.tkd-world-map {
+    width: 100%;
+    height: 320px;
+}
+
+/* ─── Countries Visual List ───────────────────────────────────── */
+
+.tkd-countries-card {
+    background: #fff;
+    border: 1px solid #e8eaed;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: box-shadow 0.25s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.tkd-countries-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.07);
+}
+
+.tkd-country-list {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 360px;
+    padding: 4px 0;
+}
+
+.tkd-country-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 20px;
+    gap: 12px;
+    transition: background 0.15s ease;
+    cursor: default;
+}
+
+.tkd-country-item:hover {
+    background: #f0f5ff;
+}
+
+.tkd-country-flag {
+    font-size: 20px;
+    line-height: 1;
+    flex-shrink: 0;
+    width: 28px;
+    text-align: center;
+}
+
+.tkd-country-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.tkd-country-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: #1f2937;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tkd-country-sessions {
+    font-size: 11px;
+    color: #9ca3af;
+}
+
+.tkd-country-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #1A5BFA;
+    background: #eff3ff;
+    padding: 3px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.tkd-country-empty {
+    padding: 32px 20px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 13px;
+}
+
+/* ─── Loading State ───────────────────────────────────────────── */
+
+.tkd-loading-overlay {
+    position: relative;
+    min-height: 100px;
+}
+
+.tkd-loading-overlay::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+}
+
+.tkd-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #e5e7eb;
+    border-top-color: #1A5BFA;
+    border-radius: 50%;
+    animation: tkd-spin 0.6s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+/* ─── Animations ──────────────────────────────────────────────── */
+
+@keyframes tkd-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes tkd-fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ─── Responsive ──────────────────────────────────────────────── */
+
+@media (max-width: 1200px) {
+    .tkd-kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+    .tkd-bento-geo-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 900px) {
+    .tkd-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .tkd-bento-geo-row {
+        grid-template-columns: 1fr;
+    }
+    .tkd-bento-tables-row {
+        grid-template-columns: 1fr;
+    }
+    .tkd-analytics-header-bar {
+        flex-direction: column;
+        gap: 12px;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .tkd-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+    .tkd-kpi-card {
+        padding: 14px 16px;
+    }
+}
+
+/* ─── Header Left (title + badge) ────────────────────────────── */
+
+.tkd-analytics-header-bar .tkd-header-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tkd-analytics-header-bar .tkd-header-left h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1f2937;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ─── Period Bar ──────────────────── */
+
+.tkd-period-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 0 16px 0;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.tkd-date-range-display {
+    font-size: 13px;
+    color: #9ca3af;
+    white-space: nowrap;
+}
+
+/* ─── Custom Date Popover ────────────────────────────────────── */
+
+.tkd-custom-date-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 100;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    padding: 20px;
+    min-width: 340px;
+}
+
+.tkd-popover-header {
+    font-size: 15px;
+    margin-bottom: 16px;
+    color: #1f2937;
+}
+
+.tkd-date-inputs {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.tkd-date-field {
+    flex: 1;
+}
+
+.tkd-date-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    margin-bottom: 4px;
+}
+
+.tkd-date-field input[type="date"] {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 13px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    color: #374151;
+    background: #fff;
+}
+
+.tkd-date-field input[type="date"]:focus {
+    outline: none;
+    border-color: #1A5BFA;
+    box-shadow: 0 0 0 2px rgba(26, 91, 250, 0.15);
+}
+
+.tkd-date-separator {
+    color: #9ca3af;
+    padding-bottom: 8px;
+    font-size: 14px;
+}
+
+.tkd-date-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.tkd-date-actions .tkd-btn-compact {
+    padding: 7px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.tkd-date-actions .tkd-btn-secondary {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    color: #374151;
+}
+
+.tkd-date-actions .tkd-btn-secondary:hover {
+    background: #f3f4f6;
+}
+
+.tkd-date-actions .tkd-btn-primary {
+    background: #1A5BFA;
+    border: 1px solid #1A5BFA;
+    color: #fff;
+}
+
+.tkd-date-actions .tkd-btn-primary:hover {
+    background: #1e4ecc;
+}
+
+.tkd-period-custom-btn.active {
+    background: #1A5BFA;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(26, 91, 250, 0.35);
+}
+
+/* ─── Period Bar Responsive ────────────────────────── */
+
+@media (max-width: 768px) {
+    .tkd-period-bar {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    .tkd-custom-date-popover {
+        left: 0;
+        right: 0;
+        min-width: auto;
+    }
+
+    .tkd-date-inputs {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .tkd-date-separator {
+        display: none;
+    }
+}

@@ -1,0 +1,9 @@
+/**
+ * TurnkeyDir Elementor block-rendering fix.
+ *
+ * Enqueued from TURNKEYDIR_Theme_Compatibility::enqueue_compat_styles() only when
+ * Elementor is active and we are on a TurnkeyDir-owned page.
+ */
+.elementor-widget-container .wp-block-group {
+    display: block;
+}

@@ -1,0 +1,416 @@
+/**
+ * TurnkeyDir Color Unification System
+ * 
+ * Ensures ALL text elements use the same color from dashboard color changer
+ * Unifies text colors across all components including ad banners
+ */
+
+/* === DASHBOARD COLOR INTEGRATION === */
+
+/* Use CSS custom properties that can be dynamically set from dashboard */
+:root {
+    /* These will be overridden by the dashboard color changer */
+    --tkd-text-color: #000000; /* Default black, will be changed by dashboard */
+    --tkd-text-color-secondary: rgba(0, 0, 0, 0.7); /* 70% opacity of main text color */
+    --tkd-text-color-tertiary: rgba(0, 0, 0, 0.5); /* 50% opacity of main text color */
+    --tkd-text-color-muted: rgba(0, 0, 0, 0.4); /* 40% opacity of main text color */
+    
+    /* TurnkeyDir Card Size System - Phase 2-2 */
+    --tkd-card-width: 100%;
+    --tkd-card-max-width: 380px;
+    --tkd-card-min-height: 320px;
+    --tkd-card-padding: 20px;
+    --tkd-card-gap: 20px;
+    --tkd-card-border-radius: 16px;
+}
+
+@media (max-width: 768px) {
+    :root {
+        --tkd-card-max-width: 100%;
+        --tkd-card-min-height: 280px;
+        --tkd-card-padding: 16px;
+        --tkd-card-gap: 16px;
+    }
+}
+
+@media (min-width: 1200px) {
+    :root {
+        --tkd-card-max-width: 400px;
+    }
+}
+
+/* === UNIFIED TEXT COLOR SYSTEM === */
+
+/* All text elements now use the dashboard color */
+.tkd-listing-wrapper,
+.tkd-directory-container,
+.glass-business-container,
+.tkd-modern-niche-container,
+.tkd-category-page,
+.tkd-city-directory-container {
+    color: var(--tkd-text-color) !important;
+}
+
+/* Business names - use main text color */
+.tkd-business-name,
+.glass-business-name,
+.tkd-hero-title,
+.tkd-city-title,
+.tkd-business-name a,
+.glass-business-name a {
+    color: var(--tkd-text-color) !important;
+}
+
+/* Business subtitles and descriptions */
+.tkd-business-subtitle,
+.glass-business-subtitle,
+.tkd-hero-subtitle,
+.tkd-city-description,
+.tkd-business-description {
+    color: var(--tkd-text-color-secondary) !important;
+}
+
+/* Section headers */
+.tkd-section-header h3,
+.glass-section-header h3,
+.tkd-section-title {
+    color: var(--tkd-text-color) !important;
+}
+
+/* Contact information */
+.tkd-business-address,
+.tkd-business-phone,
+.tkd-detail-item,
+.glass-contact-item span,
+.glass-contact-item a,
+.tkd-business-location,
+.tkd-contact-info {
+    color: var(--tkd-text-color-secondary) !important;
+}
+
+/* Rating and review text */
+.tkd-rating-text,
+.tkd-review-count,
+.glass-rating-number,
+.glass-review-wrapper,
+.tkd-rating-info {
+    color: var(--tkd-text-color-secondary) !important;
+}
+
+/* Action buttons text */
+.tkd-btn,
+.glass-action-btn,
+.tkd-view-details,
+.tkd-mobile-call-btn {
+    color: var(--tkd-text-color) !important;
+}
+
+/* Breadcrumbs */
+.tkd-breadcrumb,
+.tkd-breadcrumb a {
+    color: var(--tkd-text-color-secondary) !important;
+}
+
+/* Pagination */
+.tkd-page-link,
+.tkd-pagination-btn {
+    color: var(--tkd-text-color) !important;
+}
+
+/* === AD BANNER COLOR UNIFICATION === */
+
+/* Override ad banner colors to use dashboard text color with maximum specificity */
+body .glass-business-container .glass-ad-banner .glass-ad-content,
+body .glass-ad-sidebar-left .glass-ad-banner .glass-ad-content,
+body .glass-ad-sidebar-right .glass-ad-banner .glass-ad-content,
+body .glass-business-container .glass-ad-sidebar-left .glass-ad-content,
+body .glass-business-container .glass-ad-sidebar-right .glass-ad-content {
+    color: var(--tkd-text-color) !important;
+    text-shadow: none !important; /* Remove text shadow for consistency */
+}
+
+body .glass-business-container .glass-ad-banner .glass-ad-content h3,
+body .glass-ad-sidebar-left .glass-ad-banner .glass-ad-content h3,
+body .glass-ad-sidebar-right .glass-ad-banner .glass-ad-content h3,
+body .glass-business-container .glass-ad-sidebar-left .glass-ad-content h3,
+body .glass-business-container .glass-ad-sidebar-right .glass-ad-content h3 {
+    color: var(--tkd-text-color) !important;
+    text-shadow: none !important;
+}
+
+body .glass-business-container .glass-ad-banner .glass-ad-content p,
+body .glass-ad-sidebar-left .glass-ad-banner .glass-ad-content p,
+body .glass-ad-sidebar-right .glass-ad-banner .glass-ad-content p,
+body .glass-business-container .glass-ad-sidebar-left .glass-ad-content p,
+body .glass-business-container .glass-ad-sidebar-right .glass-ad-content p {
+    color: var(--tkd-text-color-secondary) !important;
+    text-shadow: none !important;
+}
+
+body .glass-business-container .glass-ad-banner .glass-ad-icon,
+body .glass-ad-sidebar-left .glass-ad-banner .glass-ad-icon,
+body .glass-ad-sidebar-right .glass-ad-banner .glass-ad-icon,
+body .glass-business-container .glass-ad-sidebar-left .glass-ad-icon,
+body .glass-business-container .glass-ad-sidebar-right .glass-ad-icon {
+    color: var(--tkd-text-color) !important;
+    text-shadow: none !important;
+}
+
+/* Ad banner links - use main text color */
+body .glass-business-container .glass-ad-banner .glass-ad-link,
+body .glass-ad-sidebar-left .glass-ad-banner .glass-ad-link,
+body .glass-ad-sidebar-right .glass-ad-banner .glass-ad-link,
+body .glass-business-container .glass-ad-sidebar-left .glass-ad-link,
+body .glass-business-container .glass-ad-sidebar-right .glass-ad-link {
+    color: #ffffff !important; /* Keep white for contrast on colored background */
+    text-shadow: none !important;
+}
+
+/* === SIDEBAR AD BANNER SPECIFIC FIXES === */
+
+/* Left and right sidebar ad banners */
+.glass-ad-sidebar-left .glass-ad-content,
+.glass-ad-sidebar-right .glass-ad-content {
+    color: var(--tkd-text-color) !important;
+}
+
+.glass-ad-sidebar-left .glass-ad-content h3,
+.glass-ad-sidebar-right .glass-ad-content h3 {
+    color: var(--tkd-text-color) !important;
+}
+
+.glass-ad-sidebar-left .glass-ad-content p,
+.glass-ad-sidebar-right .glass-ad-content p {
+    color: var(--tkd-text-color-secondary) !important;
+}
+
+.glass-ad-sidebar-left .glass-ad-icon,
+.glass-ad-sidebar-right .glass-ad-icon {
+    color: var(--tkd-text-color) !important;
+}
+
+.glass-ad-sidebar-left .glass-ad-link,
+.glass-ad-sidebar-right .glass-ad-link {
+    color: var(--tkd-text-color) !important;
+}
+
+/* === ADDITIONAL TEXT ELEMENTS === */
+
+/* All paragraph text */
+.tkd-listing-wrapper p,
+.tkd-directory-container p,
+.glass-business-container p,
+.tkd-modern-niche-container p,
+.tkd-category-page p,
+.tkd-city-directory-container p {
+    color: var(--tkd-text-color-secondary) !important;
+}
+
+/* All heading elements */
+.tkd-listing-wrapper h1,
+.tkd-listing-wrapper h2,
+.tkd-listing-wrapper h3,
+.tkd-listing-wrapper h4,
+.tkd-listing-wrapper h5,
+.tkd-listing-wrapper h6,
+.tkd-directory-container h1,
+.tkd-directory-container h2,
+.tkd-directory-container h3,
+.tkd-directory-container h4,
+.tkd-directory-container h5,
+.tkd-directory-container h6,
+.glass-business-container h1,
+.glass-business-container h2,
+.glass-business-container h3,
+.glass-business-container h4,
+.glass-business-container h5,
+.glass-business-container h6,
+.tkd-modern-niche-container h1,
+.tkd-modern-niche-container h2,
+.tkd-modern-niche-container h3,
+.tkd-modern-niche-container h4,
+.tkd-modern-niche-container h5,
+.tkd-modern-niche-container h6,
+.tkd-category-page h1,
+.tkd-category-page h2,
+.tkd-category-page h3,
+.tkd-category-page h4,
+.tkd-category-page h5,
+.tkd-category-page h6,
+.tkd-city-directory-container h1,
+.tkd-city-directory-container h2,
+.tkd-city-directory-container h3,
+.tkd-city-directory-container h4,
+.tkd-city-directory-container h5,
+.tkd-city-directory-container h6 {
+    color: var(--tkd-text-color) !important;
+}
+
+/* All link elements */
+.tkd-listing-wrapper a,
+.tkd-directory-container a,
+.glass-business-container a,
+.tkd-modern-niche-container a,
+.tkd-category-page a,
+.tkd-city-directory-container a {
+    color: var(--tkd-text-color) !important;
+}
+
+/* All span elements */
+.tkd-listing-wrapper span,
+.tkd-directory-container span,
+.glass-business-container span,
+.tkd-modern-niche-container span,
+.tkd-category-page span,
+.tkd-city-directory-container span {
+    color: var(--tkd-text-color) !important;
+}
+
+/* === OVERRIDE SPECIFIC COMPONENTS === */
+
+/* Business card elements */
+.tkd-business-card,
+.tkd-listing-card {
+    color: var(--tkd-text-color) !important;
+}
+
+.tkd-business-card *,
+.tkd-listing-card * {
+    color: inherit !important;
+}
+
+/* Glass card elements */
+.glass-card-content,
+.glass-card-top {
+    color: var(--tkd-text-color) !important;
+}
+
+.glass-card-content *,
+.glass-card-top * {
+    color: inherit !important;
+}
+
+/* === RESPONSIVE COLOR ADJUSTMENTS === */
+
+/* Mobile adjustments - maintain color consistency */
+@media (max-width: 768px) {
+    .glass-ad-content,
+    .glass-ad-content h3,
+    .glass-ad-content p {
+        color: var(--tkd-text-color) !important;
+    }
+    
+    .glass-ad-sidebar-left .glass-ad-content,
+    .glass-ad-sidebar-right .glass-ad-content {
+        color: var(--tkd-text-color) !important;
+    }
+}
+
+/* === HIGH CONTRAST MODE SUPPORT === */
+
+@media (prefers-contrast: high) {
+    :root {
+        --tkd-text-color: #000000 !important;
+        --tkd-text-color-secondary: #000000 !important;
+        --tkd-text-color-tertiary: #000000 !important;
+        --tkd-text-color-muted: #000000 !important;
+    }
+}
+
+/* === PRINT STYLES === */
+
+@media print {
+    .glass-ad-content,
+    .glass-ad-content h3,
+    .glass-ad-content p {
+        color: #000000 !important;
+    }
+    
+    .glass-ad-sidebar-left .glass-ad-content,
+    .glass-ad-sidebar-right .glass-ad-content {
+        color: #000000 !important;
+    }
+}
+
+/* === FORCE OVERRIDE FOR EXISTING STYLES === */
+
+/* Override any existing color declarations */
+.glass-ad-content,
+.glass-ad-content h3,
+.glass-ad-content p,
+.glass-ad-icon,
+.glass-ad-link,
+.glass-ad-sidebar-left .glass-ad-content,
+.glass-ad-sidebar-left .glass-ad-content h3,
+.glass-ad-sidebar-left .glass-ad-content p,
+.glass-ad-sidebar-left .glass-ad-icon,
+.glass-ad-sidebar-left .glass-ad-link,
+.glass-ad-sidebar-right .glass-ad-content,
+.glass-ad-sidebar-right .glass-ad-content h3,
+.glass-ad-sidebar-right .glass-ad-content p,
+.glass-ad-sidebar-right .glass-ad-icon,
+.glass-ad-sidebar-right .glass-ad-link {
+    color: var(--tkd-text-color) !important;
+    text-shadow: none !important;
+}
+
+/* Ensure all text elements inherit the unified color */
+* {
+    color: inherit;
+}
+
+/* Reset specific elements to use the dashboard color */
+.tkd-business-name,
+.glass-business-name,
+.tkd-hero-title,
+.tkd-city-title,
+.tkd-section-header h3,
+.glass-section-header h3,
+.tkd-business-address,
+.tkd-business-phone,
+.tkd-detail-item,
+.glass-contact-item span,
+.glass-contact-item a,
+.tkd-rating-text,
+.tkd-review-count,
+.glass-rating-number,
+.glass-review-wrapper,
+.tkd-btn,
+.glass-action-btn,
+.tkd-view-details,
+.tkd-mobile-call-btn,
+.tkd-breadcrumb,
+.tkd-breadcrumb a,
+.tkd-page-link,
+.tkd-pagination-btn,
+.glass-ad-content,
+.glass-ad-content h3,
+.glass-ad-content p,
+.glass-ad-icon,
+.glass-ad-link {
+    color: var(--tkd-text-color) !important;
+}
+
+/* === V55: STREET VIEW BADGE EXCEPTION === */
+/* The Street View badge MUST have white text on dark background */
+/* This overrides the inherit rules above */
+.tkd-mapillary-badge,
+.tkd-mapillary-badge *,
+.tkd-mapillary-badge i,
+.tkd-mapillary-badge span,
+.tkd-listing-card .tkd-mapillary-badge,
+.tkd-listing-card .tkd-mapillary-badge *,
+.glass-card-content .tkd-mapillary-badge,
+.glass-card-content .tkd-mapillary-badge *,
+.glass-card-top .tkd-mapillary-badge,
+.glass-card-top .tkd-mapillary-badge *,
+.tkd-card-image .tkd-mapillary-badge,
+.tkd-card-image .tkd-mapillary-badge * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.tkd-mapillary-badge {
+    background: rgba(0, 0, 0, 0.85) !important;
+    background-color: rgba(0, 0, 0, 0.85) !important;
+}

@@ -1,0 +1,356 @@
+/**
+ * TurnKey Directories — Mobile / Tablet Admin Polish
+ *
+ * Layered on top of turnkeydir-admin-tabs.css to provide a true on-the-go
+ * dashboard experience: hamburger drawer for the sidebar, compact header,
+ * touch-friendly targets, iOS safe-area handling, and scroll cues for
+ * data-dense tables.
+ *
+ * Breakpoints used here:
+ *   - 1024px: tablet portrait & below (drawer becomes the nav pattern)
+ *   - 782px : WordPress mobile breakpoint (admin bar grows to 46px)
+ *   - 480px : compact phones
+ */
+
+/* ============================================================
+   1) HAMBURGER + BACKDROP (hidden on desktop)
+   ============================================================ */
+.tkd-mobile-menu-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin-right: 6px;
+    padding: 0;
+    border: 1px solid var(--tkd-border-strong, rgba(0, 0, 0, 0.10));
+    border-radius: var(--tkd-radius-sm, 8px);
+    background: var(--tkd-surface, #fff);
+    color: var(--tkd-text-light, #646970);
+    cursor: pointer;
+    transition: var(--tkd-transition, all 0.2s ease);
+}
+
+.tkd-mobile-menu-toggle:hover,
+.tkd-mobile-menu-toggle:focus {
+    background: var(--tkd-primary-soft, rgba(26, 91, 250, 0.08));
+    color: var(--tkd-primary, #1A5BFA);
+    border-color: var(--tkd-primary, #1A5BFA);
+    outline: none;
+}
+
+.tkd-mobile-menu-toggle .dashicons {
+    font-size: 22px;
+    width: 22px;
+    height: 22px;
+}
+
+.tkd-mobile-menu-toggle[aria-expanded="true"] {
+    background: var(--tkd-primary-soft, rgba(26, 91, 250, 0.08));
+    color: var(--tkd-primary, #1A5BFA);
+    border-color: var(--tkd-primary, #1A5BFA);
+}
+
+.tkd-mobile-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 99990;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.tkd-mobile-backdrop.tkd-visible {
+    display: block;
+    opacity: 1;
+}
+
+/* ============================================================
+   2) TABLET (≤ 1024px): Sidebar becomes a slide-in drawer
+   ============================================================ */
+@media (max-width: 1024px) {
+
+    /* Reveal hamburger control */
+    .tkd-mobile-menu-toggle {
+        display: inline-flex;
+    }
+
+    /* Stop using row-layout collapse from base CSS — we want a drawer */
+    body.toplevel_page_turnkeydir-dashboard .tkd-tabs-wrapper {
+        flex-direction: row;
+        min-height: calc(100vh - 64px);
+    }
+
+    /* Convert sidebar to off-canvas drawer */
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 280px;
+        max-width: 86vw;
+        flex-direction: column;
+        padding: 16px 12px;
+        gap: 4px;
+        background: var(--tkd-surface, #fff);
+        border-right: 1px solid var(--tkd-border, rgba(0, 0, 0, 0.06));
+        border-bottom: none;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.12);
+        z-index: 99991;
+        overflow-y: auto;
+        overflow-x: hidden;
+        transform: translateX(-100%);
+        transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+        will-change: transform;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav.tkd-drawer-open {
+        transform: translateX(0);
+    }
+
+    /* Restore vertical-tab styling inside the drawer */
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav .tkd-tab {
+        flex: 0 0 auto;
+        white-space: normal;
+        font-size: 14px;
+        padding: 12px 16px;
+        min-height: 44px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav .tkd-tab.active::before {
+        display: block;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav .tkd-tab-label {
+        display: inline-block;
+        font-size: 14px;
+    }
+
+    /* Restore the divider above "Manage Listings" inside the drawer */
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav .tkd-tab[data-tab="listings"] {
+        margin-top: 8px;
+        padding-top: 16px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav .tkd-tab[data-tab="listings"]::after {
+        display: block;
+    }
+
+    /* Content panel takes the full width once nav is off-canvas */
+    body.toplevel_page_turnkeydir-dashboard .tkd-tab-panel {
+        padding: 22px 24px;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    /* Account for WP admin bar height (32px on tablet) */
+    body.toplevel_page_turnkeydir-dashboard.admin-bar .tkd-sidebar-nav {
+        top: 32px;
+    }
+}
+
+/* ============================================================
+   3) PHONE (≤ 782px): Compact header, smaller padding,
+      WP admin bar grows to 46px on this breakpoint.
+   ============================================================ */
+@media (max-width: 782px) {
+
+    /* WP admin bar is 46px tall here — push drawer down */
+    body.toplevel_page_turnkeydir-dashboard.admin-bar .tkd-sidebar-nav {
+        top: 46px;
+    }
+
+    /* Compact header */
+    body.toplevel_page_turnkeydir-dashboard .tkd-admin-header {
+        padding: 10px 12px;
+        height: auto;
+        min-height: 56px;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-header-left {
+        min-width: 0;
+        flex: 1 1 auto;
+        gap: 2px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-header-right {
+        flex: 0 0 auto;
+        gap: 6px;
+    }
+
+    /* Make the WP-admin back arrow smaller, but keep tap target ≥ 40px */
+    body.toplevel_page_turnkeydir-dashboard .tkd-back-wp {
+        width: 40px;
+        height: 40px;
+        margin-right: 2px;
+    }
+
+    /* Title shrinks and truncates if needed */
+    body.toplevel_page_turnkeydir-dashboard .tkd-admin-title {
+        font-size: 15px;
+        gap: 6px;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-logo-icon img {
+        height: 24px;
+    }
+
+    /* Hide the wordmark text on phones, keep just the logo + breadcrumb-current */
+    body.toplevel_page_turnkeydir-dashboard .tkd-admin-title .tkd-brand-text {
+        display: none;
+    }
+
+    /* "View Directory" collapses to icon-only */
+    body.toplevel_page_turnkeydir-dashboard .tkd-btn-view-dir {
+        padding: 8px 10px !important;
+        min-height: 40px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-btn-view-dir .tkd-btn-label {
+        display: none;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-btn-view-dir .dashicons {
+        margin: 0;
+    }
+
+    /* Tab panel padding tightens */
+    body.toplevel_page_turnkeydir-dashboard .tkd-tab-panel {
+        padding: 16px 14px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-tab-header h2 {
+        font-size: 18px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-tab-description {
+        font-size: 13px;
+    }
+
+    /* Floating save bar: respect iOS safe area, ensure tap targets */
+    .tkd-floating-save {
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .tkd-floating-save .tkd-floating-save-btn,
+    .tkd-floating-save .tkd-floating-discard-btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Toolbar groups stack with consistent spacing */
+    .tkd-toolbar,
+    .tkd-ls-toolbar,
+    .tkd-analytics-header-bar {
+        gap: 10px;
+    }
+
+    /* Inputs / selects span full width inside cards */
+    .tkd-tab-panel input[type="text"],
+    .tkd-tab-panel input[type="email"],
+    .tkd-tab-panel input[type="url"],
+    .tkd-tab-panel input[type="search"],
+    .tkd-tab-panel input[type="number"],
+    .tkd-tab-panel input[type="password"],
+    .tkd-tab-panel select,
+    .tkd-tab-panel textarea {
+        width: 100%;
+        max-width: 100%;
+        min-height: 40px;
+        font-size: 16px; /* prevent iOS auto-zoom on focus */
+    }
+
+    /* Tables: horizontal scroll with a soft right-edge fade as a cue */
+    .tkd-tab-panel .tkd-table-scroll,
+    .tkd-tab-panel .tkd-ls-table-wrap,
+    .tkd-tab-panel .wp-list-table-wrap {
+        position: relative;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tkd-tab-panel .tkd-table-scroll::after,
+    .tkd-tab-panel .tkd-ls-table-wrap::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 28px;
+        pointer-events: none;
+        background: linear-gradient(to right,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.85) 100%);
+    }
+
+    /* Hide non-essential table columns on phones (opt-in via class) */
+    .tkd-tab-panel .tkd-col-hide-mobile {
+        display: none !important;
+    }
+}
+
+/* ============================================================
+   4) COMPACT PHONE (≤ 480px)
+   ============================================================ */
+@media (max-width: 480px) {
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-admin-header {
+        padding: 8px 10px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-admin-title {
+        font-size: 14px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-tab-panel {
+        padding: 12px 10px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-tab-header {
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+    }
+
+    body.toplevel_page_turnkeydir-dashboard .tkd-tab-header h2 {
+        font-size: 17px;
+    }
+
+    /* Buttons: ensure tap target on tiny screens */
+    body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button,
+    body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button-primary,
+    body.toplevel_page_turnkeydir-dashboard .tkd-admin-wrapper .button-secondary {
+        min-height: 40px;
+        padding: 9px 14px !important;
+    }
+
+    /* Drawer takes nearly full width but leaves a visible peek of the backdrop */
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav {
+        width: 84vw;
+        max-width: 320px;
+    }
+}
+
+/* ============================================================
+   5) ACCESSIBILITY
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+
+    .tkd-mobile-backdrop,
+    body.toplevel_page_turnkeydir-dashboard .tkd-sidebar-nav {
+        transition: none !important;
+    }
+}
+
+/* When drawer is open, prevent body scroll on small screens */
+body.tkd-drawer-locked {
+    overflow: hidden;
+}

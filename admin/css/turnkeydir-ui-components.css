@@ -1,0 +1,504 @@
+/**
+ * UI Components
+ * Toggle switches, floating save bar, toasts, skeleton loaders,
+ * page transitions, and page-specific polish.
+ */
+
+/* ============================================
+   2E: FORM CONTROLS
+   ============================================ */
+
+/* ── Toggle Switch (global) ── */
+.tkd-toggle {
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 24px;
+    display: inline-block;
+}
+
+.tkd-toggle input[type="checkbox"] {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.tkd-toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: #d1d5db;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tkd-toggle-slider::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tkd-toggle input:checked + .tkd-toggle-slider {
+    background: var(--tkd-primary, #1A5BFA);
+}
+
+.tkd-toggle input:checked + .tkd-toggle-slider::before {
+    transform: translateX(20px);
+}
+
+.tkd-toggle input:focus-visible + .tkd-toggle-slider {
+    box-shadow: 0 0 0 3px var(--tkd-primary-soft, rgba(26, 91, 250,0.15));
+}
+
+.tkd-toggle input:disabled + .tkd-toggle-slider {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ── Styled Text Inputs ── */
+.tkd-admin-wrapper input[type="text"],
+.tkd-admin-wrapper input[type="email"],
+.tkd-admin-wrapper input[type="url"],
+.tkd-admin-wrapper input[type="number"],
+.tkd-admin-wrapper input[type="password"],
+.tkd-admin-wrapper textarea {
+    border: 1px solid var(--tkd-border-strong, rgba(0,0,0,0.10));
+    border-radius: var(--tkd-radius-sm, 8px);
+    padding: 10px 14px;
+    font-size: 14px;
+    transition: var(--tkd-transition, all 0.2s ease);
+    background: var(--tkd-surface, #fff);
+    color: var(--tkd-text-dark, #3D3D3D);
+    outline: none;
+}
+
+.tkd-admin-wrapper input[type="text"]:focus,
+.tkd-admin-wrapper input[type="email"]:focus,
+.tkd-admin-wrapper input[type="url"]:focus,
+.tkd-admin-wrapper input[type="number"]:focus,
+.tkd-admin-wrapper input[type="password"]:focus,
+.tkd-admin-wrapper textarea:focus {
+    border-color: var(--tkd-primary, #1A5BFA);
+    box-shadow: 0 0 0 3px var(--tkd-primary-soft, rgba(26, 91, 250,0.08));
+}
+
+/* ── Styled Select ── */
+.tkd-admin-wrapper select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid var(--tkd-border-strong, rgba(0,0,0,0.10));
+    border-radius: var(--tkd-radius-sm, 8px);
+    padding: 10px 36px 10px 14px;
+    font-size: 14px;
+    background-color: var(--tkd-surface, #fff);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23646970' viewBox='0 0 16 16'%3E%3Cpath d='M8 11.5l-5-5h10l-5 5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
+    color: var(--tkd-text-dark, #3D3D3D);
+    transition: var(--tkd-transition, all 0.2s ease);
+    cursor: pointer;
+    outline: none;
+}
+
+.tkd-admin-wrapper select:focus {
+    border-color: var(--tkd-primary, #1A5BFA);
+    box-shadow: 0 0 0 3px var(--tkd-primary-soft, rgba(26, 91, 250,0.08));
+}
+
+/* ── Checkbox as toggle (appearance: none approach) ── */
+.tkd-admin-wrapper .tkd-settings-card input[type="checkbox"]:not(.tkd-toggle input) {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--tkd-primary, #1A5BFA);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+/* ============================================
+   2F: FLOATING SAVE BAR
+   ============================================ */
+.tkd-floating-save {
+    position: fixed;
+    bottom: -80px;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: #1F2937;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    z-index: 99999;
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.15);
+    transition: bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tkd-floating-save.tkd-visible {
+    bottom: 0;
+}
+
+.tkd-floating-save-text {
+    color: rgba(255,255,255,0.8);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.tkd-floating-save .tkd-floating-save-btn {
+    padding: 9px 24px;
+    background: var(--tkd-primary, #1A5BFA);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--tkd-transition, all 0.2s ease);
+    box-shadow: 0 2px 10px rgba(26, 91, 250,0.3);
+}
+
+.tkd-floating-save .tkd-floating-save-btn:hover {
+    background: var(--tkd-primary-hover, #1448C8);
+    box-shadow: 0 4px 16px rgba(26, 91, 250,0.45);
+    transform: translateY(-1px);
+}
+
+.tkd-floating-save .tkd-floating-discard-btn {
+    padding: 9px 18px;
+    background: transparent;
+    color: rgba(255,255,255,0.6);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--tkd-transition, all 0.2s ease);
+}
+
+.tkd-floating-save .tkd-floating-discard-btn:hover {
+    color: #fff;
+    border-color: rgba(255,255,255,0.5);
+}
+
+/* ============================================
+   3A: PAGE TRANSITIONS
+   ============================================ */
+@keyframes tkd-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.tkd-tab-panel {
+    animation: tkd-fade-in 0.25s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* ============================================
+   3B: CARD / ROW HOVER STATES
+   ============================================ */
+.tkd-sm-card,
+.tkd-sm-metric-card,
+.tkd-coverage-card,
+.tkd-wizard-progress-container {
+    transition: var(--tkd-transition, all 0.2s ease);
+}
+
+.tkd-sm-card:hover {
+    box-shadow: var(--tkd-shadow-md, 0 4px 16px rgba(0,0,0,0.08));
+}
+
+/* ============================================
+   3C: SKELETON LOADER
+   ============================================ */
+@keyframes tkd-shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+}
+
+.tkd-skeleton {
+    background: linear-gradient(
+        90deg,
+        #f0f0f0 25%,
+        #e0e0e0 37%,
+        #f0f0f0 63%
+    );
+    background-size: 800px 100%;
+    animation: tkd-shimmer 1.5s ease infinite;
+    border-radius: var(--tkd-radius-sm, 8px);
+}
+
+.tkd-skeleton-text {
+    height: 14px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+}
+
+.tkd-skeleton-text:last-child {
+    width: 60%;
+}
+
+.tkd-skeleton-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+}
+
+.tkd-skeleton-card {
+    height: 120px;
+    border-radius: var(--tkd-radius-lg, 16px);
+}
+
+/* ============================================
+   3D: NUMBER COUNT-UP (JS hook class)
+   ============================================ */
+.tkd-count-up {
+    display: inline-block;
+}
+
+/* ============================================
+   3E: TOAST NOTIFICATION SYSTEM
+   ============================================ */
+.tkd-toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 999999;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.tkd-toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    min-width: 300px;
+    max-width: 420px;
+    background: #1F2937;
+    color: #fff;
+    border-radius: var(--tkd-radius-md, 12px);
+    box-shadow: var(--tkd-shadow-lg, 0 8px 32px rgba(0,0,0,0.18));
+    font-size: 14px;
+    font-weight: 500;
+    pointer-events: auto;
+    transform: translateX(120%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.35s ease;
+    opacity: 0;
+}
+
+.tkd-toast.tkd-toast-show {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+.tkd-toast.tkd-toast-exit {
+    transform: translateX(120%);
+    opacity: 0;
+}
+
+.tkd-toast-icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+.tkd-toast-success .tkd-toast-icon { background: var(--tkd-success, #10B981); }
+.tkd-toast-error .tkd-toast-icon   { background: var(--tkd-danger, #EF4444); }
+.tkd-toast-info .tkd-toast-icon    { background: var(--tkd-primary, #1A5BFA); }
+.tkd-toast-warning .tkd-toast-icon { background: var(--tkd-warning, #F59E0B); }
+
+.tkd-toast-message {
+    flex: 1;
+    line-height: 1.4;
+}
+
+.tkd-toast-close {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    cursor: pointer;
+    padding: 4px;
+    font-size: 16px;
+    line-height: 1;
+    transition: color 0.15s;
+}
+
+.tkd-toast-close:hover {
+    color: #fff;
+}
+
+/* ============================================
+   4A: KPI / STAT CARD BADGES
+   ============================================ */
+.tkd-stat-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--tkd-radius-sm, 8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.tkd-stat-badge-success { background: rgba(16,185,129,0.1); color: var(--tkd-success, #10B981); }
+.tkd-stat-badge-primary { background: var(--tkd-primary-soft, rgba(26, 91, 250,0.08)); color: var(--tkd-primary, #1A5BFA); }
+.tkd-stat-badge-warning { background: rgba(245,158,11,0.1); color: var(--tkd-warning, #F59E0B); }
+.tkd-stat-badge-danger  { background: rgba(239,68,68,0.1); color: var(--tkd-danger, #EF4444); }
+
+/* Trend Indicator */
+.tkd-stat-trend {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+.tkd-stat-trend-up   { color: var(--tkd-success, #10B981); }
+.tkd-stat-trend-down { color: var(--tkd-danger, #EF4444); }
+
+.tkd-stat-trend .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* ============================================
+   4B: DATE RANGE PILLS (Analytics)
+   ============================================ */
+.tkd-date-pills {
+    display: flex;
+    gap: 6px;
+    background: var(--tkd-surface, #fff);
+    padding: 4px;
+    border-radius: var(--tkd-radius-sm, 8px);
+    box-shadow: var(--tkd-shadow-xs, 0 1px 2px rgba(0,0,0,0.04));
+}
+
+.tkd-date-pill {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--tkd-text-light, #646970);
+    background: transparent;
+    cursor: pointer;
+    transition: var(--tkd-transition, all 0.2s ease);
+    white-space: nowrap;
+}
+
+.tkd-date-pill:hover {
+    color: var(--tkd-primary, #1A5BFA);
+    background: var(--tkd-primary-soft, rgba(26, 91, 250,0.06));
+}
+
+.tkd-date-pill.active {
+    color: var(--tkd-primary, #1A5BFA);
+    background: var(--tkd-primary-soft, rgba(26, 91, 250,0.08));
+    font-weight: 600;
+}
+
+/* ============================================
+   4D: LISTING TABLE REFINEMENTS
+   ============================================ */
+.tkd-admin-wrapper table.wp-list-table tbody tr:nth-child(even) {
+    background: rgba(0,0,0,0.015);
+}
+
+.tkd-admin-wrapper table.wp-list-table tbody tr {
+    transition: background 0.15s ease;
+}
+
+.tkd-admin-wrapper table.wp-list-table tbody tr:hover {
+    background: var(--tkd-primary-soft, rgba(26, 91, 250,0.04));
+}
+
+/* (Status-pill rules removed in 3.1.1 — the screens that emitted them ship
+   only in the separate Pro add-on.) */
+
+/* ============================================
+   BUTTON LOADING SPINNER
+   ============================================ */
+@keyframes tkd-btn-spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+
+.tkd-btn-loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.tkd-btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 2px solid transparent;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: tkd-btn-spin 0.6s linear infinite;
+    right: 10px;
+    top: 50%;
+    margin-top: -8px;
+}
+
+/* ── Compact Input Padding Override ── */
+.tkd-typography-size,
+.tkd-typography-unit,
+.tkd-typography-weight,
+.tkd-kw-filter-input,
+.tkd-kw-jump-input,
+.tkd-ls-jump-input {
+    padding: 5px 8px !important;
+    font-size: 13px !important;
+    border-radius: 6px !important;
+}
+
+/* ============================================
+   RESPONSIVE FLOATING SAVE
+   ============================================ */
+@media (max-width: 782px) {
+    .tkd-floating-save {
+        flex-direction: column;
+        height: auto;
+        padding: 12px 16px;
+        gap: 10px;
+    }
+    .tkd-toast-container {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+    }
+    .tkd-toast {
+        min-width: auto;
+        max-width: none;
+    }
+}

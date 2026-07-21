@@ -1,0 +1,271 @@
+/* ============================================
+   TurnkeyDir Card Unified Styles
+   ============================================
+   SINGLE SOURCE OF TRUTH for all card visuals.
+   Loaded last in the cascade — do not duplicate
+   card appearance rules in other stylesheets.
+   ============================================ */
+
+:root {
+    --tkd-card-bg: #ffffff;
+    --tkd-card-border: rgba(0, 0, 0, 0.08);
+    --tkd-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    --tkd-card-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.12);
+    --tkd-card-radius: 16px;
+}
+
+/* ---- Base Card ---- */
+
+.glass-card-top {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    border-radius: var(--tkd-card-radius) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+    overflow: hidden;
+    transition: box-shadow 0.3s ease,
+                transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.glass-card-top:hover {
+    box-shadow: var(--tkd-card-shadow-hover) !important;
+    transform: translateY(-4px);
+}
+
+/* Banner cards stay transparent so only the inner ad-banner shows */
+.glass-card-wrapper.banner-card .glass-card-top,
+.glass-card-wrapper.banner-card .glass-card-top:hover {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* ---- Border Overlays — hidden ---- */
+
+.glass-border-overlay-1,
+.glass-border-overlay-2 {
+    display: none !important;
+}
+
+/* ---- Glass Card (category/search pages) ---- */
+
+.tkd-glass-card {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    border-radius: var(--tkd-card-radius) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tkd-glass-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--tkd-card-shadow-hover) !important;
+}
+
+/* ---- Business Card ---- */
+
+.tkd-business-card {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    border-radius: var(--tkd-card-radius) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+    transition: all 0.3s ease;
+}
+
+.tkd-business-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--tkd-card-shadow-hover) !important;
+}
+
+/* ---- Listing Card (outer wrapper) ---- */
+
+.tkd-listing-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+
+/* ---- City Card ---- */
+
+.tkd-city-card {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    border-radius: var(--tkd-card-radius) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+    transition: all 0.3s ease;
+}
+
+.tkd-city-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--tkd-card-shadow-hover) !important;
+}
+
+/* ---- Insight Card ---- */
+
+.tkd-insight-card {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    border-radius: var(--tkd-card-radius) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+    transition: all 0.3s ease;
+}
+
+.tkd-insight-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--tkd-card-shadow-hover) !important;
+}
+
+/* ---- Top Rated Card ---- */
+
+.tkd-top-rated-card {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    border-radius: var(--tkd-card-radius) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+    transition: all 0.3s ease;
+}
+
+.tkd-top-rated-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--tkd-card-shadow-hover) !important;
+}
+
+/* ---- Stat Item (keep green accents, remove blur) ---- */
+
+.tkd-stat-item {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+}
+
+.tkd-stat-item:hover {
+    box-shadow: var(--tkd-card-shadow-hover) !important;
+}
+
+/* ---- FAQ Item ---- */
+
+.tkd-faq-item {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+}
+
+/* ---- Breadcrumb ---- */
+
+.tkd-breadcrumb {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+}
+
+/* ---- Search Form Container ---- */
+
+.tkd-search-form-container {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+}
+
+/* ---- Search Input ---- */
+
+.tkd-search-input {
+    background: #f8f9fa !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 2px solid #e2e8f0 !important;
+    color: #1a202c !important;
+}
+
+.tkd-search-input:focus {
+    border-color: rgba(var(--tkd-accent-rgb, 26, 91, 250), 0.5) !important;
+    background: #ffffff !important;
+}
+
+/* ---- Near-Me Button ---- */
+
+.tkd-near-me-btn {
+    background: #f1f5f9 !important;
+    backdrop-filter: none !important;
+    border: 2px solid #e2e8f0 !important;
+    color: #334155 !important;
+}
+
+/* ---- Filter Select ---- */
+
+.tkd-filter-select {
+    background: #f8f9fa !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 2px solid #e2e8f0 !important;
+    color: #1a202c !important;
+}
+
+/* ---- Search Suggestions ---- */
+
+.tkd-search-suggestions {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    box-shadow: var(--tkd-card-shadow) !important;
+}
+
+/* ---- Pagination Button ---- */
+
+.tkd-pagination-btn {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: 1px solid var(--tkd-card-border) !important;
+    color: #334155 !important;
+}
+
+/* ---- No Results ---- */
+
+.tkd-no-results {
+    background: var(--tkd-card-bg) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* ---- Loading Overlay ---- */
+
+.tkd-search-results-section.tkd-loading::before {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* ---- Page Background ---- */
+
+body.tkd-category-page {
+    background: #f8f9fa !important;
+}
+
+/* ---- Glass Card Wrapper (outer, transparent) ---- */
+
+.glass-card-wrapper {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}

@@ -1,0 +1,883 @@
+/**
+ * TurnkeyDir Single Listing - Extracted Inline CSS
+ *
+ * Originally lived as nine `<style>` blocks inside
+ * public/templates/single-listing.php (~900 lines of CSS emitted on every
+ * listing pageview, with 55 PHP echo replacements per response). Extracted
+ * in v2.16.7 (Phase 3) so:
+ *   - the bytes are browser-cacheable across listings (50,000-listing target);
+ *   - the HTML response shrinks by ~28-34 KB per listing pageview;
+ *   - PHP-emitted colour values are replaced with `var(--tkd-...)` refs to
+ *     the central CSS-variable block defined by
+ *     TURNKEYDIR_Public::generate_dynamic_color_css().
+ *
+ * Two small blocks intentionally remain inline in the template:
+ *   - the system-font fallback (5 lines, must apply on first paint);
+ *   - the Font Awesome critical-icon subset with embedded woff2 @font-face
+ *     declarations (must ship in the initial HTML so icons render before the
+ *     deferred full FA stylesheet loads).
+ *
+ * Block boundaries from the source template are preserved as comments below
+ * so a diff against the v2.16.6 single-listing.php is readable.
+ */
+
+/* ============================================================
+ * BLOCK 1 (originally single-listing.php lines 973-1248)
+ * ============================================================ */
+
+/* Plugin content area: scope width overrides to content wrappers ONLY.
+ * v2.14.10: stopped overriding #wrapper / .site / .site-container / .wp-site-blocks
+ * because those wrap the THEME HEADER too — overriding them stretched the
+ * site header out on listing pages while other pages kept their natural gap. */
+.site-content, .content-area, .site-main,
+main, article, .entry-content, .entry-content-wrap,
+#primary, #content,
+.container, .content-bg {
+    width: 100% !important; max-width: 100% !important;
+    padding-left: 0 !important; padding-right: 0 !important;
+    float: none !important; box-sizing: border-box !important;
+}
+.content-area { margin: 0 !important; }
+.entry-content-wrap { padding: 0 !important; }
+.entry.single-entry, .content-style-boxed .entry { box-shadow: none !important; background: transparent !important; }
+
+/* :root block previously here (lines 991-999) hoisted to
+ * TURNKEYDIR_Public::generate_dynamic_color_css() in v2.16.7. */
+
+/* Screen reader text for accessibility */
+.screen-reader-text {
+    clip: rect(1px, 1px, 1px, 1px);
+    position: absolute !important;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    word-wrap: normal !important;
+}
+
+/* Dynamic Text Color Override */
+.glass-card-content,
+.glass-business-name,
+.glass-business-subtitle,
+.glass-rating-number,
+.glass-review-wrapper,
+.glass-reviews-link,
+.glass-reviews-count,
+.glass-status-badge,
+.glass-day-name,
+.glass-hours-time,
+.glass-contact-item a,
+.glass-contact-item span,
+.glass-section-header h3,
+.glass-about-text p,
+.glass-read-more-btn,
+.glass-hours-row,
+.glass-hours-item,
+.glass-day,
+.glass-hours,
+.glass-action-btn span,
+.glass-social-item-refined span,
+.glass-related-business-name,
+.glass-related-category,
+.glass-related-address,
+.glass-business-link,
+.glass-rating-number,
+.glass-reviews-text,
+.glass-reviewer-name,
+.glass-review-text,
+.glass-fallback-title,
+.glass-fallback-subtitle,
+.glass-claim-text,
+.glass-help-text,
+.glass-overlay-title,
+.glass-overlay-location {
+    color: var(--tkd-text-color) !important;
+}
+
+/* Ensure links maintain proper hover states with new color */
+.glass-reviews-link:hover,
+.glass-business-link:hover,
+.glass-contact-item a:hover {
+    color: var(--tkd-text-color) !important;
+    opacity: 0.8;
+}
+
+/* Status badge specific overrides - Improved visibility with dynamic colors */
+.glass-status-badge.status-open {
+    color: #c8e6c9 !important; /* Keep green for open status */
+    background: rgba(76, 175, 80, 0.25) !important; /* Better background */
+    border-color: rgba(76, 175, 80, 0.5) !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+}
+
+.glass-status-badge.status-closed {
+    color: #ffcdd2 !important; /* Keep red for closed status */
+    background: rgba(244, 67, 54, 0.25) !important; /* Better background */
+    border-color: rgba(244, 67, 54, 0.5) !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+}
+
+.glass-status-badge.status-claimed {
+    color: #bbdefb !important; /* Keep blue for claimed status */
+}
+
+.glass-status-badge.status-sponsored {
+    color: #fff3c4 !important; /* Keep yellow for sponsored status */
+}
+
+.glass-status-badge.status-claim {
+    color: #ffffff !important;
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    opacity: 1 !important;
+    font-weight: 600 !important;
+}
+
+.glass-status-badge.status-claim:hover {
+    background: #1d4ed8 !important;
+    border-color: #1d4ed8 !important;
+    color: #ffffff !important;
+}
+
+/* Keep star ratings golden */
+.glass-star.filled {
+    color: #ffd700 !important;
+}
+
+.glass-star.half {
+    color: #ffd700 !important;
+}
+
+/* Business Specialties Styling */
+.glass-specialties-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+}
+
+.glass-specialty-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(var(--tkd-accent-rgb), 0.1);
+    color: var(--tkd-text-color);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: 1px solid rgba(var(--tkd-accent-rgb), 0.25);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: all 0.2s ease;
+}
+
+.glass-specialty-tag:hover {
+    background: rgba(var(--tkd-accent-rgb), 0.2);
+    border-color: rgba(var(--tkd-accent-rgb), 0.45);
+    transform: translateY(-1px);
+}
+
+.glass-specialty-tag i {
+    color: rgba(var(--tkd-accent-rgb), 0.8);
+    font-size: 0.75rem;
+}
+
+/* Responsive specialties */
+@media (max-width: 768px) {
+    .glass-specialties-grid {
+        gap: 8px;
+    }
+
+    .glass-specialty-tag {
+        font-size: 0.8rem;
+        padding: 6px 10px;
+    }
+}
+
+/* Business Highlights Styling */
+.glass-highlights-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+}
+
+.glass-highlight-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(var(--tkd-accent-rgb), 0.1);
+    color: var(--tkd-text-color);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: 1px solid rgba(var(--tkd-accent-rgb), 0.25);
+    transition: all 0.2s ease;
+}
+
+.glass-highlight-tag:hover {
+    background: rgba(var(--tkd-accent-rgb), 0.2);
+    border-color: rgba(var(--tkd-accent-rgb), 0.45);
+    transform: translateY(-1px);
+}
+
+.glass-highlight-tag i {
+    color: rgba(var(--tkd-accent-rgb), 0.8);
+    font-size: 0.8rem;
+}
+
+/* Responsive highlights */
+@media (max-width: 768px) {
+    .glass-highlights-grid {
+        gap: 8px;
+    }
+
+    .glass-highlight-tag {
+        font-size: 0.8rem;
+        padding: 6px 10px;
+    }
+
+    .glass-highlight-tag i {
+        font-size: 0.7rem;
+    }
+}
+
+/* CTA Banner Card — subtle accent background */
+.tkd-cta-card {
+    background: linear-gradient(
+        135deg,
+        rgba(var(--tkd-accent-rgb), 0.03) 0%,
+        rgba(var(--tkd-accent-rgb), 0.06) 50%,
+        rgba(var(--tkd-accent-rgb), 0.03) 100%
+    );
+}
+
+/* Distance Display in Contact Information */
+.glass-distance-item {
+    background: rgba(var(--tkd-accent-rgb), 0.08) !important;
+    border: 1px solid rgba(var(--tkd-accent-rgb), 0.2) !important;
+    border-radius: 8px !important;
+    margin-top: 4px !important;
+    padding: 10px 12px !important;
+    align-items: flex-start !important;
+}
+
+.glass-distance-item i {
+    color: rgba(var(--tkd-accent-rgb), 0.8) !important;
+    margin-top: 2px !important;
+    flex-shrink: 0 !important;
+}
+
+.glass-distance-content {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    flex: 1 !important;
+}
+
+.glass-distance-main {
+    color: var(--tkd-text-color) !important;
+    font-size: 0.9rem !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+}
+
+.glass-distance-label {
+    color: rgba(var(--tkd-text-rgb), 0.7) !important;
+    font-size: 0.8rem !important;
+    font-weight: 400 !important;
+    line-height: 1.2 !important;
+}
+
+/* ============================================================
+ * BLOCK 2 (originally single-listing.php lines 1549-1561)
+ * ============================================================ */
+
+@keyframes mapillary-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+.mapillary-progressive-container:hover .mapillary-click-overlay {
+    background: rgba(0,0,0,0.55);
+}
+.mapillary-progressive-container:hover .mapillary-play-button {
+    transform: scale(1.1);
+    box-shadow: 0 6px 30px rgba(0,0,0,0.4);
+}
+
+/* ============================================================
+ * BLOCK 3 (originally single-listing.php lines 2352-2463)
+ * ============================================================ */
+
+#tkd-gallery-card .glass-card-top,
+#tkd-gallery-card .glass-card-content,
+#tkd-gallery-card .glass-section-content {
+    max-height: none !important;
+    height: auto !important;
+}
+#tkd-gallery-card .tkd-gallery-stage {
+    display: block !important;
+    width: 100% !important;
+    height: 340px !important;
+    min-height: 340px !important;
+    max-height: 340px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    background: #111 !important;
+    border-radius: 8px 8px 0 0 !important;
+    box-sizing: border-box !important;
+}
+#tkd-gallery-card .tkd-gallery-active-img {
+    display: block !important;
+    width: 100% !important;
+    height: 340px !important;
+    min-height: 340px !important;
+    max-height: 340px !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    cursor: pointer !important;
+    transition: opacity 0.3s ease !important;
+    border-radius: 8px 8px 0 0 !important;
+}
+#tkd-gallery-card .tkd-gallery-active-img.tkd-fade {
+    opacity: 0 !important;
+}
+#tkd-gallery-card .tkd-gallery-thumbs {
+    display: flex !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-height: 65px !important;
+    height: 61px !important;
+    min-height: 61px !important;
+    background: rgba(0,0,0,0.04) !important;
+    border-radius: 0 0 8px 8px !important;
+    box-sizing: border-box !important;
+    scrollbar-width: thin;
+}
+#tkd-gallery-card .tkd-gallery-thumb {
+    width: 60px !important; height: 45px !important;
+    min-width: 60px !important; max-width: 60px !important;
+    min-height: 45px !important; max-height: 45px !important;
+    object-fit: cover !important;
+    border-radius: 4px !important;
+    cursor: pointer !important;
+    opacity: 0.5;
+    border: 2px solid transparent !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+    transition: opacity 0.2s, border-color 0.2s;
+}
+#tkd-gallery-card .tkd-gallery-thumb.active { opacity: 1; border-color: #2563eb !important; }
+#tkd-gallery-card .tkd-gallery-thumb:hover { opacity: 0.8; }
+#tkd-gallery-card .tkd-gallery-prev,
+#tkd-gallery-card .tkd-gallery-next {
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    z-index: 10 !important;
+    background: rgba(0,0,0,0.55) !important;
+    backdrop-filter: blur(4px);
+    border: none !important;
+    color: #fff !important;
+    font-size: 24px !important;
+    line-height: 1 !important;
+    width: 40px !important; height: 40px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    cursor: pointer !important;
+    opacity: 0.85 !important;
+    transition: opacity 0.25s, background 0.25s !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+#tkd-gallery-card .tkd-gallery-prev:hover,
+#tkd-gallery-card .tkd-gallery-next:hover { opacity: 1 !important; background: rgba(0,0,0,0.8) !important; }
+#tkd-gallery-card .tkd-gallery-prev { left: 10px !important; }
+#tkd-gallery-card .tkd-gallery-next { right: 10px !important; }
+#tkd-gallery-card .tkd-gallery-counter {
+    position: absolute !important; bottom: 10px !important; right: 10px !important;
+    background: rgba(0,0,0,0.6) !important; color: #fff !important;
+    font-size: 12px !important; padding: 3px 10px !important;
+    border-radius: 12px !important; z-index: 4 !important;
+    pointer-events: none !important;
+}
+@media (max-width: 768px) {
+    #tkd-gallery-card .tkd-gallery-stage,
+    #tkd-gallery-card .tkd-gallery-active-img { height: 240px !important; min-height: 240px !important; max-height: 240px !important; }
+    #tkd-gallery-card .tkd-gallery-prev,
+    #tkd-gallery-card .tkd-gallery-next { width: 34px !important; height: 34px !important; font-size: 20px !important; }
+    #tkd-gallery-card .tkd-gallery-thumb { width: 48px !important; height: 36px !important; min-width: 48px !important; max-width: 48px !important; min-height: 36px !important; max-height: 36px !important; }
+    #tkd-gallery-card .tkd-gallery-thumbs { height: 52px !important; min-height: 52px !important; max-height: 52px !important; }
+}
+@media (max-width: 480px) {
+    #tkd-gallery-card .tkd-gallery-stage,
+    #tkd-gallery-card .tkd-gallery-active-img { height: 200px !important; min-height: 200px !important; max-height: 200px !important; }
+    #tkd-gallery-card .tkd-gallery-thumb { width: 40px !important; height: 30px !important; min-width: 40px !important; max-width: 40px !important; min-height: 30px !important; max-height: 30px !important; }
+    #tkd-gallery-card .tkd-gallery-thumbs { height: 46px !important; min-height: 46px !important; max-height: 46px !important; }
+}
+
+/* ============================================================
+ * BLOCK 4 (originally single-listing.php lines 2571-2619)
+ * ============================================================ */
+
+#tkd-video-card.glass-card-wrapper {
+    display: block !important;
+    width: 100% !important;
+}
+#tkd-video-card .glass-card-top {
+    contain: none !important;
+    overflow: hidden !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    min-height: auto !important;
+}
+#tkd-video-card .glass-card-content {
+    contain: none !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+#tkd-video-card .glass-section-header {
+    padding: 16px 20px 8px !important;
+}
+#tkd-video-card .glass-section-content {
+    contain: none !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+#tkd-video-card .tkd-video-container {
+    display: block !important;
+    width: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    overflow: hidden !important;
+    background: #000 !important;
+    border-radius: 0 0 8px 8px !important;
+}
+#tkd-video-card .tkd-video-container iframe,
+#tkd-video-card .tkd-video-container video {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    border: none !important;
+}
+
+/* ============================================================
+ * BLOCK 7 (originally single-listing.php lines 4180-4364)
+ * ============================================================ */
+
+/* === CUSTOMER REVIEW CARD VISIBILITY FIXES === */
+
+/* Ensure review form is always visible regardless of color settings */
+.glass-review-form {
+    background: rgba(255, 255, 255, 0.15) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1) !important;
+    backdrop-filter: none !important;
+}
+
+/* Review form heading */
+.glass-review-form h4 {
+    color: var(--tkd-text-color) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Form inputs - highlighted with dashboard text color */
+.glass-input,
+.glass-textarea {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 2px solid rgba(var(--tkd-accent-rgb), 0.6) !important;
+    color: var(--tkd-text-color) !important;
+    text-shadow: none !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Form input focus states */
+.glass-input:focus,
+.glass-textarea:focus {
+    background: rgba(255, 255, 255, 1) !important;
+    border-color: rgba(var(--tkd-accent-rgb), 1) !important;
+    box-shadow: 0 0 0 3px rgba(var(--tkd-accent-rgb), 0.3) !important;
+    color: var(--tkd-text-color) !important;
+    text-shadow: none !important;
+    transform: translateY(-1px) !important;
+}
+
+/* Placeholder text */
+.glass-input::placeholder,
+.glass-textarea::placeholder {
+    color: rgba(var(--tkd-text-rgb), 0.6) !important;
+    text-shadow: none !important;
+}
+
+/* Rating stars - hollow by default, fill on hover/selection */
+.glass-rating-input {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.glass-rating-input legend {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.glass-rating-stars {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.glass-rating-stars input {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+}
+
+.glass-rating-stars label {
+    color: rgba(180, 180, 180, 0.8) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+    font-size: 24px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
+}
+
+.glass-rating-stars label:focus,
+.glass-rating-stars label:focus-visible,
+.glass-rating-stars label:active,
+.glass-rating-stars label:hover {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.glass-rating-stars input:checked ~ label {
+    color: #ffd700 !important;
+    text-shadow: 0 0 8px rgba(255, 215, 0, 0.6) !important;
+}
+
+.glass-rating-stars label:hover,
+.glass-rating-stars label:hover ~ label {
+    color: #FFC107 !important;
+    text-shadow: 0 0 10px rgba(255, 193, 7, 0.7) !important;
+    transform: scale(1.15) !important;
+}
+
+/* Submit button */
+.glass-submit-btn {
+    background: linear-gradient(135deg, rgba(var(--tkd-accent-rgb), 0.9), rgba(var(--tkd-accent-rgb), 0.7)) !important;
+    border: 2px solid rgba(var(--tkd-accent-rgb), 0.8) !important;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+    box-shadow: 0 4px 12px rgba(var(--tkd-accent-rgb), 0.4) !important;
+}
+
+.glass-submit-btn:hover {
+    background: linear-gradient(135deg, rgba(var(--tkd-accent-rgb), 1), rgba(var(--tkd-accent-rgb), 0.8)) !important;
+    border-color: rgba(var(--tkd-accent-rgb), 1) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(var(--tkd-accent-rgb), 0.5) !important;
+}
+
+/* Photo attachment button */
+.glass-photo-btn {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(var(--tkd-accent-rgb), 0.6) !important;
+    color: var(--tkd-text-color) !important;
+    text-shadow: none !important;
+}
+
+.glass-photo-btn:hover {
+    background: rgba(255, 255, 255, 1) !important;
+    border-color: rgba(var(--tkd-accent-rgb), 1) !important;
+    color: var(--tkd-text-color) !important;
+}
+
+/* No reviews message */
+.glass-no-reviews {
+    color: var(--tkd-text-color) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+}
+
+/* === SIMILAR BUSINESSES ICON VISIBILITY FIXES === */
+
+/* Ensure all similar businesses action buttons are always visible */
+.glass-quick-action-btn-large,
+.glass-quick-action-btn {
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(var(--tkd-accent-rgb), 0.6) !important;
+    color: var(--tkd-text-color) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+    text-shadow: none !important;
+}
+
+.glass-quick-action-btn-large:hover,
+.glass-quick-action-btn:hover {
+    background: rgba(var(--tkd-accent-rgb), 0.1) !important;
+    border-color: rgba(var(--tkd-accent-rgb), 0.8) !important;
+    color: var(--tkd-text-color) !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 12px rgba(var(--tkd-accent-rgb), 0.3) !important;
+}
+
+/* Ensure all similar businesses text is visible */
+.glass-related-business-name,
+.glass-related-category,
+.glass-related-address {
+    /* text-shadow removed for clean look */
+}
+
+/* Similar businesses badges visibility */
+.glass-status-badge {
+    text-shadow: none !important; /* Clean modern look */
+    font-weight: 600 !important;
+}
+
+/* ============================================================
+ * BLOCK 8 (originally single-listing.php lines 4374-4398)
+ * ============================================================ */
+
+.tkd-modal-overlay { position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:99999;display:flex;align-items:center;justify-content:center; }
+.tkd-modal-container { background:#fff;border-radius:12px;max-width:520px;width:90%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3); }
+.tkd-modal-header { display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid #e5e7eb; }
+.tkd-modal-header h2 { margin:0;font-size:20px;color:#111827; }
+.tkd-modal-close { background:none;border:none;font-size:28px;color:#6b7280;cursor:pointer;line-height:1;padding:0 4px; }
+.tkd-modal-close:hover { color:#111827; }
+.tkd-modal-body { padding:24px; }
+.tkd-modal-description { color:#6b7280;margin:0 0 20px;font-size:14px;line-height:1.5; }
+.tkd-form-group { margin-bottom:16px; }
+.tkd-form-group label { display:block;font-weight:600;margin-bottom:6px;color:#374151;font-size:14px; }
+.tkd-form-group label .required { color:#dc2626; }
+.tkd-form-group input, .tkd-form-group textarea { width:100%;padding:10px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;transition:border-color 0.2s;box-sizing:border-box; }
+.tkd-form-group input:focus, .tkd-form-group textarea:focus { outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,0.1); }
+.tkd-form-actions { display:flex;justify-content:flex-end;gap:12px;margin-top:24px; }
+.tkd-btn { padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;border:none;cursor:pointer;transition:all 0.2s; }
+.tkd-btn-primary { background:#2563eb;color:#fff; }
+.tkd-btn-primary:hover { background:#1d4ed8; }
+.tkd-btn-secondary { background:#f3f4f6;color:#374151; }
+.tkd-btn-secondary:hover { background:#e5e7eb; }
+#tkd-claim-message { padding:12px 16px;border-radius:8px;font-size:14px;margin-top:12px; }
+.tkd-msg-success { background:#dcfce7;color:#166534;border:1px solid #bbf7d0; }
+.tkd-msg-error { background:#fee2e2;color:#991b1b;border:1px solid #fecaca; }
+.tkd-claim-listing-btn:hover { background:#1d4ed8 !important; color:#ffffff !important; }
+
+/* ============================================================
+ * BLOCK 9 (originally single-listing.php lines 4514-4703)
+ * Mobile listing inline fixes. The PHP echo on the original <style id>
+ * attribute (data-tkd-version="TURNKEYDIR_VERSION") was a cache-buster decoration
+ * — the file is enqueued with $version so the URL itself carries the
+ * cache key now.
+ * ============================================================ */
+
+@media (max-width: 768px) {
+
+    /* Rating row — stars + number + (N reviews) on ONE line. */
+    #tkd-main .glass-rating-section {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: baseline !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        max-width: 100% !important;
+        line-height: 1.4 !important;
+    }
+    #tkd-main .glass-rating-section .glass-stars {
+        display: inline-flex !important;
+        align-items: center !important;
+        flex-shrink: 0 !important;
+        line-height: 1 !important;
+    }
+    #tkd-main .glass-rating-section .glass-star {
+        font-size: 13px !important;
+        line-height: 1 !important;
+        vertical-align: middle !important;
+    }
+    #tkd-main .glass-rating-section .glass-rating-number {
+        display: inline-block !important;
+        font-size: 13px !important;
+        flex-shrink: 0 !important;
+        line-height: 1.4 !important;
+        vertical-align: baseline !important;
+        font-weight: 600 !important;
+    }
+    #tkd-main .glass-rating-section .glass-review-wrapper {
+        display: inline !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        word-break: keep-all !important;
+        overflow-wrap: normal !important;
+        font-size: 12px !important;
+        line-height: 1.4 !important;
+        vertical-align: baseline !important;
+    }
+    #tkd-main .glass-rating-section .glass-reviews-link {
+        display: inline !important;
+        font-size: 12px !important;
+        white-space: nowrap !important;
+        vertical-align: baseline !important;
+        position: static !important;
+        transform: none !important;
+        line-height: 1.4 !important;
+    }
+    #tkd-main .glass-rating-section .glass-reviews-link:hover,
+    #tkd-main .glass-rating-section .glass-reviews-link:focus {
+        transform: none !important;
+    }
+
+    /* CLOSED + CLAIM share one row. */
+    #tkd-main .glass-status-badges {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin: 0 0 12px 0 !important;
+    }
+    #tkd-main .glass-status-badges .glass-status-badge {
+        padding: 6px 10px !important;
+        font-size: 10px !important;
+        line-height: 1.2 !important;
+        border-radius: 14px !important;
+        min-height: 32px !important;
+        min-width: 0 !important;
+        flex: 1 1 0 !important;
+        justify-content: center !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+    }
+    #tkd-main .glass-status-badges .glass-hours-container {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        display: flex !important;
+    }
+    #tkd-main .glass-status-badges .glass-hours-container .glass-status-badge {
+        width: 100% !important;
+    }
+
+    /* Featured image — let the image dictate the container height on
+       mobile. Mapillary thumbs come back at varied aspect ratios; a fixed
+       16:9 container plus object-fit:cover crops the sides whenever the
+       image is wider than 16:9. Natural flow (width:100%, height:auto)
+       removes the crop entirely and lets the container collapse to the
+       image's intrinsic height. The .mapillary-click-overlay below stays
+       absolutely positioned so the play button still floats over the
+       image at whatever height the image takes. */
+    #tkd-main .glass-featured-image-container {
+        /* v2.14.48: cap width to viewport-minus-28 so the image sits inside
+           the visible card frame with ~14px clearance on each side. Without
+           this, the parent .glass-card-content has asymmetric 14/20 padding
+           for text and the image inherits that, ending up flush with the
+           card's right edge and appearing to spill off-screen.
+           v2.14.49: also override min-width — turnkeydir-mobile-critical.css has a
+           broad [class*="container"] rule that sets min-width: 100vw, which
+           forces the width back up to 100vw regardless of our width/max-width.
+           min-width must be explicitly killed for the cap to actually apply. */
+        box-sizing: border-box !important;
+        width: calc(100vw - 28px) !important;
+        max-width: calc(100vw - 28px) !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        aspect-ratio: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        position: relative !important;
+    }
+    #tkd-main .glass-featured-image,
+    #tkd-main .mapillary-progressive-container {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        aspect-ratio: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        position: relative !important;
+    }
+    #tkd-main .glass-featured-image img,
+    #tkd-main .glass-featured-image .mapillary-thumbnail,
+    #tkd-main .glass-featured-image .mapillary-preview-thumb,
+    #tkd-main .mapillary-progressive-container > img {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        object-fit: initial !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+    }
+
+    /* About-text — large right gutter so text stays inside card. */
+    #tkd-main .glass-card-wrapper .glass-card-content,
+    #tkd-main .glass-card-content {
+        padding-right: 20px !important;
+        padding-left: 14px !important;
+        box-sizing: border-box !important;
+    }
+    #tkd-main .glass-about-text {
+        padding-right: 10px !important;
+        padding-left: 0 !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+        max-width: 100% !important;
+        overflow: hidden !important;
+    }
+    #tkd-main .glass-about-text p,
+    #tkd-main .glass-text-preview,
+    #tkd-main .glass-text-full {
+        padding-right: 6px !important;
+        margin: 0 !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        font-size: 13px !important;
+        line-height: 1.55 !important;
+    }
+}

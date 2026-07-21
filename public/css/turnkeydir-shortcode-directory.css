@@ -1,0 +1,64 @@
+/**
+ * TurnkeyDir shortcode directory — extracted inline styles.
+ *
+ * These rules previously lived as an inline <style> block inside
+ * TURNKEYDIR_Shortcodes::render_category_selection() (includes/class-turnkeydir-shortcodes.php).
+ * Moved here verbatim so WordPress.org Plugin Check's NoInlineStyles check
+ * passes. Registered on wp_enqueue_scripts and enqueued only when the
+ * [turnkeydir_dynamic_directory] category-selection view actually renders.
+ */
+.tkd-categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin: 2rem 0;
+}
+
+.tkd-category-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.tkd-category-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    text-decoration: none;
+    color: inherit;
+}
+
+.tkd-category-name {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 0.5rem;
+}
+
+.tkd-category-count {
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.tkd-directory-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.tkd-directory-title {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 1rem;
+}
+
+.tkd-directory-subtitle {
+    font-size: 1.1rem;
+    color: #6b7280;
+    max-width: 600px;
+    margin: 0 auto;
+}
