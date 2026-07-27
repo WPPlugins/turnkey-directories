@@ -228,6 +228,31 @@ $filter_params = array(
     'user_lng' => $user_lng
 );
 
+// Is the visitor looking at a narrowed set? Computed ONCE here and reused by
+// the reset button and the results header, so the two can't drift apart.
+//
+// The results header used to test only $search_term/$location, so filtering by
+// rating alone still printed "All <category> Businesses" over a subset — and
+// because the default sort is rating DESC, page 1 didn't visibly change either.
+// Between them, a working filter looked completely dead.
+$filter_summary = array();
+if ($rating_filter > 0)      {
+    /* translators: %s: minimum star rating, e.g. "4.5" */
+    $filter_summary[] = sprintf( esc_html__( '%s+ stars', 'turnkey-directories' ), $rating_filter );
+}
+if ($open_now_filter)        { $filter_summary[] = esc_html__( 'open now', 'turnkey-directories' ); }
+if ($verified_filter)        { $filter_summary[] = esc_html__( 'verified', 'turnkey-directories' ); }
+if ($min_reviews > 0)        {
+    /* translators: %s: minimum number of reviews, e.g. "50" */
+    $filter_summary[] = sprintf( esc_html__( '%s+ reviews', 'turnkey-directories' ), number_format($min_reviews) );
+}
+if (!empty($service_type))   { $filter_summary[] = $service_type; }
+
+$has_active_filters = !empty($search_term)
+    || !empty($location)
+    || !empty($filter_summary)
+    || $sort_by !== 'featured';
+
 // Get total count for pagination (efficient separate query)
 $total_filtered = TURNKEYDIR_Dynamic_Routing::get_category_count($category, $filter_params);
 
@@ -532,7 +557,7 @@ if ( ! wp_style_is( 'turnkeydir-leaflet', 'enqueued' ) ) {
                                 value="<?php echo esc_attr($search_term); ?>"
                                 autocomplete="off"
                             >
-                            <?php if (!empty($search_term) || !empty($location) || !empty($rating_filter) || $sort_by !== 'featured' || $open_now_filter): ?>
+                            <?php if ($has_active_filters): ?>
                             <button type="button" class="tkd-reset-search" id="reset-search" title="Clear search">
                                 <i class="fas fa-times"></i>
                             </button>
@@ -816,7 +841,7 @@ if ( ! wp_style_is( 'turnkeydir-leaflet', 'enqueued' ) ) {
             <!-- Results Header -->
             <div class="tkd-results-header">
                 <div class="tkd-results-count">
-                    <?php if (!empty($search_term) || !empty($location)): ?>
+                    <?php if ($has_active_filters): ?>
                         <h2><?php echo esc_html( number_format($total_filtered) ); ?> Results</h2>
                         <p>
                             <?php if (!empty($search_term)): ?>
@@ -824,6 +849,20 @@ if ( ! wp_style_is( 'turnkeydir-leaflet', 'enqueued' ) ) {
                             <?php endif; ?>
                             <?php if (!empty($location)): ?>
                                 in <?php echo esc_html($location); ?>
+                            <?php endif; ?>
+                            <?php if (!empty($filter_summary)): ?>
+                                <?php echo esc_html( sprintf(
+                                    /* translators: %s: comma-separated list of active filters, e.g. "4.5+ stars, open now" */
+                                    __( 'filtered by %s', 'turnkey-directories' ),
+                                    implode( ', ', $filter_summary )
+                                ) ); ?>
+                            <?php endif; ?>
+                            <?php if ($total_filtered < $total_count): ?>
+                                <span class="tkd-results-of-total">&middot; <?php echo esc_html( sprintf(
+                                    /* translators: %s: total number of businesses in this category */
+                                    __( 'of %s total', 'turnkey-directories' ),
+                                    number_format( $total_count )
+                                ) ); ?></span>
                             <?php endif; ?>
                         </p>
                     <?php else: ?>

@@ -4,7 +4,7 @@ Tags: directory, business directory, listings, schema markup, local seo
 Requires at least: 5.9
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 3.1.1
+Stable tag: 3.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,15 @@ Visit **Settings → Danger Zone → Delete all plugin data on uninstall** and c
 5. Admin dashboard with analytics.
 
 == Changelog ==
+
+= 3.1.2 =
+* Fixed: the directory landing page (your search page) 404'd after a bulk import. On a new install the page is created before any listings exist, so it falls back to a generic "/business/" slug; if the post-import refresh didn't reach it, the page stayed there while every link pointed at "/your-niche/". It now self-heals: once real listings exist, the landing page is regenerated at the correct slug.
+* Fixed: PHP warning "Undefined variable $accent_color" on state pages, which also emitted empty theme-color meta tags.
+* Fixed: bulk imports silently dropped several mapped columns (review counts, website, email, description, opening hours, image and booking links) whenever the source column names differed from the internal database names. All mapped fields are now resolved to their real columns before saving, on every import path (CSV, XLSX, scraped data, and the manual Add-a-Listing form). Re-import your data file to backfill listings imported before this release.
+* Fixed: the Google review link on a listing pointed at the on-page review section instead of the business's Google reviews URL whenever the review count was zero. The link target is now chosen from the stored reviews URL independently of the count.
+* Fixed: filtering a category search by rating (or any non-search filter) still showed the "All Businesses" heading and full count, so the filter looked like it did nothing. The results header now reflects the active filters and the filtered total.
+* Fixed: opening-hours import corrupted day names that were already spelled out (e.g. "Monday" became "Mondayday"). Day-abbreviation expansion is now word-boundary aware.
+* Fixed: the interactive street view showed only sky with its controls cut off. The embed was forced 100px taller than its container (which clips overflow), so it was cropped to the top of the image. It now fills the container exactly — the view is centred on the street and every control is visible. Also relabelled "360° View" to "Interactive Street View" (most coverage is flat perspective).
 
 = 3.1.1 =
 * Initial release.

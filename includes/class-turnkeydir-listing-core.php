@@ -43,6 +43,24 @@ class TURNKEYDIR_Listing_Core {
     );
 
     /**
+     * Memoised "incoming key => real schema column" map. Built once per
+     * request from the schema's own `synonyms` lists. See field_alias_map().
+     *
+     * @var array<string,string>|null
+     */
+    private static $field_alias_map = null;
+
+    /**
+     * Incoming keys that have no schema column and never had one. They are
+     * dropped outright rather than aliased — leaving them in the row would
+     * put a non-existent column into the importer's multi-row INSERT and
+     * fail the whole 50-row chunk.
+     *
+     * @var string[]
+     */
+    private static $field_alias_drop = array( 'street_view' );
+
+    /**
      * Initialize the listing core - register Mapillary hooks.
      */
     public static function init() {
@@ -257,6 +275,107 @@ class TURNKEYDIR_Listing_Core {
     }
 
     /**
+     * Build (once per request) the map of alternative field names to the real
+     * schema column they mean.
+     *
+     * WHY THIS EXISTS: the Pro column mapper (TURNKEYDIR_Column_Mapper) names its
+     * fields for the UI, not for the database — it emits `reviews_count`,
+     * `website`, `email`, `description`, `hours`, `image_url`, `booking_link`
+     * where the table has `reviews`, `site`, `email_1`, `about`,
+     * `working_hours`, `photo`, `booking_appointment_link`. Every one of those
+     * used to fall through sanitize_listing_data()'s "unknown field" branch and
+     * be discarded in silence, so eight mapped columns never reached the
+     * database on ANY import.
+     *
+     * The map is derived from the schema's own `synonyms` lists rather than
+     * hard-coded, so adding a synonym in get_all_possible_listing_fields() is
+     * all it takes to teach the importer a new alias.
+     *
+     * @return array<string,string> alias => schema column name
+     */
+    private static function field_alias_map() {
+        if (null !== self::$field_alias_map) {
+            return self::$field_alias_map;
+        }
+
+        require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-activator.php';
+        $field_definitions = TURNKEYDIR_Activator::get_all_possible_listing_fields();
+
+        $columns = [];
+        foreach ($field_definitions as $field) {
+            $columns[$field['name']] = true;
+        }
+
+        $map = [];
+        foreach ($field_definitions as $field) {
+            if (empty($field['synonyms']) || !is_array($field['synonyms'])) {
+                continue;
+            }
+            foreach ($field['synonyms'] as $synonym) {
+                // A name that is itself a column always means that column
+                // (`photo` is both a column and a plausible synonym), and the
+                // first field to claim a synonym keeps it.
+                if (isset($columns[$synonym]) || isset($map[$synonym])) {
+                    continue;
+                }
+                $map[$synonym] = $field['name'];
+            }
+        }
+
+        self::$field_alias_map = $map;
+
+        return $map;
+    }
+
+    /**
+     * Rewrite a raw row's keys to real schema column names.
+     *
+     * Real column names pass through untouched. An alias only FILLS a column —
+     * it never overwrites a value the source already supplied under the real
+     * name, so a row carrying both `full_address`→address and `street` keeps
+     * the complete address.
+     *
+     * @param array $listing     Raw listing data (field => value).
+     * @param array $field_types name => SQL type, i.e. the set of real columns.
+     * @return array Row with alias keys resolved.
+     */
+    private static function resolve_field_aliases($listing, $field_types) {
+        $aliases  = self::field_alias_map();
+        $resolved = [];
+
+        foreach ($listing as $field => $value) {
+            // Already a real column: nothing to do.
+            if (isset($field_types[$field])) {
+                $resolved[$field] = $value;
+                continue;
+            }
+
+            if (in_array($field, self::$field_alias_drop, true)) {
+                continue;
+            }
+
+            // Not an alias either: leave it in place so the sanitizer below
+            // applies its own (unchanged) unknown-field handling.
+            if (!isset($aliases[$field])) {
+                $resolved[$field] = $value;
+                continue;
+            }
+
+            $target = $aliases[$field];
+
+            // The source already supplied the real column — it wins.
+            if (isset($listing[$target]) && '' !== $listing[$target] && null !== $listing[$target]) {
+                continue;
+            }
+            if (!isset($resolved[$target]) || '' === $resolved[$target] || null === $resolved[$target]) {
+                $resolved[$target] = $value;
+            }
+        }
+
+        return $resolved;
+    }
+
+    /**
      * Sanitize and transform listing data for database insertion
      *
      * @param array $listing Raw listing data
@@ -266,6 +385,10 @@ class TURNKEYDIR_Listing_Core {
     public static function sanitize_listing_data($listing, $field_types) {
         $sanitized = [];
 
+        // Resolve mapper/export field names to real schema columns FIRST, so
+        // the loop below only ever sees names the table actually has.
+        $listing = self::resolve_field_aliases($listing, $field_types);
+
         // First, copy all data from the listing - we'll sanitize as needed
         // REMOVED: Excessive debug logging that was slowing down imports
         foreach ($listing as $field => $value) {
@@ -274,12 +397,14 @@ class TURNKEYDIR_Listing_Core {
                 continue;
             }
 
-            // If field doesn't exist in our schema, check if it's a special case
+            // Not a schema column, and resolve_field_aliases() above already had
+            // its chance to translate it — drop it. It must NOT be kept: the
+            // importer builds its multi-row INSERT from the union of these keys,
+            // so one non-existent column fails the whole 50-row chunk. (The old
+            // mapillary_image_url/photo/street_view/reviews_link whitelist here
+            // was that hazard; the first two are real columns and the last two
+            // are handled by the alias map and the drop list.)
             if (!isset($field_types[$field])) {
-                // Directly add some important fields even if they're not in the schema
-                if (in_array($field, ['mapillary_image_url', 'photo', 'street_view', 'reviews_link'])) {
-                    $sanitized[$field] = sanitize_text_field($value);
-                }
                 continue;
             }
 
@@ -290,8 +415,11 @@ class TURNKEYDIR_Listing_Core {
                 // Text fields - sanitize as text
                 $sanitized[$field] = sanitize_text_field($value);
 
-                // Special handling for URLs
-                if (in_array($field, ['site', 'mapillary_image_url', 'photo', 'reviews_link', 'street_view', 'booking_appointment_link'])) {
+                // Special handling for URLs. `reviews_url` replaces the old
+                // `reviews_link` entry (that name is now an alias resolved
+                // upstream) — it is rendered as a real outbound link on the
+                // listing page, so it has to be escaped like the rest.
+                if (in_array($field, ['site', 'mapillary_image_url', 'photo', 'reviews_url', 'booking_appointment_link'])) {
                     $sanitized[$field] = esc_url_raw($value);
 
                     // Extra check for mapillary_image_url - only allow genuine Mapillary URLs
@@ -484,17 +612,48 @@ class TURNKEYDIR_Listing_Core {
 
         $hours_text = sanitize_text_field($hours_text);
 
-        // Try to identify and standardize common formats
-        $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        $formatted = '';
+        // Expand day abbreviations to full names.
+        //
+        // The \b after each abbreviation is what makes this safe: it stops the
+        // pattern matching INSIDE an already-spelled-out day. A plain
+        // str_replace('Mon' => 'Monday') turned "Monday" into "Mondayday" and
+        // "Tuesday" into "Tuesdaysday" — which is what every already-correct
+        // source file got. Longer forms are listed first so "Tues"/"Thurs"
+        // win over "Tue"/"Thu".
+        $day_expansions = [
+            'Mon'    => 'Monday',
+            'Tues'   => 'Tuesday',
+            'Tue'    => 'Tuesday',
+            'Wednes' => 'Wednesday',
+            'Weds'   => 'Wednesday',
+            'Wed'    => 'Wednesday',
+            'Thurs'  => 'Thursday',
+            'Thur'   => 'Thursday',
+            'Thu'    => 'Thursday',
+            'Fri'    => 'Friday',
+            'Satur'  => 'Saturday',
+            'Sat'    => 'Saturday',
+            'Sun'    => 'Sunday',
+        ];
 
-        // Check if contains day abbreviations and expand them
-        foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $i => $abbr) {
-            $hours_text = str_replace($abbr, $days[$i], $hours_text);
-        }
+        $pattern = '/\b(' . implode('|', array_keys($day_expansions)) . ')\b/i';
 
-        // Return the standardized text
-        return $hours_text;
+        $expanded = preg_replace_callback(
+            $pattern,
+            function ($matches) use ($day_expansions) {
+                foreach ($day_expansions as $abbr => $full) {
+                    if (0 === strcasecmp($abbr, $matches[1])) {
+                        return $full;
+                    }
+                }
+                return $matches[1];
+            },
+            $hours_text
+        );
+
+        // preg_replace_callback returns null on failure (e.g. backtrack limit
+        // on a pathological cell) — never hand null back as "formatted hours".
+        return (null === $expanded) ? $hours_text : $expanded;
     }
 
     /**

@@ -331,7 +331,10 @@ add_filter('pre_get_document_title', function() use ($page_title) {
 }, 10);
 
 // ENHANCED: Comprehensive SEO Meta Tags and Performance Optimization
-add_action('wp_head', function() use ($meta_description, $page_title, $category_clean, $state_clean, $total_count, $avg_rating) {
+// $accent_color is in the `use` list because the theme-color / TileColor tags
+// below read it; without it the closure emitted an "Undefined variable" warning
+// on every state page and printed empty color meta tags.
+add_action('wp_head', function() use ($meta_description, $page_title, $category_clean, $state_clean, $total_count, $avg_rating, $accent_color) {
     // Mobile viewport meta
     echo '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">' . "\n";
     

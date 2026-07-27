@@ -122,6 +122,36 @@ class TURNKEYDIR_Niche_Page_Manager {
         // data recreates it (both call create_niche_homepage() directly).
         if (!$current_niche_page) {
             self::create_niche_homepage();
+            return;
+        }
+
+        // SELF-HEAL the "created before any data existed" case.
+        //
+        // On a fresh install this page is created while the listings table is
+        // still empty, so get_top_business_niche() returns nothing and
+        // create_niche_homepage() falls back to the generic 'business' slug.
+        // The real niche is only known after the first import — and if the
+        // post-import refresh does not reach us (a completion path that does
+        // not fire turnkeydir_post_import_complete, a worker that died, rows
+        // inserted outside the importer), the landing page stays at /business/
+        // forever while every link in the UI points at /<real-niche>/, which
+        // 404s.
+        //
+        // Cost: for any site whose slug is NOT the generic fallback this is a
+        // single already-autoloaded option read and we stop here — the
+        // GROUP BY only ever runs on a site still sitting on the fallback, and
+        // stops running as soon as it is corrected.
+        if ('business' !== $current_niche_page) {
+            return;
+        }
+
+        $top_niche = self::get_top_business_niche();
+        if (!$top_niche) {
+            return; // still no data — the fallback page is still correct
+        }
+
+        if (sanitize_title(strtolower($top_niche)) !== $current_niche_page) {
+            self::create_niche_homepage();
         }
     }
     

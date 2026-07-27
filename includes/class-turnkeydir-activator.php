@@ -33,7 +33,7 @@ class TURNKEYDIR_Activator {
      * check_database_upgrades() fast-paths when turnkeydir_db_version reaches it.
      * Bump this alongside any new upgrade-ladder step.
      */
-    const DB_VERSION = '2.7';
+    const DB_VERSION = '2.8';
 
     /**
      * Create plugin database tables on activation
@@ -626,7 +626,12 @@ class TURNKEYDIR_Activator {
                 'null' => true,
                 'description' => __('Featured image URL', 'turnkey-directories'),
                 'group' => 'content',
-                'synonyms' => ['image', 'photo', 'picture', 'featured_image', 'image_url', 'photo_url']
+                // Mapillary-SPECIFIC names only. The generic image synonyms
+                // (photo/image/image_url/…) moved to the `photo` column below:
+                // this column is guarded by TURNKEYDIR_Listing_Core::is_mapillary_url()
+                // and silently discards anything that isn't a Mapillary URL, so a
+                // source file's ordinary image column landed here and vanished.
+                'synonyms' => ['mapillary_url', 'mapillary_image', 'street_view_url', 'streetview_url']
             ],
             // The next two columns were historically added by the upgrade
             // ladder (photo in 1.1, custom_featured_image in 2.1) but were
@@ -640,7 +645,9 @@ class TURNKEYDIR_Activator {
                 'null' => true,
                 'description' => __('Uploaded photo URL (preferred over the Mapillary image when set)', 'turnkey-directories'),
                 'group' => 'content',
-                'synonyms' => []
+                // Owns every GENERIC image column name (moved off
+                // mapillary_image_url, which only accepts Mapillary URLs).
+                'synonyms' => ['image', 'image_url', 'photo_url', 'picture', 'featured_image', 'main_photo', 'thumbnail']
             ],
             [
                 'name' => 'custom_featured_image',
@@ -678,7 +685,9 @@ class TURNKEYDIR_Activator {
                 'null' => true,
                 'description' => __('Number of reviews', 'turnkey-directories'),
                 'group' => 'ratings',
-                'synonyms' => ['review_count', 'num_reviews', 'total_reviews', 'number_of_reviews']
+                // `reviews_count` is the Pro column mapper's canonical name for
+                // this field — without it every import wrote NULL here.
+                'synonyms' => ['reviews_count', 'review_count', 'num_reviews', 'total_reviews', 'number_of_reviews']
             ],
             [
                 'name' => 'reviews_url',
@@ -893,7 +902,7 @@ class TURNKEYDIR_Activator {
                 'null' => true,
                 'description' => __('Booking or appointment link', 'turnkey-directories'),
                 'group' => 'actions',
-                'synonyms' => ['booking_url', 'appointment_url', 'schedule_link', 'reservation_link']
+                'synonyms' => ['booking_link', 'booking_url', 'appointment_url', 'appointment_link', 'schedule_link', 'reservation_link']
             ],
             
             // System fields (handled automatically)
@@ -1342,10 +1351,78 @@ class TURNKEYDIR_Activator {
         // '28d'. Runs here — after the analytics tables are guaranteed to
         // exist — instead of at plugin-include time, which produced wpdb
         // error output during first activation.
-        if (version_compare($current_db_version, self::DB_VERSION, '<')) {
+        // Pinned to the literal '2.7' (it was self::DB_VERSION when written).
+        // Leaving it keyed to the constant would silently re-run this block on
+        // every future DB_VERSION bump.
+        if (version_compare($current_db_version, '2.7', '<')) {
             if (class_exists('TURNKEYDIR_Analytics_Fetcher')) {
                 TURNKEYDIR_Analytics_Fetcher::maybe_migrate_28d();
             }
+            update_option('turnkeydir_db_version', '2.7');
+            turnkeydir_debug_log('Successfully upgraded database to version 2.7');
+        }
+
+        // Version 2.8: fallout from the importer field-alias bug (fixed in
+        // 3.1.2). Until that fix, TURNKEYDIR_Column_Mapper's canonical field names
+        // (reviews_count / website / email / description / hours / image_url /
+        // booking_link) did not match the schema column names, so
+        // sanitize_listing_data() dropped them and eight mapped columns were
+        // never written on ANY bulk import.
+        //
+        // Those values never reached SQL, so there is nothing here to recover
+        // them from — only a re-import can. What this step CAN do is (a) re-run
+        // the legacy reviews_count backfill for any site that still carries
+        // that column, and (b) detect the symptom and tell the operator, instead
+        // of leaving them to wonder why every listing says "0 reviews".
+        if (version_compare($current_db_version, self::DB_VERSION, '<')) {
+            turnkeydir_debug_log('Upgrading database to version 2.8 - reviews backfill + import-loss detection');
+
+            $columns          = $wpdb->get_results("SHOW COLUMNS FROM {$table_name}");
+            $existing_columns = array();
+            foreach ($columns as $column) {
+                $existing_columns[] = $column->Field;
+            }
+
+            if (in_array('reviews_count', $existing_columns, true) && in_array('reviews', $existing_columns, true)) {
+                $migrated = $wpdb->query(
+                    "UPDATE {$table_name} SET reviews = reviews_count
+                      WHERE (reviews IS NULL OR reviews = 0)
+                        AND reviews_count IS NOT NULL AND reviews_count > 0"
+                );
+                if ($migrated > 0) {
+                    turnkeydir_debug_log("Backfilled {$migrated} rows from reviews_count to reviews");
+                }
+            }
+
+            // Symptom probe: a healthy imported directory has SOME listings
+            // carrying a description, a website or opening hours. If a site has
+            // a meaningful number of listings and essentially none of them do,
+            // it was imported through the broken path.
+            $total = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table_name}");
+            if ($total >= 25) {
+                $with_data = (int) $wpdb->get_var(
+                    "SELECT COUNT(*) FROM {$table_name}
+                      WHERE (about IS NOT NULL AND about != '')
+                         OR (site IS NOT NULL AND site != '')
+                         OR (working_hours IS NOT NULL AND working_hours != '')
+                         OR (reviews IS NOT NULL AND reviews > 0)"
+                );
+
+                if ($with_data < max(1, (int) ($total * 0.02)) && class_exists('TURNKEYDIR_Admin_Notice')) {
+                    TURNKEYDIR_Admin_Notice::queue(
+                        'import_field_loss_3_1_2',
+                        sprintf(
+                            /* translators: %s: number of listings */
+                            __( '<p><strong>Turnkey Directories 3.1.2 fixed a bulk-import bug.</strong> Until this release the importer silently discarded review counts, websites, emails, descriptions, opening hours and booking links — your %s listings look like they were imported that way. The values were never saved, so they can only be restored by importing your data file again (Setup Wizard &rarr; Import listings). Your existing listings and their URLs are unaffected if you don\'t.</p>', 'turnkey-directories' ),
+                            number_format_i18n( $total )
+                        ),
+                        'warning',
+                        true
+                    );
+                    turnkeydir_debug_log("Import-loss symptom detected: {$with_data}/{$total} listings carry any enrichment field");
+                }
+            }
+
             update_option('turnkeydir_db_version', self::DB_VERSION);
             turnkeydir_debug_log('Successfully upgraded database to version ' . self::DB_VERSION);
         }

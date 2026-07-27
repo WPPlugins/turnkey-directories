@@ -3,7 +3,7 @@
  * Plugin Name: TurnKey Directories
  * Plugin URI: https://turnkeydirectories.com/getting-started/
  * Description: Build a high-performance business directory: create listings manually, dynamic directory pages, LocalBusiness schema, and XML + HTML sitemaps.
- * Version: 3.1.1
+ * Version: 3.1.2
  * Author: turnkey.directories
  * Author URI: https://turnkeydirectories.com/
  * Text Domain: turnkey-directories
@@ -26,7 +26,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('TURNKEYDIR_VERSION', '3.1.1');
+define('TURNKEYDIR_VERSION', '3.1.2');
 define('TURNKEYDIR_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TURNKEYDIR_PLUGIN_URL', plugin_dir_url(__FILE__));
 // wp_upload_dir() with $create_dir = false: resolving the paths must not

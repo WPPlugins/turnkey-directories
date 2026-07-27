@@ -1029,20 +1029,27 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                         <?php endif; ?>
                         
                         <span class="glass-review-wrapper">
-                        <?php if ($combined_reviews > 0): ?>
-                            <?php if (!empty($reviews_link)): ?>
-                                    (<a href="<?php echo esc_url($reviews_link); ?>" 
-                                       target="_blank" 
-                                       rel="noopener nofollow" 
-                                       class="glass-reviews-link"><?php echo esc_html( number_format($combined_reviews) ); ?> reviews</a>)
-                            <?php else: ?>
-                                    (<a href="#tkd-customer-reviews" 
-                                       class="glass-reviews-link"><?php echo esc_html( number_format($combined_reviews) ); ?> reviews</a>)
-                            <?php endif; ?>
-                        <?php else: ?>
-                                    (<a href="#tkd-customer-reviews" 
-                                       class="glass-reviews-link">0 reviews</a>)
-                        <?php endif; ?>
+                        <?php
+                        /*
+                         * The link TARGET is chosen from $reviews_link alone, and the
+                         * LABEL from $combined_reviews alone. They used to be decided
+                         * together: the "0 reviews" branch hard-coded the on-page
+                         * anchor, so a listing that had a real Google reviews URL but
+                         * a zero count (every imported listing, before the importer
+                         * field-alias fix) silently scrolled the visitor to the bottom
+                         * of the page instead of opening Google.
+                         */
+                        $reviews_is_external = ! empty( $reviews_link );
+                        $reviews_href        = $reviews_is_external ? $reviews_link : '#tkd-customer-reviews';
+                        $reviews_label       = sprintf(
+                            /* translators: %s: number of reviews */
+                            _n( '%s review', '%s reviews', (int) $combined_reviews, 'turnkey-directories' ),
+                            number_format( (int) $combined_reviews )
+                        );
+                        ?>
+                            (<a href="<?php echo esc_url($reviews_href); ?>"
+                               <?php if ($reviews_is_external): ?>target="_blank" rel="noopener nofollow"<?php endif; ?>
+                               class="glass-reviews-link"><?php echo esc_html($reviews_label); ?></a>)
                         </span>
                 </div>
             <?php endif; ?>
@@ -1145,7 +1152,8 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                          decoding="async"
                          fetchpriority="high">
                 <?php else: ?>
-                    <!-- PROGRESSIVE LOADING: Show thumbnail first, embed on click -->
+                    <!-- PROGRESSIVE LOADING: Show thumbnail first, load the
+                         Mapillary embed on click. -->
                     <div class="mapillary-progressive-container"
                          data-embed-url="<?php echo esc_url($mapillary_embed_url); ?>"
                          style="position: relative; width: 100%; height: 100%; cursor: pointer;">
@@ -1168,8 +1176,11 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                             <div class="mapillary-play-button" style="width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.95); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.3); transition: transform 0.3s ease, box-shadow 0.3s ease;">
                                 <i class="fas fa-street-view" style="font-size: 32px; color: #4ade80; margin-left: 2px;"></i>
                             </div>
-                            <p style="margin-top: 16px; color: #fff; font-size: 16px; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">Click for Interactive 360° View</p>
-                            <p style="margin-top: 4px; color: #fff; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,0.5);">Explore the street view</p>
+                            <?php /* Most Mapillary coverage is flat perspective photography, not
+                                     360° panoramas — the old blanket "360° View" label promised
+                                     something the majority of listings can't deliver. */ ?>
+                            <p style="margin-top: 16px; color: #fff; font-size: 16px; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,0.5);"><?php esc_html_e('Click for Interactive Street View', 'turnkey-directories'); ?></p>
+                            <p style="margin-top: 4px; color: #fff; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,0.5);"><?php esc_html_e('Look around and walk down the street', 'turnkey-directories'); ?></p>
                         </div>
                         
                         <!-- Hidden iframe container (shown after click) -->
@@ -1177,15 +1188,19 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                             <!-- Loading spinner -->
                             <div class="mapillary-loading-spinner" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; z-index: 1;">
                                 <div style="width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.2); border-top: 4px solid #4ade80; border-radius: 50%; animation: mapillary-spin 1s linear infinite; margin: 0 auto 1rem;"></div>
-                                <p style="color: rgba(255,255,255,0.9); font-size: 0.9rem;">Loading 360° view...</p>
+                                <p style="color: rgba(255,255,255,0.9); font-size: 0.9rem;"><?php esc_html_e('Loading street view…', 'turnkey-directories'); ?></p>
                             </div>
-                            <!-- Iframe (src set on click) -->
+                            <!-- Interactive Mapillary embed. NO min-height: the
+                                 featured-image container is ~300px tall with
+                                 overflow:hidden, so an oversized iframe was clipped —
+                                 the controls were cut off and only the top crop (sky)
+                                 showed. The iframe must fill the container exactly. -->
                             <iframe
                                 class="mapillary-embed-iframe"
                                 allowfullscreen
                                 title="Interactive Street View - <?php echo esc_attr($business_name); ?>"
                                 allow="accelerometer; gyroscope; magnetometer; fullscreen"
-                                style="border:0; width: 100%; height: 100%; min-height: 400px; opacity: 0; transition: opacity 0.3s ease;"
+                                style="border:0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.3s ease;"
                                 frameborder="0"
                                 sandbox="allow-scripts allow-same-origin allow-popups allow-forms">
                             </iframe>
@@ -1254,7 +1269,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                         <div class="mapillary-modal-iframe-wrapper">
                             <div class="mapillary-modal-loading-spinner">
                                 <div class="mapillary-spinner-circle"></div>
-                                <p>Loading 360° view...</p>
+                                <p><?php esc_html_e('Loading street view…', 'turnkey-directories'); ?></p>
                             </div>
                             <iframe
                                 class="mapillary-modal-iframe"
