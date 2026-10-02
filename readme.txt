@@ -1,18 +1,18 @@
-=== TurnKey Directories ===
+=== TurnKey Directories – Business Directory Plugin ===
 Contributors: turnkeydirectories
-Tags: directory, business directory, listings, schema markup, local seo
+Tags: business directory, directory, directory plugin, listings, local seo
 Requires at least: 5.9
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.2
+Stable tag: 3.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-High-performance business directory. Create listings manually, dynamic directory pages, LocalBusiness schema, and XML + HTML sitemaps.
+Free business directory plugin: unlimited listings, dynamic city and state pages, LocalBusiness schema, sitemaps, Search Console + GA4 analytics.
 
 == Description ==
 
-TurnKey Directories turns a WordPress install into a structured business directory. The free plugin lets you create unlimited listings manually — one at a time through a simple "Add a Listing" form — and ships with a setup wizard, a public-facing search and listing UI, dynamic virtual directory pages, LocalBusiness and directory-level schema, and XML + HTML sitemaps. Need to populate a directory in bulk? Bulk CSV/XLSX import and business-data import via the Outscraper API are available in the optional Pro add-on.
+TurnKey Directories is a free directory plugin that turns a WordPress install into a structured business directory. The free plugin lets you create unlimited listings manually — one at a time through a simple "Add a Listing" form — and ships with a setup wizard, a public-facing search and listing UI, dynamic virtual directory pages, LocalBusiness and directory-level schema, and XML + HTML sitemaps. Need to populate a directory in bulk? Bulk CSV/XLSX import and business-data import via the Outscraper API are available in the optional Pro add-on.
 
 = Watch it in action =
 
@@ -58,6 +58,8 @@ All front-end libraries are bundled locally — the plugin loads none of its own
 = Source Code & Bug Reports =
 
 Source code, issue tracker, and contribution guidelines are available at [turnkeydirectories.com](https://turnkeydirectories.com/).
+
+From the makers of the [TKD Reading Toolbar](https://wordpress.org/plugins/turnkey-directories-reading-toolbar/) (also free on WordPress.org).
 
 == Installation ==
 
@@ -117,6 +119,12 @@ Visit **Settings → Danger Zone → Delete all plugin data on uninstall** and c
 5. Admin dashboard with analytics.
 
 == Changelog ==
+
+= 3.1.3 =
+* WordPress 7.1 compatibility: tested against the 7.1 release candidate.
+* Changed: the Directory Listings editor block now registers with block API version 3, matching WordPress 7.1's always-iframed post editor.
+* Fixed: the block's editor placeholder icon could render as an empty box in the iframed editor, where the admin icon font isn't loaded. The placeholder now uses a self-contained inline icon.
+* Removed: an unused media-library enqueue on the Edit Listing screen (the screen uses its own uploader), so no unneeded media scripts are loaded there.
 
 = 3.1.2 =
 * Fixed: the directory landing page (your search page) 404'd after a bulk import. On a new install the page is created before any listings exist, so it falls back to a generic "/business/" slug; if the post-import refresh didn't reach it, the page stayed there while every link pointed at "/your-niche/". It now self-heals: once real listings exist, the landing page is regenerated at the correct slug.

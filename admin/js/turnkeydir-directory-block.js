@@ -19,7 +19,7 @@
 	var __ = i18n && i18n.__ ? i18n.__ : function ( s ) { return s; };
 
 	blocks.registerBlockType( 'turnkeydir/directory', {
-		apiVersion: 2,
+		apiVersion: 3,
 		title: __( 'Directory Listings', 'turnkey-directories' ),
 		description: __( 'The TurnKey directory search and listings render here. Add blocks above or below this one to personalise the page — this block stays fixed.', 'turnkey-directories' ),
 		icon: 'location-alt',
@@ -43,10 +43,26 @@
 			return el(
 				'div',
 				props,
-				el( 'span', {
-					className: 'dashicons dashicons-location-alt',
-					style: { fontSize: '26px', width: '26px', height: '26px', display: 'block', margin: '0 auto 8px' }
-				} ),
+				// Inline SVG, not a dashicon: since WP 7.1 the editor canvas is
+				// always an iframe, and the dashicons stylesheet is not loaded
+				// inside it.
+				el( 'svg', {
+					xmlns: 'http://www.w3.org/2000/svg',
+					viewBox: '0 0 24 24',
+					width: 26,
+					height: 26,
+					fill: 'none',
+					stroke: 'currentColor',
+					strokeWidth: 2,
+					strokeLinecap: 'round',
+					strokeLinejoin: 'round',
+					'aria-hidden': 'true',
+					focusable: 'false',
+					style: { display: 'block', margin: '0 auto 8px' }
+				},
+					el( 'path', { d: 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z' } ),
+					el( 'circle', { cx: 12, cy: 10, r: 3 } )
+				),
 				__( 'Your directory search & listings appear here', 'turnkey-directories' ),
 				el(
 					'div',

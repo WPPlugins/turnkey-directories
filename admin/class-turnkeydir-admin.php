@@ -151,7 +151,6 @@ class TURNKEYDIR_Admin {
             // Edit listing page styles
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
             if (isset($_GET['page']) && $_GET['page'] === 'turnkeydir-edit-listing') {
-                wp_enqueue_media();
                 // PR-20 (audit §6, OffloadedContent ERROR): Leaflet is now
                 // bundled under public/vendor/leaflet/. We upgraded the version
                 // to 1.9.4 (the latest stable BSD-2-licensed release) at the
