@@ -57,16 +57,13 @@ class TURNKEYDIR_Health_Page {
         if ($hook_suffix !== 'toplevel_page_turnkeydir-dashboard') {
             return;
         }
-        // Read-only view routing (which tab is being rendered) — no state
-        // change, same pattern as admin-tabs.php.
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view routing.
-        $current_tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
-        if ($current_tab === 'health') {
+        // Same tab rule admin-tabs.php renders by.
+        if (turnkeydir_admin_current_tab() === 'health') {
             wp_enqueue_style(
                 'turnkeydir-health-page',
                 TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-health-page.css',
                 array(),
-                defined('TURNKEYDIR_VERSION') ? TURNKEYDIR_VERSION : false
+                turnkeydir_asset_version('admin/css/turnkeydir-health-page.css')
             );
         }
     }
@@ -204,10 +201,7 @@ class TURNKEYDIR_Health_Page {
     }
 
     /**
-     * Hook-registry health summary so the page can show that the
-     * runtime registry matches the codebase. The page does NOT run
-     * the regenerator script (that's a CI step), but it does show
-     * counts so an admin can spot a fresh drift while editing.
+     * Hook-registry summary (debug sites only).
      */
     public static function collect_hooks_summary() {
         if (!class_exists('TURNKEYDIR_Hooks')) {
@@ -218,8 +212,6 @@ class TURNKEYDIR_Health_Page {
             'action_count'     => count(TURNKEYDIR_Hooks::get_action_hooks()),
             'filter_count'     => count(TURNKEYDIR_Hooks::get_filter_hooks()),
             'registry_class'   => 'includes/class-turnkeydir-hooks.php',
-            'doc_path'         => 'HOOKS-DOCUMENTATION.md',
-            'regenerator_path' => 'bin/regenerate-hooks-doc.php',
         );
     }
 }

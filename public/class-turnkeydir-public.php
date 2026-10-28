@@ -18,12 +18,9 @@ class TURNKEYDIR_Public {
         // Add body class to help with theme compatibility
         add_filter('body_class', array($this, 'add_body_classes'), 99999);
         
-        // Always enqueue our scripts to fix content rendering issues
-        add_action('wp_enqueue_scripts', array($this, 'enqueue_styles'), 100);
-        add_action('wp_enqueue_scripts', array($this, 'enqueue_scripts'), 100);
-        
-        // CSS variables are now added inline to bundle CSS for better loading order
-        // Removed wp_head output to avoid duplication
+        // enqueue_styles()/enqueue_scripts() are hooked once, by
+        // TURNKEYDIR_Core::define_public_hooks(). (They used to be hooked here
+        // a second time, which printed every inline style/script twice.)
 
         // Optional "Powered by" credit on the plugin's own pages. Attribution
         // is OPT-IN only (default off) per WordPress.org Guideline 10 — the site
@@ -146,14 +143,12 @@ class TURNKEYDIR_Public {
             wp_enqueue_style('turnkeydir-theme-compat', TURNKEYDIR_PLUGIN_URL . 'public/css/turnkeydir-theme-compat.css', array('turnkeydir-bundle'), $version);
         }
 
-        // Enqueue unified typography CSS - MUST load last to override all other styles.
-        // Add timestamp to force cache refresh when settings change.
-        // PR-24: dep simplified from ['turnkeydir-bundle', 'turnkeydir-mobile-business-listing']
-        // to ['turnkeydir-bundle'] because mobile-business-listing is now route-scoped.
-        // The enqueue order (typography-unified after the route-specific blocks)
-        // still produces the correct cascade — typography rules win at parity.
-        $cache_buster = get_option('turnkeydir_typography_cache_buster', time());
-        wp_enqueue_style('turnkeydir-typography-unified', TURNKEYDIR_PLUGIN_URL . 'public/css/turnkeydir-typography-unified.css', array('turnkeydir-bundle'), $version . '.' . $cache_buster);
+        // Unified typography CSS - MUST load last to override all other styles.
+        // The file is static (the configured values are printed inline), so it
+        // is versioned with the plugin. Up to 3.1.3 its URL carried a
+        // timestamp that, on sites that never saved typography settings,
+        // changed on every request — browsers and CDNs could never cache it.
+        wp_enqueue_style('turnkeydir-typography-unified', TURNKEYDIR_PLUGIN_URL . 'public/css/turnkeydir-typography-unified.css', array('turnkeydir-bundle'), $version);
 
         wp_enqueue_style('turnkeydir-card-unified', TURNKEYDIR_PLUGIN_URL . 'public/css/turnkeydir-card-unified.css', array('turnkeydir-typography-unified'), $version);
 
@@ -231,25 +226,15 @@ class TURNKEYDIR_Public {
             $version
         );
 
-        // PR-22 (v2.14.16): bundled FontAwesome with absolute-URL @font-face
-        // overrides. The vendor all.min.css ships with src:url(../webfonts/...)
-        // which resolves one directory above the actual webfonts/ folder
-        // (the upstream layout assumes the CSS lives in a css/ subdirectory,
-        // which this distribution flattened). Without the inline override,
-        // the woff2 requests 404 and every icon renders as a missing-glyph
-        // box. single-listing.php has been working around this with its own
-        // inline @font-face block since 2.14.4; we now do it globally so
-        // city/state/country/niche pages also get working icons.
+        // Bundled Font Awesome 6 (upstream layout: css/all.min.css next to
+        // webfonts/, so its relative font URLs resolve; all.min.css already
+        // contains the brand icons). The inline rules repeat the three
+        // families the plugin uses with font-display:swap, so icons don't
+        // hold up text rendering while the font downloads.
         wp_enqueue_style(
             'turnkeydir-public-fontawesome',
-            TURNKEYDIR_PLUGIN_URL . 'public/vendor/fontawesome/all.min.css',
+            TURNKEYDIR_PLUGIN_URL . 'public/vendor/fontawesome/css/all.min.css',
             array(),
-            '6.7.2'
-        );
-        wp_enqueue_style(
-            'turnkeydir-public-fontawesome-brands',
-            TURNKEYDIR_PLUGIN_URL . 'public/vendor/fontawesome/brands.min.css',
-            array('turnkeydir-public-fontawesome'),
             '6.7.2'
         );
         $fa_solid_url   = esc_url(TURNKEYDIR_PLUGIN_URL . 'public/vendor/fontawesome/webfonts/fa-solid-900.woff2');
@@ -528,9 +513,6 @@ class TURNKEYDIR_Public {
         $debug = (defined('SCRIPT_DEBUG') && SCRIPT_DEBUG) || (defined('WP_DEBUG') && WP_DEBUG);
         $min   = $debug ? '' : '.min';
 
-        // CRITICAL: Load mobile critical JS in HEADER (runs immediately, no jQuery dependency)
-        wp_enqueue_script('turnkeydir-mobile-critical', TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-mobile-critical.js', array(), $version, false); // false = load in header
-
         // Use bundled and minified JS for better performance. turnkeydir-bundle.js
         // is the readable source of the minified bundle (the pre-merge
         // component files no longer ship).
@@ -538,8 +520,7 @@ class TURNKEYDIR_Public {
         // bundle (~44 KB instead of ~76 KB). SCRIPT_DEBUG=true forces unminified.
         wp_enqueue_script('turnkeydir-bundle', TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-bundle' . $min . '.js', array('jquery'), $version, true);
         
-        // Phase 2-9: Enqueue shared JavaScript functions (animateStatNumbers, copyPageUrl, showNotification)
-        // Loaded on all TurnkeyDir pages to provide consistent utilities across templates
+        // Stat-number count-up animation shared by the directory pages.
         wp_enqueue_script('turnkeydir-shared-functions', TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-shared-functions.js', array('jquery'), $version, true);
         
         // Enqueue Mapillary image loader for optimized street view loading
@@ -581,10 +562,10 @@ class TURNKEYDIR_Public {
             );
             
             // Prepare data for JavaScript - pass PHP variables to JS
-            $category_clean = ucwords(str_replace('-', ' ', $category));
+            $category_clean = turnkeydir_route_label('niche');
             $state = get_query_var('turnkeydir_state');
-            $state_clean = ucwords(str_replace('-', ' ', $state));
-            $city_clean = ucwords(str_replace('-', ' ', $turnkeydir_city));
+            $state_clean = turnkeydir_route_label('state');
+            $city_clean = turnkeydir_route_label('city');
             
             // Get business specialties for autocomplete
             $business_specialties = array();
@@ -594,7 +575,6 @@ class TURNKEYDIR_Public {
             
             wp_localize_script('turnkeydir-dynamic-city-inline', 'turnkeydirCityData', array(
                 'ajaxUrl' => admin_url('admin-ajax.php'),
-                'nonce' => wp_create_nonce('turnkeydir_city_nonce'),
                 'category' => sanitize_text_field($category),
                 'categoryClean' => sanitize_text_field($category_clean),
                 'city' => sanitize_text_field($turnkeydir_city),
@@ -621,53 +601,29 @@ class TURNKEYDIR_Public {
             'ajax_url' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('turnkeydir_ajax_nonce'),
         ));
-        
-        // Conditionally load slideshow/gallery assets on single listing pages
-        global $wp_query;
-        if (
-            isset($wp_query->query_vars['turnkeydir_business_niche']) &&
-            isset($wp_query->query_vars['turnkeydir_business_name'])
-        ) {
-            // PR-4 (audit Section 3 Medium): the previous version used
-            // $version . '.' . time() as the cache buster, which made
-            // every single response advertise a new asset URL and
-            // defeated CDN/browser caching of the slideshow. Plugin
-            // version alone is the correct cache key — busts only when
-            // we ship new code.
-            wp_enqueue_style('turnkeydir-slideshow', TURNKEYDIR_PLUGIN_URL . 'public/css/turnkeydir-slideshow.css', array('turnkeydir-bundle', 'turnkeydir-mobile-business-listing'), $version);
-            wp_enqueue_script('turnkeydir-slideshow', TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-slideshow.js', array(), $version, true);
-        }
-        
-        // Add inline scripts as a fallback
-        $inline_js = "
-        (function() {
-            document.addEventListener('DOMContentLoaded', function() {
-                // Share button functionality
-                var shareButtons = document.querySelectorAll('.tkd-share-button');
-                if (shareButtons.length > 0) {
-                    shareButtons.forEach(function(button) {
-                        button.addEventListener('click', function() {
-                            var url = window.location.href;
-                            var title = document.title;
-                            
-                            if (navigator.share) {
-                                navigator.share({
-                                    title: title,
-                                    url: url
-                                });
-                            } else {
-                                prompt('Share this business listing:', url);
-                            }
-                        });
-                    });
-                }
-            });
-        })();
-        ";
-        wp_add_inline_script('turnkeydir-bundle', $inline_js);
+    }
 
-        // V21 FIX: Removed turnkeydir-style-diagnostics.js reference - file doesn't exist and causes MIME error
-        // This was causing JavaScript errors on staging sites
+    /**
+     * Phone layout rules for the listing page (sidebars hidden, full-width
+     * container and card), printed last in <head>.
+     *
+     * Up to 3.1.3 a render-blocking head script added helper classes and
+     * this same <style> block at DOMContentLoaded on screens up to 768px
+     * wide, so the layout jumped after the first paint and never adapted
+     * when the window was resized. A media query does the same without
+     * JavaScript. It stays at the end of <head> so its !important rules
+     * keep the precedence they had.
+     */
+    public function print_mobile_layout_css() {
+        if (!function_exists('turnkeydir_is_plugin_page') || !turnkeydir_is_plugin_page()) {
+            return;
+        }
+        echo '<style id="turnkeydir-mobile-layout">@media (max-width:768px){'
+            . '.glass-ad-sidebar-left,.glass-ad-sidebar-right{display:none!important;visibility:hidden!important}'
+            . 'body.tkd-active{width:100vw!important;max-width:100vw!important;overflow-x:hidden!important}'
+            . '.glass-business-container{display:block!important;width:100%!important;max-width:100%!important;padding:0!important;margin:0!important;grid-template-columns:none!important}'
+            . '.glass-main-card{width:100%!important;max-width:100%!important;padding:0 8px!important;margin:0!important;box-sizing:border-box!important}'
+            . "}</style>\n";
     }
 
     /**
@@ -699,88 +655,19 @@ class TURNKEYDIR_Public {
         return $classes;
     }
 
-    /**
-     * Register rewrite rules for custom URL structures
-     */
-    public function register_rewrite_rules() {
-        // Add rewrite rules for business listings - fixed to handle the exact URL structure
-        // Negative lookahead prevents capturing WordPress system URLs (wp-json, wp-admin, etc.)
-        add_rewrite_rule(
-            '^(?!wp-json|wp-admin|wp-login|wp-content|wp-includes)([^/]+)/([^/]+)/([^/]+)/([^/]+)/([^/]+)/?$',
-            'index.php?turnkeydir_business_niche=$matches[1]&turnkeydir_country=$matches[2]&turnkeydir_state=$matches[3]&turnkeydir_city=$matches[4]&turnkeydir_business_name=$matches[5]',
-            'top'
-        );
-        
-        // Add rewrite rule for directory page
-        add_rewrite_rule(
-            '^directory/?$',
-            'index.php?turnkeydir_directory=1',
-            'top'
-        );
-        
-        // Add rewrite rule for directory pagination
-        add_rewrite_rule(
-            '^directory/page/([0-9]+)/?$',
-            'index.php?turnkeydir_directory=1&paged=$matches[1]',
-            'top'
-        );
-        
-        // Register query vars
-        add_filter('query_vars', array($this, 'register_query_vars'));
-    }
 
     /**
-     * Register custom query variables
+     * Kept for backward compatibility; TURNKEYDIR_Router registers the
+     * directory query vars.
+     *
+     * @param array $vars Query vars.
+     * @return array
      */
     public function register_query_vars($vars) {
-        $vars[] = 'turnkeydir_business_niche';
-        $vars[] = 'turnkeydir_country';
-        $vars[] = 'turnkeydir_state';
-        $vars[] = 'turnkeydir_city';
-        $vars[] = 'turnkeydir_business_name';
-        $vars[] = 'turnkeydir_directory';
         return $vars;
     }
 
-    /**
-     * Load templates for custom pages
-     */
-    public function template_loader($template) {
-        global $wp_query;
-        
-        // Check for business listing page
-        if (
-            isset($wp_query->query_vars['turnkeydir_business_niche']) && 
-            isset($wp_query->query_vars['turnkeydir_country']) && 
-            isset($wp_query->query_vars['turnkeydir_state']) && 
-            isset($wp_query->query_vars['turnkeydir_city']) && 
-            isset($wp_query->query_vars['turnkeydir_business_name'])
-        ) {
-            // This prioritizes our styles before loading the template
-            add_action('wp_enqueue_scripts', array($this, 'force_plugin_styles'), 99999);
-            
-            // Add hook for themes to use
-            do_action('turnkeydir_before_listing_template');
-            
-            // Load business listing page
-            return TURNKEYDIR_Listing::display_listing($template);
-        }
-        
-        // Check for directory page
-        if (isset($wp_query->query_vars['turnkeydir_directory'])) {
-            // This prioritizes our styles before loading the template
-            add_action('wp_enqueue_scripts', array($this, 'force_plugin_styles'), 99999);
-            
-            // Add hook for themes to use
-            do_action('turnkeydir_before_directory_template');
-            
-            // Load directory page
-            return TURNKEYDIR_Directory::display_directory($template);
-        }
-        
-        return $template;
-    }
-    
+
     /**
      * Generate CSS variables for typography (used for inline style)
      */

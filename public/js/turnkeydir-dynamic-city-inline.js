@@ -11,6 +11,17 @@
 (function($) {
     'use strict';
 
+    // Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     // Access passed data from PHP
     var turnkeydirCityData = window.turnkeydirCityData || {};
 
@@ -26,7 +37,6 @@
         initializeAdvancedFilters();
         initializeActiveFilters();
         initializeMobileQuickFilters();
-        initializeSmoothScrolling();
         initializeExternalLinks();
     });
 
@@ -83,7 +93,7 @@
                     icon.classList.add('fa-spinner');
                 }
                 if (span) {
-                    span.textContent = 'Searching...';
+                    span.textContent = tkdT('Searching...');
                 }
             });
         }
@@ -135,11 +145,11 @@
         
         // Add location-based suggestions
         var locationSuggestions = [
-            { text: 'Near Me', icon: 'fas fa-map-marker-alt', type: 'location' },
-            { text: 'Open Now', icon: 'fas fa-clock', type: 'status' },
-            { text: 'Emergency Service', icon: 'fas fa-exclamation-circle', type: 'urgency' },
-            { text: 'Free Consultation', icon: 'fas fa-comments', type: 'offer' },
-            { text: 'Same Day Service', icon: 'fas fa-calendar-day', type: 'timing' }
+            { text: tkdT('Near Me'), icon: 'fas fa-map-marker-alt', type: 'location' },
+            { text: tkdT('Open Now'), icon: 'fas fa-clock', type: 'status' },
+            { text: tkdT('Emergency Service'), icon: 'fas fa-exclamation-circle', type: 'urgency' },
+            { text: tkdT('Free Consultation'), icon: 'fas fa-comments', type: 'offer' },
+            { text: tkdT('Same Day Service'), icon: 'fas fa-calendar-day', type: 'timing' }
         ];
         locationSuggestions.forEach(function(suggestion) {
             autocompleteData.push(suggestion);
@@ -215,20 +225,20 @@
     
     function getCategoryFeatures(category) {
         var featureMap = {
-            'plumber': ['Licensed & Insured', 'Emergency Service', '24/7 Available', 'Free Estimates'],
-            'electrician': ['Licensed Electrician', 'Safety Certified', 'Emergency Service', 'Free Estimates'],
-            'contractor': ['Licensed & Bonded', 'Project Management', 'Material Sourcing', 'Timeline Guarantee'],
-            'lawyer': ['Confidential Consultation', 'Case Review', 'Legal Expertise', 'Free Consultation'],
-            'doctor': ['Board Certified', 'Insurance Accepted', 'Same Day Appointments', 'Telemedicine'],
-            'dentist': ['Insurance Accepted', 'Payment Plans', 'Modern Equipment', 'Emergency Care'],
-            'salon': ['Experienced Stylists', 'Premium Products', 'Appointment Booking', 'Walk-ins Welcome'],
-            'restaurant': ['Fresh Ingredients', 'Dietary Options', 'Online Ordering', 'Catering Available'],
-            'mechanic': ['ASE Certified', 'Diagnostic Services', 'Parts Warranty', 'Loaner Vehicles'],
-            'cleaner': ['Eco-Friendly Products', 'Background Checked', 'Satisfaction Guarantee', 'Licensed & Insured'],
-            'landscaper': ['Licensed & Insured', 'Seasonal Services', 'Free Estimates', 'Maintenance Plans'],
-            'realtor': ['Market Expertise', 'Negotiation Skills', 'Full Service', 'Local Knowledge'],
-            'gym': ['Certified Trainers', 'Modern Equipment', 'Flexible Hours', 'Membership Options'],
-            'spa': ['Licensed Therapists', 'Relaxation Therapy', 'Customized Treatments', 'Gift Certificates']
+            'plumber': [tkdT('Licensed & Insured'), tkdT('Emergency Service'), tkdT('24/7 Available'), tkdT('Free Estimates')],
+            'electrician': [tkdT('Licensed Electrician'), tkdT('Safety Certified'), tkdT('Emergency Service'), tkdT('Free Estimates')],
+            'contractor': [tkdT('Licensed & Bonded'), tkdT('Project Management'), tkdT('Material Sourcing'), tkdT('Timeline Guarantee')],
+            'lawyer': [tkdT('Confidential Consultation'), tkdT('Case Review'), tkdT('Legal Expertise'), tkdT('Free Consultation')],
+            'doctor': [tkdT('Board Certified'), tkdT('Insurance Accepted'), tkdT('Same Day Appointments'), tkdT('Telemedicine')],
+            'dentist': [tkdT('Insurance Accepted'), tkdT('Payment Plans'), tkdT('Modern Equipment'), tkdT('Emergency Care')],
+            'salon': [tkdT('Experienced Stylists'), tkdT('Premium Products'), tkdT('Appointment Booking'), tkdT('Walk-ins Welcome')],
+            'restaurant': [tkdT('Fresh Ingredients'), tkdT('Dietary Options'), tkdT('Online Ordering'), tkdT('Catering Available')],
+            'mechanic': [tkdT('ASE Certified'), tkdT('Diagnostic Services'), tkdT('Parts Warranty'), tkdT('Loaner Vehicles')],
+            'cleaner': [tkdT('Eco-Friendly Products'), tkdT('Background Checked'), tkdT('Satisfaction Guarantee'), tkdT('Licensed & Insured')],
+            'landscaper': [tkdT('Licensed & Insured'), tkdT('Seasonal Services'), tkdT('Free Estimates'), tkdT('Maintenance Plans')],
+            'realtor': [tkdT('Market Expertise'), tkdT('Negotiation Skills'), tkdT('Full Service'), tkdT('Local Knowledge')],
+            'gym': [tkdT('Certified Trainers'), tkdT('Modern Equipment'), tkdT('Flexible Hours'), tkdT('Membership Options')],
+            'spa': [tkdT('Licensed Therapists'), tkdT('Relaxation Therapy'), tkdT('Customized Treatments'), tkdT('Gift Certificates')]
         };
         
         for (var key in featureMap) {
@@ -237,7 +247,7 @@
             }
         }
         
-        return ['Professional Service', 'Customer Support', 'Quality Assurance', 'Satisfaction Guarantee'];
+        return [tkdT('Professional Service'), tkdT('Customer Support'), tkdT('Quality Assurance'), tkdT('Satisfaction Guarantee')];
     }
     
     function showAutocomplete(query, data) {
@@ -252,8 +262,8 @@
         }
         
         dropdown.innerHTML = filtered.map(function(item) {
-            return '<div class="tkd-autocomplete-item" data-value="' + item.text + '">' +
-                '<i class="' + item.icon + '"></i>' +
+            return '<div class="tkd-autocomplete-item" data-value="' + escHtml(item.text) + '">' +
+                '<i class="' + escHtml(item.icon) + '"></i>' +
                 '<span>' + highlightMatch(item.text, query) + '</span>' +
             '</div>';
         }).join('');
@@ -287,9 +297,21 @@
         });
     }
     
+    // Business names come from imported data: escape before building HTML.
+    function escHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
     function highlightMatch(text, query) {
-        var regex = new RegExp('(' + query + ')', 'gi');
-        return text.replace(regex, '<strong>$1</strong>');
+        var safe = escHtml(text);
+        if (!query) {
+            return safe;
+        }
+        // Escape regex metacharacters so input like "(" or "[" can't throw.
+        var pattern = escHtml(query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return safe.replace(new RegExp('(' + pattern + ')', 'gi'), '<strong>$1</strong>');
     }
 
     // ============================================
@@ -306,13 +328,13 @@
         
         liveSearchToggle.addEventListener('change', function() {
             if (this.checked) {
-                showNotification('Live search enabled. Results will update as you type.', 'info');
+                showNotification(escHtml(tkdT('Live search enabled. Results will update as you type.')), 'info');
                 searchInput.addEventListener('input', handleLiveSearch);
                 searchForm.querySelectorAll('select, input[type="checkbox"]').forEach(function(element) {
                     element.addEventListener('change', handleLiveSearch);
                 });
             } else {
-                showNotification('Live search disabled.', 'info');
+                showNotification(escHtml(tkdT('Live search disabled.')), 'info');
                 searchInput.removeEventListener('input', handleLiveSearch);
                 searchForm.querySelectorAll('select, input[type="checkbox"]').forEach(function(element) {
                     element.removeEventListener('change', handleLiveSearch);
@@ -327,9 +349,9 @@
     }
     
     function triggerLiveSearch() {
-        showNotification('Updating results...', 'info');
+        showNotification(escHtml(tkdT('Updating results...')), 'info');
         setTimeout(function() {
-            showNotification('Results updated!', 'success');
+            showNotification(escHtml(tkdT('Results updated!')), 'success');
         }, 1000);
     }
 
@@ -390,11 +412,11 @@
             if (isExpanded) {
                 this.classList.remove('expanded');
                 advancedPanel.classList.remove('show');
-                if (span) span.textContent = 'Advanced Filters';
+                if (span) span.textContent = tkdT('Advanced Filters');
             } else {
                 this.classList.add('expanded');
                 advancedPanel.classList.add('show');
-                if (span) span.textContent = 'Hide Advanced';
+                if (span) span.textContent = tkdT('Hide Advanced');
             }
         });
     }
@@ -577,7 +599,7 @@
     function copyPageUrl(url) {
         if (navigator.clipboard) {
             navigator.clipboard.writeText(url).then(function() {
-                showNotification('Page URL copied to clipboard!', 'success');
+                showNotification(escHtml(tkdT('Page URL copied to clipboard!')), 'success');
             }).catch(function() {
                 fallbackCopyUrl(url);
             });
@@ -594,31 +616,18 @@
 
         try {
             document.execCommand('copy');
-            showNotification('Page URL copied to clipboard!', 'success');
+            showNotification(escHtml(tkdT('Page URL copied to clipboard!')), 'success');
         } catch (err) {
-            showNotification('Failed to copy URL. Please copy manually: ' + url, 'error');
+            showNotification(escHtml(tkdT('Failed to copy URL. Please copy manually: %s', url)), 'error');
         }
 
         document.body.removeChild(tempInput);
     }
 
     // ============================================
-    // SMOOTH SCROLLING & EXTERNAL LINKS
+    // EXTERNAL LINKS
+    // (in-page anchor scrolling is handled by turnkeydir-mobile-business-listing.js)
     // ============================================
-    
-    function initializeSmoothScrolling() {
-        document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
-            anchor.addEventListener('click', function(e) {
-                var href = this.getAttribute('href');
-                if (!href || href === '#' || href.length <= 1) return;
-                e.preventDefault();
-                var target = document.querySelector(href);
-                if (target) {
-                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            });
-        });
-    }
     
     function initializeExternalLinks() {
         document.querySelectorAll('a[target="_blank"]').forEach(function(link) {
@@ -626,7 +635,7 @@
                 var span = this.querySelector('span');
                 if (span) {
                     var originalSpanText = span.textContent;
-                    span.innerHTML = 'Opening...';
+                    span.innerHTML = escHtml(tkdT('Opening...'));
                     setTimeout(function() { span.textContent = originalSpanText; }, 1000);
                 }
             });
@@ -638,55 +647,30 @@
     // view-mode/save/share handler layer were removed in 3.1.1.)
 
     // ============================================
-    // STAT NUMBER ANIMATION
+    // PERCENTAGE STAT ANIMATION
+    // Plain numbers are counted up by turnkeydir-shared-functions.js, which
+    // skips values containing "%"; those are animated here.
     // ============================================
     
     if ('IntersectionObserver' in window) {
         var statsObserver = new IntersectionObserver(function(entries) {
             entries.forEach(function(entry) {
                 if (entry.isIntersecting) {
-                    animateStatNumbers(entry.target);
+                    var value = parseInt(entry.target.textContent.trim().replace('%', ''), 10);
+                    if (!isNaN(value)) {
+                        animatePercentage(entry.target, value);
+                    }
                     statsObserver.unobserve(entry.target);
                 }
             });
         });
         
         document.querySelectorAll('.tkd-stat-number').forEach(function(stat) {
-            statsObserver.observe(stat);
+            var text = stat.textContent.trim();
+            if (text.includes('%') && !text.includes('<')) {
+                statsObserver.observe(stat);
+            }
         });
-    }
-    
-    function animateStatNumbers(element) {
-        var text = element.textContent.trim();
-        
-        if (text.includes('<') || text.includes('%') || isNaN(parseFloat(text.replace(/,/g, '')))) {
-            if (text.includes('%')) {
-                var value = parseInt(text.replace('%', ''));
-                if (!isNaN(value)) {
-                    animatePercentage(element, value);
-                }
-            }
-            return;
-        }
-        
-        var finalValue = parseFloat(text.replace(/,/g, ''));
-        var duration = 1500;
-        var increment = finalValue / (duration / 16);
-        var currentValue = 0;
-        
-        var timer = setInterval(function() {
-            currentValue += increment;
-            if (currentValue >= finalValue) {
-                currentValue = finalValue;
-                clearInterval(timer);
-            }
-            
-            if (finalValue % 1 === 0) {
-                element.textContent = Math.floor(currentValue).toLocaleString();
-            } else {
-                element.textContent = currentValue.toFixed(1);
-            }
-        }, 16);
     }
     
     function animatePercentage(element, finalValue) {

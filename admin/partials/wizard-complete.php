@@ -13,34 +13,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 // -- This file is included from TURNKEYDIR_Installation_Wizard::render_wizard_page() — method scope, not global.
 
 
-// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
-// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter
-// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery
-// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
-
-$wizard       = new TURNKEYDIR_Installation_Wizard();
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$current_step = isset( $_GET['step'] ) ? absint( $_GET['step'] ) : $wizard->get_total_steps();
-$current_step = min( max( 1, $current_step ), $wizard->get_total_steps() );
+// $wizard / $current_step are set by render_wizard_page().
+if ( ! isset( $wizard ) || ! ( $wizard instanceof TURNKEYDIR_Installation_Wizard ) ) {
+    $wizard = TURNKEYDIR_Installation_Wizard::instance();
+}
+$current_step = $wizard->get_current_step();
 $progress     = 100;
 
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
 $just_imported  = isset( $_GET['imported'] ) && '1' === $_GET['imported'];
 $import_summary = get_option( 'turnkeydir_last_import_summary', array() );
 
-update_option( 'turnkeydir_wizard_completed', true );
+// (The wizard is marked complete by handle_wizard_actions() when this step is
+// opened through a nonced link; merely rendering it changes nothing.)
 
 $google_oauth     = new TURNKEYDIR_Google_OAuth();
 $google_connected = $google_oauth->is_connected();
 $mapillary_enabled = ! empty( turnkeydir_get_secret( 'turnkeydir_mapillary_client_token', '' ) );
-$listings_count   = 0;
-
-global $wpdb;
-$table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-if ( $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $table_name ) ) === $table_name ) {
-    $listings_count = $wpdb->get_var( "SELECT COUNT(*) FROM {$table_name}" );
-}
+$listings_count   = $wizard->get_listing_count();
 
 // Public-facing directory URL: the generated niche page (e.g. /roofing-contractor/),
 // falling back to the site home if no niche page has been created yet.
@@ -140,8 +130,8 @@ $view_directory_url = ! empty( $niche_info['page_url'] ) ? $niche_info['page_url
                 </div>
             </div>
 
-            <div class="tkd-wizard-actions" style="text-align: center; border-top: none;">
-                <a href="<?php echo esc_url( admin_url( 'admin.php?page=turnkeydir-dashboard' ) ); ?>" class="tkd-btn-compact tkd-btn-primary">
+            <div class="tkd-wizard-actions tkd-wizard-complete-actions">
+                <a href="<?php echo esc_url( admin_url( 'admin.php?page=turnkeydir-dashboard&tab=setup-wizard' ) ); ?>" class="tkd-btn-compact tkd-btn-primary">
                     <?php esc_html_e( 'Go to Dashboard', 'turnkey-directories' ); ?>
                 </a>
             </div>
@@ -160,5 +150,5 @@ $view_directory_url = ! empty( $niche_info['page_url'] ) ? $niche_info['page_url
 </div>
 
 <?php
-wp_enqueue_script( 'turnkeydir-wizard-complete', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-wizard-complete.js', array(), TURNKEYDIR_VERSION, true );
+wp_enqueue_script( 'turnkeydir-wizard-complete', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-wizard-complete.js', array(), turnkeydir_asset_version( 'admin/js/turnkeydir-wizard-complete.js' ), true );
 ?>

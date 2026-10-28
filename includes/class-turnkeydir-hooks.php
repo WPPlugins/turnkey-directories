@@ -1,340 +1,166 @@
 <?php
 
 /**
- * Plugin Hooks Registry — single source of truth for the actions and
- * filters this plugin actually fires.
+ * Hooks registry: the actions and filters this plugin fires, for
+ * developers extending it (and for the count on the Health page).
  *
- * Why this was rewritten (PR-18, audit §13 Critical):
- *   The previous registry advertised 26 actions + 23 filters, but a
- *   grep across the codebase found only 16 unique `do_action('turnkeydir_*')`
- *   sites and 4 unique `apply_filters('turnkeydir_*')` sites. Third-party
- *   developers attaching to the documented-but-never-fired hooks were
- *   actively misled — a worse failure than no documentation at all.
- *
- *   This rewrite:
- *     1. Lists ONLY hooks that actually fire today, with the file +
- *        line where they fire so a reader can verify the contract.
- *     2. Calls out the four hooks PR-18 made fire (the
- *        `turnkeydir_listing_slug` filter being the headline) so future
- *        readers don't confuse them with the previous aspirational
- *        registry.
- *     3. Surfaces a `regenerate()` helper that
- *        `bin/regenerate-hooks-doc.php` (also PR-18) calls to auto-
- *        emit `HOOKS-DOCUMENTATION.md` from this registry. Drift
- *        between the registry and the markdown doc is a build-time
- *        concern now, not a runtime mystery.
- *
- *   Future contract:
- *     - Adding a new `do_action('turnkeydir_*')` or `apply_filters('turnkeydir_*')`
- *       site MUST be accompanied by an entry here.
- *     - Removing a `do_action`/`apply_filters` site MUST remove the
- *       entry here.
- *     - The `bin/regenerate-hooks-doc.php` script will report drift
- *       in CI (audit §12 already gives us the CI to run it from).
+ * Keep it in step with the code: adding or removing a
+ * do_action( 'turnkeydir_*' ) / apply_filters( 'turnkeydir_*' ) call means
+ * adding or removing its entry here. Hooks marked "Pro" are integration
+ * points used by the TurnKey Directories Pro add-on.
  *
  * @package TurnkeyDir
  * @since   1.0.3
- * @updated 2.10.0 (PR-18) Rewritten to match what actually fires.
  */
 // Exit if accessed directly (PR-19, audit Section 6 — WordPress.org Plugin Check requirement).
 if ( ! defined( 'ABSPATH' ) ) {
-    exit;
+	exit;
 }
 
 class TURNKEYDIR_Hooks {
 
-    /**
-     * No-op kept for back-compat with any wp-config.php site that
-     * already calls `TURNKEYDIR_Hooks::init()`. The class is data-only.
-     */
-    public static function init() {
-        // Intentionally empty.
-    }
+	/**
+	 * No-op kept for back-compat (the class is data-only).
+	 */
+	public static function init() {
+	}
 
-    /**
-     * Get every action hook this plugin fires.
-     *
-     * Each entry: [hook_name => [ description, params, fires_in[], example ]].
-     * `fires_in` is the authoritative list of `file:line` sites where
-     * the hook is actually emitted. CI's hook-doc regenerator
-     * compares this list to the live grep result and fails when they
-     * diverge.
-     *
-     * @return array<string,array>
-     */
-    public static function get_action_hooks() {
-        return array(
-            // ── Listing lifecycle ────────────────────────────────────
-            'turnkeydir_before_listing_update' => array(
-                'description' => 'Fires before a listing row is updated through the customer portal / listing editor.',
-                'params'      => array('$listing_id (int)', '$listing_data (array)'),
-                'fires_in'    => array('includes/class-turnkeydir-listing-editor.php (line ~147)'),
-                'example'     => "add_action('turnkeydir_before_listing_update', function(\$id, \$data) { /* log diff */ }, 10, 2);",
-            ),
-            'turnkeydir_after_listing_update' => array(
-                'description' => 'Fires after a listing row is successfully updated. Two in-Free sites: listing-editor save (REST) and listing-editor save (admin AJAX). The Pro customer-portal save also fires it (turnkey-directories-pro — Phase 3, step 8a).',
-                'params'      => array('$listing_id (int)', '$listing_data (array)'),
-                'fires_in'    => array(
-                    'includes/class-turnkeydir-listing-editor.php (line ~324)',
-                    'includes/class-turnkeydir-listing-editor.php (line ~843)',
-                ),
-                'example'     => "add_action('turnkeydir_after_listing_update', function(\$id, \$data) { /* clear cache */ }, 10, 2);",
-            ),
-            'turnkeydir_after_listing_delete' => array(
-                'description' => 'Fires once per listing after a delete from the admin Listings dashboard.',
-                'params'      => array('$listing_id (int)'),
-                'fires_in'    => array(
-                    'admin/class-turnkeydir-admin.php :: ajax_delete_listings()',
-                ),
-                'example'     => "add_action('turnkeydir_after_listing_delete', function(\$id) { /* archive */ });",
-            ),
-            'turnkeydir_listing_created' => array(
-                'description' => 'Fires after a listing is created through the manual "Add a Listing" form. Consumed by the sitemap auto-regenerate.',
-                'params'      => array('$listing_id (int)', '$data (array)'),
-                'fires_in'    => array(
-                    'includes/class-turnkeydir-listing-editor.php :: ajax_create_listing()',
-                ),
-                'example'     => "add_action('turnkeydir_listing_created', function(\$id, \$data) { /* index */ }, 10, 2);",
-            ),
-            'turnkeydir_listing_deleted' => array(
-                'description' => 'Fires once per deleted listing (and once with 0 after a delete-all). Consumed by the sitemap auto-regenerate.',
-                'params'      => array('$listing_id (int)'),
-                'fires_in'    => array(
-                    'admin/class-turnkeydir-admin.php :: ajax_delete_listings()',
-                    'admin/class-turnkeydir-admin.php :: ajax_delete_all_listings()',
-                ),
-                'example'     => "add_action('turnkeydir_listing_deleted', function(\$id) { /* purge cache */ });",
-            ),
+	/**
+	 * Every action hook this plugin fires.
+	 *
+	 * @return array<string,array> hook => description, params, fires_in.
+	 */
+	public static function get_action_hooks() {
+		return array(
+			// Listing lifecycle.
+			'turnkeydir_before_listing_update'  => self::hook( 'Before a listing is saved from the listing editor.', array( '$listing_id (int)', '$data (array)' ), 'includes/class-turnkeydir-listing-editor.php' ),
+			'turnkeydir_after_listing_update'   => self::hook( 'After a listing was saved from the listing editor or its own image was set or removed (TURNKEYDIR_Listing_Image; the Pro customer portal fires it too). Clears the directory caches.', array( '$listing_id (int)', '$data (array)' ), 'includes/class-turnkeydir-listing-editor.php' ),
+			'turnkeydir_listing_created'        => self::hook( 'After a listing was created with the "Add a Listing" form.', array( '$listing_id (int)', '$data (array)' ), 'includes/class-turnkeydir-listing-editor.php' ),
+			'turnkeydir_listing_deleted'        => self::hook( 'Once per deleted listing (and once with 0 after "delete all").', array( '$listing_id (int)' ), 'admin/class-turnkeydir-admin.php' ),
+			'turnkeydir_after_listing_delete'   => self::hook( 'Once per listing deleted from the Listings dashboard (Pro).', array( '$listing_id (int)' ), 'admin/class-turnkeydir-admin.php' ),
+			'turnkeydir_before_listings_delete' => self::hook( 'Before listings are deleted from Manage Listings (Delete, or "Select all" + Delete with a search or filter), while their rows still exist. Protected listings (turnkeydir_deletable_listing_ids) are already left out.', array( '$listing_ids (int[])' ), 'admin/class-turnkeydir-admin.php' ),
+			'turnkeydir_cache_flushed'          => self::hook( 'After the directory cache was invalidated (any listing change, settings save, import).', array( '$generation (int)' ), 'includes/class-turnkeydir-cache.php' ),
+			'turnkeydir_plugin_activated'       => self::hook( 'At the end of plugin activation.', array(), 'includes/class-turnkeydir-activator.php' ),
+			'turnkeydir_analytics_synced'       => self::hook( 'After the daily Search Console / Analytics sync.', array( '$results (array)' ), 'includes/class-turnkeydir-analytics-fetcher.php' ),
+			'turnkeydir_image_tiers_ready'      => self::hook( 'When the one-time listing image update of 3.1.4 has finished: images kept in old places were moved and every listing\'s stored image tier is current (TURNKEYDIR_Listing_Image::tiers_ready() says whether the stored tier can be used). Fires at init or later. It can fire again when the update runs again (the database upgrade to 3.0 ran again, or the image_tier column was added later), so listeners must not mind a second call. The plugin starts the fast street-view search here when listings were never checked (TURNKEYDIR_Mapillary_API::on_tiers_ready()).', array(), 'includes/class-turnkeydir-image-migration.php' ),
 
-            // ── Import lifecycle ─────────────────────────────────────
-            'turnkeydir_post_import_complete' => array(
-                'description' => 'Fires after a bulk import batch finishes (fired by importing add-ons). Receives an associative summary array.',
-                'params'      => array('$import_summary (array)'),
-                'fires_in'    => array('importing add-ons (e.g. the separate Pro add-on\'s importer)'),
-                'example'     => "add_action('turnkeydir_post_import_complete', function(\$summary) { /* email ops */ });",
-            ),
+			// Listing page.
+			'turnkeydir_before_single_listing'  => self::hook( 'Before the listing page content.', array( '$listing_id (int)', '$listing (object)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_after_single_listing'   => self::hook( 'After the listing page content.', array( '$listing_id (int)', '$listing (object)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_ad_zone'        => self::hook( 'Ad zones on the listing page (Pro).', array( '$zone (string)', '$listing_id (int)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_claim_cta'      => self::hook( '"Claim this listing" button (Pro).', array( '$listing_id (int)', '$position (string)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_claim_modal'    => self::hook( 'Claim form markup (Pro).', array( '$listing_id (int)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_reviews'        => self::hook( 'On-site reviews section (Pro).', array( '$listing_id (int)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_gallery'        => self::hook( 'Photo gallery slot after the description (Pro: the owner\'s gallery, when the listing\'s plan includes photos).', array( '$listing_id (int)', '$business (object) listing row' ), 'public/templates/single-listing.php' ),
 
-            // ── Business meta ────────────────────────────────────────
-            'turnkeydir_added_business_meta' => array(
-                'description' => 'Fires after meta is added to a listing.',
-                'params'      => array('$meta_id (int)', '$listing_id (int)', '$meta_key (string)', '$meta_value (mixed)'),
-                'fires_in'    => array('includes/class-turnkeydir-business-meta.php (line ~134)'),
-                'example'     => "add_action('turnkeydir_added_business_meta', function(\$id, \$listing, \$key, \$val) { /* track */ }, 10, 4);",
-            ),
-            'turnkeydir_updated_business_meta' => array(
-                'description' => 'Fires after meta is updated on a listing.',
-                'params'      => array('$listing_id (int)', '$meta_key (string)', '$meta_value (mixed)', '$prev_value (mixed)'),
-                'fires_in'    => array('includes/class-turnkeydir-business-meta.php (line ~199)'),
-                'example'     => "add_action('turnkeydir_updated_business_meta', function(\$id, \$key, \$new, \$old) { /* log */ }, 10, 4);",
-            ),
-            'turnkeydir_deleted_business_meta' => array(
-                'description' => 'Fires after meta is removed from a listing.',
-                'params'      => array('$listing_id (int)', '$meta_key (string)', '$meta_value (mixed)'),
-                'fires_in'    => array('includes/class-turnkeydir-business-meta.php (line ~246)'),
-                'example'     => "add_action('turnkeydir_deleted_business_meta', function(\$id, \$key, \$val) { /* cleanup */ }, 10, 3);",
-            ),
-            'turnkeydir_deleted_all_business_meta' => array(
-                'description' => 'Fires when ALL meta rows for a listing are deleted in one call.',
-                'params'      => array('$listing_id (int)'),
-                'fires_in'    => array('includes/class-turnkeydir-business-meta.php (line ~358)'),
-                'example'     => "add_action('turnkeydir_deleted_all_business_meta', function(\$id) { /* purge */ });",
-            ),
-            'turnkeydir_cleared_business_meta_cache' => array(
-                'description' => 'Fires after the per-listing business-meta cache group is cleared.',
-                'params'      => array('$listing_id (int)', '$meta_key (string|null)'),
-                'fires_in'    => array('includes/class-turnkeydir-business-meta.php (line ~394)'),
-                'example'     => "add_action('turnkeydir_cleared_business_meta_cache', function(\$id, \$key) { /* observe */ }, 10, 2);",
-            ),
-            'turnkeydir_business_meta_table_created' => array(
-                'description' => 'Fires once after the business-meta table is created on activation.',
-                'params'      => array(),
-                'fires_in'    => array('includes/class-turnkeydir-business-meta.php (line ~428)'),
-                'example'     => "add_action('turnkeydir_business_meta_table_created', function() { /* seed defaults */ });",
-            ),
+			// Admin.
+			'turnkeydir_render_admin_tab'       => self::hook( 'Renders a dashboard tab the plugin itself doesn\'t know (Pro tabs).', array( '$tab (string)' ), 'admin/partials/admin-tabs.php' ),
+			'turnkeydir_listings_tab_header_actions' => self::hook( 'Extra buttons in the Listings tab header (Pro).', array(), 'admin/partials/tabs/listings.php' ),
+			'turnkeydir_render_ad_banner_settings'   => self::hook( 'Ad banner settings panel (Pro).', array(), 'admin/partials/tabs/settings.php' ),
+			'turnkeydir_health_report_cards'    => self::hook( 'Extra cards on the Health tab (Pro).', array( '$pill (callable)', '$format_ts (callable)' ), 'admin/partials/health.php' ),
+			'turnkeydir_edit_listing_sections'  => self::hook( 'Extra admin-only sections on Edit Listing (Pro: private Contacts & details). Printed inside the edit form after the field sections; use the .tkd-el-section markup. Inputs here are posted with Save: never use listing field names. Keep wide content scrolling inside the panel.', array( '$listing_id (int)', '$listing (object) listing row (stdClass) with the admin\'s edits applied' ), 'admin/partials/edit-listing.php' ),
 
-            // ── Plugin lifecycle ─────────────────────────────────────
-            'turnkeydir_plugin_activated' => array(
-                'description' => 'Fires at the end of TURNKEYDIR_Activator::activate().',
-                'params'      => array(),
-                'fires_in'    => array('includes/class-turnkeydir-activator.php (line ~503)'),
-                'example'     => "add_action('turnkeydir_plugin_activated', function() { /* setup */ });",
-            ),
+			// Setup wizard (Pro import / scraping steps).
+			'turnkeydir_wizard_column_mapping_step'     => self::hook( 'Column-mapping wizard step (Pro).', array(), 'admin/class-turnkeydir-installation-wizard.php' ),
+			'turnkeydir_wizard_scrape_reset'            => self::hook( 'Wizard reset: clear scraping state (Pro).', array(), 'admin/class-turnkeydir-installation-wizard.php' ),
+			'turnkeydir_wizard_csv_import_option_card'  => self::hook( 'CSV import option on the data step (Pro).', array(), 'admin/partials/wizard-data-import.php' ),
+			'turnkeydir_wizard_scrape_option_card'      => self::hook( 'Scraping option on the data step (Pro).', array(), 'admin/partials/wizard-data-import.php' ),
+			'turnkeydir_wizard_scrape_job_status'       => self::hook( 'Status panels at the top of the data step (Pro: scraping job, bulk import).', array(), 'admin/partials/wizard-data-import.php' ),
+			'turnkeydir_wizard_scrape_modal'            => self::hook( 'Scraping dialog markup (Pro).', array(), 'admin/partials/wizard-data-import.php' ),
+			'turnkeydir_wizard_leave'                   => self::hook( 'The owner left the setup wizard with "Exit setup". Add-ons keep or stop their work as decided (Pro: import, scrape, uploaded file).', array( '$decisions (array) activity id => "keep"|"stop"', '$from (string) step slug left from', '$to (string) "dashboard" or a step slug' ), 'admin/class-turnkeydir-installation-wizard.php' ),
+		);
+	}
 
-            // ── Template hooks (front-end) ───────────────────────────
-            'turnkeydir_before_listing_template' => array(
-                'description' => 'Fires inside the public router right before the single-listing template is loaded. Use to enqueue per-listing assets or inject HTML above the template.',
-                'params'      => array(),
-                'fires_in'    => array('public/class-turnkeydir-public.php (line ~548)'),
-                'example'     => "add_action('turnkeydir_before_listing_template', function() { /* enqueue assets */ });",
-            ),
-            'turnkeydir_before_directory_template' => array(
-                'description' => 'Fires inside the public router right before any directory (city/state/country/category) template is loaded.',
-                'params'      => array(),
-                'fires_in'    => array('public/class-turnkeydir-public.php (line ~560)'),
-                'example'     => "add_action('turnkeydir_before_directory_template', function() { /* enqueue assets */ });",
-            ),
-            'turnkeydir_before_single_listing' => array(
-                'description' => 'Fires near the top of single-listing.php, after the business object is resolved and before any visible markup. Use for pre-render hooks.',
-                'params'      => array('$listing_id (int)', '$listing_data (object)'),
-                'fires_in'    => array('public/templates/single-listing.php (line ~881)'),
-                'example'     => "add_action('turnkeydir_before_single_listing', function(\$id, \$data) { /* meta */ }, 10, 2);",
-            ),
-            'turnkeydir_after_single_listing' => array(
-                'description' => 'Fires near the end of single-listing.php, after all visible markup. Use to inject related-listings widgets or schema fragments.',
-                'params'      => array('$listing_id (int)', '$listing_data (object)'),
-                'fires_in'    => array('public/templates/single-listing.php (line ~8575)'),
-                'example'     => "add_action('turnkeydir_after_single_listing', function(\$id, \$data) { /* related */ }, 10, 2);",
-            ),
+	/**
+	 * Every filter hook this plugin applies.
+	 *
+	 * @return array<string,array> hook => description, params, fires_in.
+	 */
+	public static function get_filter_hooks() {
+		return array(
+			// Listings.
+			'turnkeydir_listing_slug'           => self::hook( 'The address (slug) generated for a listing: "niche/country/state/city/name".', array( '$slug (string)', '$listing (array)' ), 'includes/class-turnkeydir-listing-core.php' ),
+			'turnkeydir_listing_data'           => self::hook( 'The listing object before the listing page renders.', array( '$listing (object)', '$listing_id (int)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_redirect_slug'  => self::hook( 'The listing an unknown listing address now belongs to, e.g. after the business owner renamed it (Pro); the visitor is redirected there.', array( '$listing_id (int|null) null when unknown', '$slug (string) requested slug' ), 'includes/class-turnkeydir-router.php' ),
+			'turnkeydir_deletable_listing_ids'  => self::hook( 'Which of the selected listings Manage Listings may delete; remove the ones that must be kept (Pro: owners with an active paid subscription).', array( '$listing_ids (int[]) selected listing IDs' ), 'admin/class-turnkeydir-admin.php' ),
+			'turnkeydir_protected_listing_ids'  => self::hook( 'Listings that "delete all" in Manage Listings must keep (Pro: owners with an active paid subscription).', array( '$listing_ids (int[]) default empty' ), 'admin/class-turnkeydir-admin.php' ),
+			'turnkeydir_related_businesses'     => self::hook( 'Related businesses shown on a listing page.', array( '$related (array)', '$listing_id (int)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_show_listing_section'   => self::hook( 'Whether an optional listing-page section (e.g. "video") is shown.', array( '$show (bool)', '$listing_id (int)', '$section (string)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_highlights_registry' => self::hook( 'Available listing highlight badges (Pro).', array( '$registry (array)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_ad_config'      => self::hook( 'Ad banner configuration for the listing page (Pro).', array( '$config (array)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_customer_reviews' => self::hook( 'On-site reviews for a listing (Pro).', array( '$reviews (array)', '$listing_id (int)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_review_stats'   => self::hook( 'On-site review statistics for a listing (Pro).', array( '$stats (array|null)', '$listing_id (int)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_listing_review_schema'  => self::hook( 'On-site Review / AggregateRating structured data; replaces the imported rating when reviews exist (Pro).', array( '$schema (array)', '$listing_id (int)' ), 'public/class-turnkeydir-listing.php' ),
+			'turnkeydir_listing_image'          => self::hook( 'The image a listing shows on every page, card, feed and SEO tag: owner image, else street view, else imported photo, else none. url is always a picture (never a viewer page).', array( '$image (array) url, source (owner|mapillary|photo|none), tier (0-3), embed_url, image_key, badge', '$row (object|array) listing row', '$context (string) card|json|city|single|og|schema|admin|portal' ), 'includes/class-turnkeydir-listing-image.php' ),
+			'turnkeydir_blocked_image_hosts'    => self::hook( 'Hosts whose listing images are never shown (sub-domains included; default google.com, googleapis.com).', array( '$hosts (string[])' ), 'includes/class-turnkeydir-utils.php' ),
+			'turnkeydir_mapillary_api_base'     => self::hook( 'Base URL of the Mapillary Graph API, without a trailing slash (for tests: a local server).', array( '$base (string) default https://graph.mapillary.com' ), 'includes/class-turnkeydir-mapillary-api.php' ),
+			'turnkeydir_mapillary_fast_concurrency' => self::hook( 'Street-view requests the fast street-view search (after an import, "Find street-view photos", Refresh Images) sends at the same time when it starts. It halves on rate limits or slow answers and climbs by one after clean rounds, up to 20 (the per-minute limit still applies).', array( '$concurrency (int) 1-20, default 8' ), 'includes/class-turnkeydir-mapillary-api.php' ),
+			'turnkeydir_mapillary_fast_rpm'     => self::hook( 'Own limit of requests per minute of the fast street-view search.', array( '$rpm (int) default 2500, at least 60' ), 'includes/class-turnkeydir-mapillary-api.php' ),
+			'turnkeydir_mapillary_fast_purge_interval' => self::hook( 'Seconds between full page-cache purges while the fast street-view search finds new photos (it also purges once at the end).', array( '$seconds (int) default 600, at least 10' ), 'includes/class-turnkeydir-mapillary-api.php' ),
+			'turnkeydir_listing_order_by'       => self::hook( 'The order of listings on directory pages, "load more", the shortcode, related listings and the default order of Manage Listings: an ORDER BY list without the keyword (default: paid placement, image tier, the chosen sort, listing ID). Added to the SQL as it is: escape what you add and keep a unique last key.', array( '$clause (string)', '$sort (string) the sort applied: featured|rating|reviews|newest|distance|name (the default order is always featured; distance only with $geo)', '$geo (bool) the query has a distance column', '$alias (string) table alias or \'\'', '$requested (string) the sort the caller asked for, lower-cased (e.g. sponsored, recommended)' ), 'includes/class-turnkeydir-listing-image.php' ),
 
-            // ── Analytics ────────────────────────────────────────────
-            'turnkeydir_analytics_synced' => array(
-                'description' => 'Fires after a successful daily GSC + GA4 analytics sync run. Receives the per-source result struct.',
-                'params'      => array('$results (array)'),
-                'fires_in'    => array('includes/class-turnkeydir-analytics-fetcher.php (line ~94)'),
-                'example'     => "add_action('turnkeydir_analytics_synced', function(\$results) { /* notify */ });",
-            ),
-        );
-    }
+			// SEO and sitemaps.
+			'turnkeydir_seo_context'            => self::hook( 'Title, description, canonical URL and image of a directory page.', array( '$context (array)' ), 'includes/class-turnkeydir-seo.php' ),
+			'turnkeydir_schema_include_imported_rating' => self::hook( 'Whether imported (e.g. Google) ratings go into structured data (Settings default: yes).', array( '$include (bool)', '$listing (object|null)' ), 'includes/class-turnkeydir-seo.php' ),
+			'turnkeydir_serve_sitemap_xml'      => self::hook( 'Whether the plugin answers /sitemap.xml (off when an SEO plugin serves it).', array( '$serve (bool)' ), 'includes/class-turnkeydir-sitemap.php' ),
 
-    /**
-     * Get every filter hook this plugin applies.
-     *
-     * @return array<string,array>
-     */
-    public static function get_filter_hooks() {
-        return array(
-            'turnkeydir_listing_data' => array(
-                'description' => 'Filters the listing object before single-listing.php renders.',
-                'params'      => array('$listing_data (object)', '$listing_id (int)'),
-                'returns'     => 'object - Modified listing data',
-                'fires_in'    => array('public/templates/single-listing.php (line ~26)'),
-                'example'     => "add_filter('turnkeydir_listing_data', function(\$data, \$id) { return \$data; }, 10, 2);",
-            ),
-            'turnkeydir_listing_slug' => array(
-                'description' => 'Filters the generated `<niche>/<country>/<state>/<city>/<business>` slug at every site that creates one (listing editor, importing add-ons). Use to normalize, transliterate, or shorten slugs at the global level.',
-                'params'      => array('$slug (string)', '$listing_data (array)'),
-                'returns'     => 'string - Modified slug',
-                'fires_in'    => array(
-                    'includes/class-turnkeydir-listing-editor.php (line ~213) — portal save path',
-                    'importing add-ons (bulk import path)',
-                ),
-                'example'     => "add_filter('turnkeydir_listing_slug', function(\$slug, \$data) { return strtolower(\$slug); }, 10, 2);",
-            ),
-            'turnkeydir_listing_review_schema' => array(
-                'description' => 'Lets an add-on inject on-site review schema (Review nodes + AggregateRating) into a listing\'s JSON-LD. Free stores no reviews; without a filter the imported aggregate is used.',
-                'params'      => array("\$review_schema (array{reviews:array,aggregate:?array})", '$listing_id (int)'),
-                'returns'     => 'array - Review schema data',
-                'fires_in'    => array('public/class-turnkeydir-listing.php :: generate_schema_array()'),
-                'example'     => "add_filter('turnkeydir_listing_review_schema', function(\$schema, \$id) { return \$schema; }, 10, 2);",
-            ),
-            'turnkeydir_listing_customer_reviews' => array(
-                'description' => 'Lets an add-on supply the on-site reviews list rendered on a listing page. Free returns an empty array.',
-                'params'      => array('$reviews (array)', '$listing_id (int)'),
-                'returns'     => 'array - Review rows',
-                'fires_in'    => array('public/templates/single-listing.php'),
-                'example'     => "add_filter('turnkeydir_listing_customer_reviews', function(\$reviews, \$id) { return \$reviews; }, 10, 2);",
-            ),
-            'turnkeydir_listing_review_stats' => array(
-                'description' => 'Lets an add-on supply on-site review statistics (count/average) for a listing. Free returns null (imported data is used).',
-                'params'      => array('$stats (array|null)', '$listing_id (int)'),
-                'returns'     => 'array|null - Review stats',
-                'fires_in'    => array('public/templates/single-listing.php'),
-                'example'     => "add_filter('turnkeydir_listing_review_stats', function(\$stats, \$id) { return \$stats; }, 10, 2);",
-            ),
-            'turnkeydir_trust_proxy_ip_headers' => array(
-                'description' => 'Opt-in for sites behind a trusted reverse proxy / Cloudflare: when true, TURNKEYDIR_Security::get_client_ip() consults CF-Connecting-IP / X-Forwarded-For instead of REMOTE_ADDR. Off by default because those headers are client-controlled.',
-                'params'      => array('$trust (bool)'),
-                'returns'     => 'bool - Whether proxy IP headers are trusted',
-                'fires_in'    => array('includes/class-turnkeydir-security.php :: get_client_ip()'),
-                'example'     => "add_filter('turnkeydir_trust_proxy_ip_headers', '__return_true');",
-            ),
-        );
-    }
+			// Front end.
+			'turnkeydir_is_plugin_page'         => self::hook( 'Whether the current page is a directory page (loads the directory CSS/JS).', array( '$is_plugin_page (bool)' ), 'includes/turnkeydir-page-detection.php' ),
+			'turnkeydir_reserved_slugs'         => self::hook( 'First URL segments the directory must never claim.', array( '$slugs (string[])' ), 'includes/class-turnkeydir-router.php' ),
+			'turnkeydir_map_tiles'              => self::hook( 'Map tile server URL, attribution and max zoom for every map.', array( '$tiles (array)' ), 'includes/turnkeydir-helpers.php' ),
+			'turnkeydir_combine_styles'         => self::hook( 'Whether directory pages load the combined stylesheets from public/css/dist/ (false = every file separately).', array( '$enabled (bool)' ), 'includes/class-turnkeydir-style-bundles.php' ),
+			'turnkeydir_powered_by_footer_html' => self::hook( 'The optional "Powered by" credit.', array( '$html (string)' ), 'public/class-turnkeydir-public.php' ),
 
-    /**
-     * Generate Markdown documentation from the registry, suitable for
-     * writing into HOOKS-DOCUMENTATION.md.
-     *
-     * Used by `bin/regenerate-hooks-doc.php` (PR-18) so the markdown
-     * file stays in lockstep with the registry — no human-edited
-     * drift.
-     *
-     * @return string
-     */
-    public static function get_documentation_markdown() {
-        $out  = "# TurnKey Directories — Hooks Documentation\n\n";
-        $out .= "_Auto-generated from `includes/class-turnkeydir-hooks.php` by `bin/regenerate-hooks-doc.php`. Do not edit by hand._\n\n";
-        $out .= "_Last regenerated against TURNKEYDIR_VERSION " . (defined('TURNKEYDIR_VERSION') ? TURNKEYDIR_VERSION : 'dev') . "._\n\n";
-        $out .= "Every hook listed below has a verified `fires_in:` site. Hooks that previously appeared here without a corresponding `do_action`/`apply_filters` site have been removed (PR-18, audit §13 Critical).\n\n";
+			// Security.
+			'turnkeydir_security_headers'       => self::hook( 'Response headers sent on directory pages.', array( '$headers (array)' ), 'includes/class-turnkeydir-security.php' ),
+			'turnkeydir_trusted_proxies'        => self::hook( 'Extra reverse-proxy addresses / CIDR ranges whose forwarded client IP is trusted.', array( '$ranges (string[])' ), 'includes/class-turnkeydir-security.php' ),
+			'turnkeydir_trust_proxy_ip_headers' => self::hook( 'Always trust CF-Connecting-IP / X-Forwarded-For (legacy opt-in).', array( '$trust (bool)' ), 'includes/class-turnkeydir-security.php' ),
+			'turnkeydir_rest_public_endpoints'  => self::hook( 'turnkeydir/ REST routes reachable without login (self-authenticating webhooks, Pro).', array( '$endpoints (string[])' ), 'includes/class-turnkeydir-core.php' ),
 
-        $out .= "## Action Hooks\n\n";
-        foreach (self::get_action_hooks() as $name => $info) {
-            $out .= self::format_hook_block($name, $info, 'action');
-        }
+			// Admin and integrations.
+			'turnkeydir_admin_tabs'             => self::hook( 'Dashboard tabs (Pro adds its own).', array( '$tabs (array)' ), 'admin/partials/admin-tabs.php' ),
+			'turnkeydir_show_upgrade_tab'       => self::hook( 'Whether the Upgrade tab is shown (Pro hides it).', array( '$show (bool)' ), 'admin/partials/admin-tabs.php' ),
+			'turnkeydir_settings_subtabs'       => self::hook( 'Settings sub-tabs (Pro).', array( '$tabs (array)' ), 'admin/partials/tabs/settings.php' ),
+			'turnkeydir_health_gsc_data'        => self::hook( 'Search Console data shown on the Health tab.', array( '$data (array)' ), 'admin/class-turnkeydir-health-page.php' ),
+			'turnkeydir_google_oauth_scopes'    => self::hook( 'Google OAuth scopes requested when connecting Search Console / Analytics.', array( '$scopes (string[])' ), 'includes/class-turnkeydir-google-oauth.php' ),
+			'turnkeydir_upgrade_url'            => self::hook( 'Link to the Pro upgrade page.', array( '$url (string)', '$plan (string)' ), 'includes/turnkeydir-helpers.php' ),
+			'turnkeydir_pricing_url'            => self::hook( 'Link to the pricing page.', array( '$url (string)' ), 'includes/turnkeydir-helpers.php' ),
+			'turnkeydir_wizard_steps'           => self::hook( 'Setup wizard steps (Pro adds import steps).', array( '$steps (string[])' ), 'admin/class-turnkeydir-installation-wizard.php' ),
+			'turnkeydir_wizard_step_titles'     => self::hook( 'Setup wizard step titles.', array( '$titles (array)' ), 'admin/class-turnkeydir-installation-wizard.php' ),
+			'turnkeydir_wizard_scrape_in_progress'      => self::hook( 'Whether a scraping job is running (Pro).', array( '$running (bool)' ), 'admin/partials/wizard-data-import.php' ),
+			'turnkeydir_wizard_csv_import_active_upload' => self::hook( 'Whether a CSV upload is in progress (Pro).', array( '$active (bool)' ), 'admin/partials/wizard-data-import.php' ),
+			'turnkeydir_wizard_activities'      => self::hook( 'Work still going that the "Exit setup" dialog asks about. Each: id, label, detail, choices (keep / stop => label), default, running (Pro: import, scrape, uploaded file).', array( '$activities (array)', '$from (string) step slug' ), 'admin/class-turnkeydir-installation-wizard.php' ),
+			'turnkeydir_wizard_sections'        => self::hook( 'The setup sections (google, mapillary, data-import) in the wizard toolbar, welcome step and dashboard Setup tab. Each: label, description, icon, state (done|partial|todo|running|attention), summary, url, action_label.', array( '$sections (array)' ), 'admin/class-turnkeydir-installation-wizard.php' ),
+			'turnkeydir_wizard_substeps'        => self::hook( 'Wizard steps opened only by a direct link, mapped to their section; Next/Skip pass over them (default: column-mapping => data-import).', array( '$substeps (array) slug => parent slug' ), 'admin/class-turnkeydir-installation-wizard.php' ),
+			'turnkeydir_wizard_exit_url'        => self::hook( 'Where "Exit setup" lands (default: the dashboard Setup tab, or Listings when a job was kept running).', array( '$url (string)', '$decisions (array)', '$from (string)' ), 'admin/class-turnkeydir-installation-wizard.php' ),
+		);
+	}
 
-        $out .= "## Filter Hooks\n\n";
-        foreach (self::get_filter_hooks() as $name => $info) {
-            $out .= self::format_hook_block($name, $info, 'filter');
-        }
+	/**
+	 * Hooks fired by the Pro add-on that this plugin listens to.
+	 *
+	 * @return array<string,array>
+	 */
+	public static function get_listened_hooks() {
+		return array(
+			'turnkeydir_post_import_complete' => self::hook( 'Fired by Pro after a bulk import; clears the directory caches, refreshes the landing page, works out the image tier of imported listings still at 9 and purges page caches once (at most every 10 minutes), then starts the fast street-view search for the imported listings (without a Mapillary token the dashboard asks for one).', array( '$summary (array)' ), '(TurnKey Directories Pro)' ),
+			'turnkeydir_listings_imported'    => self::hook( 'Fired by Pro after each chunk of imported rows is written; stores those listings\' image tier (no page purge: that happens once when the import ends).', array( '$ids (int[]) listing IDs', '$context (string) insert|update' ), '(TurnKey Directories Pro)' ),
+		);
+	}
 
-        return $out;
-    }
-
-    /**
-     * Back-compat shim. The previous (PR-pre-18) signature took
-     * 'actions' or 'filters' and returned a fragment. Kept so any
-     * older admin dashboards calling this still work.
-     *
-     * @param string $type 'actions' or 'filters'
-     * @return string
-     */
-    public static function get_documentation($type = 'actions') {
-        $hooks = $type === 'actions' ? self::get_action_hooks() : self::get_filter_hooks();
-        $out = "## Available " . ucfirst($type) . " Hooks\n\n";
-        foreach ($hooks as $name => $info) {
-            $out .= self::format_hook_block($name, $info, rtrim($type, 's'));
-        }
-        return $out;
-    }
-
-    /**
-     * Render a single hook block in Markdown.
-     *
-     * @param string $name
-     * @param array  $info
-     * @param string $kind 'action' or 'filter'
-     * @return string
-     */
-    private static function format_hook_block($name, array $info, $kind) {
-        $out  = "### `{$name}`\n\n";
-        $out .= "**Type:** " . ucfirst($kind) . "\n\n";
-        $out .= "{$info['description']}\n\n";
-
-        if (!empty($info['params'])) {
-            $out .= "**Parameters:**\n";
-            foreach ($info['params'] as $param) {
-                $out .= "- {$param}\n";
-            }
-            $out .= "\n";
-        }
-
-        if (isset($info['returns'])) {
-            $out .= "**Returns:** {$info['returns']}\n\n";
-        }
-
-        if (!empty($info['fires_in'])) {
-            $out .= "**Fires in:**\n";
-            foreach ($info['fires_in'] as $site) {
-                $out .= "- `{$site}`\n";
-            }
-            $out .= "\n";
-        }
-
-        if (!empty($info['example'])) {
-            $out .= "**Example:**\n\n```php\n{$info['example']}\n```\n\n";
-        }
-
-        $out .= "---\n\n";
-        return $out;
-    }
+	/**
+	 * Registry entry.
+	 *
+	 * @param string   $description What it does.
+	 * @param string[] $params      Parameters.
+	 * @param string   $file        Where it fires.
+	 * @return array
+	 */
+	private static function hook( $description, $params, $file ) {
+		return array(
+			'description' => $description,
+			'params'      => $params,
+			'fires_in'    => array( $file ),
+		);
+	}
 }

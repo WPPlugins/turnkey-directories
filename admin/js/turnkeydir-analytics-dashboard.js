@@ -13,6 +13,20 @@
 (function ($) {
     'use strict';
 
+    // Translated UI text (keys are the English strings; see turnkeydir_admin_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirAdminI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
+    // Chart labels that turnkeydir_analytics_params.i18n already provides.
+    var analyticsI18n = (window.turnkeydir_analytics_params && window.turnkeydir_analytics_params.i18n) || {};
+
     var trafficChart = null;
     var currentPeriod = '7d';
     var customStartDate = null;
@@ -31,14 +45,14 @@
     };
 
     var METRIC_CONFIG = {
-        visitors:    { label: 'Visitors',      field: 'ga4_users',       color: '#1A5BFA',  type: 'bar',  yAxis: 'y' },
-        sessions:    { label: 'Sessions',      field: 'ga4_sessions',    color: '#0ea5e9',  type: 'bar',  yAxis: 'y' },
-        pageviews:   { label: 'Pageviews',     field: 'ga4_pageviews',   color: '#6366f1',  type: 'bar',  yAxis: 'y' },
-        bounce:      { label: 'Bounce Rate %', field: 'ga4_bounce_rate', color: '#f43f5e',  type: 'line', yAxis: 'y1', isPercent: true },
-        clicks:      { label: 'Search Clicks', field: 'gsc_clicks',      color: '#10b981',  type: 'bar',  yAxis: 'y' },
-        impressions: { label: 'Impressions',   field: 'gsc_impressions', color: '#8b5cf6',  type: 'line', yAxis: 'y1' },
-        ctr:         { label: 'CTR %',         field: '_ctr',            color: '#f59e0b',  type: 'line', yAxis: 'y1', isPercent: true },
-        position:    { label: 'Avg Position',  field: 'gsc_position',    color: '#64748b',  type: 'line', yAxis: 'y1', invertY: true }
+        visitors:    { label: analyticsI18n.visitors || 'Visitors',             field: 'ga4_users',       color: '#1A5BFA',  type: 'bar',  yAxis: 'y' },
+        sessions:    { label: tkdT('Sessions'),                                 field: 'ga4_sessions',    color: '#0ea5e9',  type: 'bar',  yAxis: 'y' },
+        pageviews:   { label: tkdT('Pageviews'),                                field: 'ga4_pageviews',   color: '#6366f1',  type: 'bar',  yAxis: 'y' },
+        bounce:      { label: tkdT('Bounce Rate %'),                            field: 'ga4_bounce_rate', color: '#f43f5e',  type: 'line', yAxis: 'y1', isPercent: true },
+        clicks:      { label: tkdT('Search Clicks'),                            field: 'gsc_clicks',      color: '#10b981',  type: 'bar',  yAxis: 'y' },
+        impressions: { label: analyticsI18n.impressions_label || 'Impressions', field: 'gsc_impressions', color: '#8b5cf6',  type: 'line', yAxis: 'y1' },
+        ctr:         { label: tkdT('CTR %'),                                    field: '_ctr',            color: '#f59e0b',  type: 'line', yAxis: 'y1', isPercent: true },
+        position:    { label: tkdT('Avg Position'),                             field: 'gsc_position',    color: '#64748b',  type: 'line', yAxis: 'y1', invertY: true }
     };
 
     $(document).ready(function () {
@@ -87,8 +101,8 @@
             if (!start || !end) return;
 
             var diff = (new Date(end) - new Date(start)) / 86400000;
-            if (diff < 0) { alert('End date must be after start date.'); return; }
-            if (diff > 90) { alert('Maximum range is 90 days.'); return; }
+            if (diff < 0) { alert(tkdT('End date must be after start date.')); return; }
+            if (diff > 90) { alert(tkdT('Maximum range is 90 days.')); return; }
 
             customStartDate = start;
             customEndDate = end;
@@ -138,7 +152,10 @@
 
     function formatDateLabel(dateStr) {
         var d = new Date(dateStr + 'T00:00:00');
-        var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        var months = [
+            tkdT('Jan'), tkdT('Feb'), tkdT('Mar'), tkdT('Apr'), tkdT('May'), tkdT('Jun'),
+            tkdT('Jul'), tkdT('Aug'), tkdT('Sep'), tkdT('Oct'), tkdT('Nov'), tkdT('Dec')
+        ];
         return months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
     }
 
@@ -218,7 +235,7 @@
     }
 
     function showGA4Error(message) {
-        $('#tkd-ga4-error-message').html(message);
+        $('#tkd-ga4-error-message').text(message);
         $('#tkd-ga4-error').show();
         $('#tkd-ga4-manual-entry').css({
             'background': '#f0f7ff', 'border': '2px solid #1A5BFA',
@@ -261,21 +278,21 @@
                 var $select = $('#tkd-gsc-property-select');
                 $select.empty();
                 if (response.success && response.data.sites && response.data.sites.length > 0) {
-                    $select.append('<option value="">Select a site...</option>');
+                    $select.append('<option value="">' + escHtml(tkdT('Select a site...')) + '</option>');
                     $.each(response.data.sites, function (i, site) {
                         var label = (site.siteUrl || '') + ' (' + (site.permissionLevel || '') + ')';
                         $select.append('<option value="' + escAttr(site.siteUrl || '') + '">' + escHtml(label) + '</option>');
                     });
                     $select.on('change', function () { $('#tkd-save-gsc-property').prop('disabled', !$(this).val()); });
                 } else if (!response.success && response.data) {
-                    $('#tkd-gsc-error-message').html(typeof response.data === 'object' ? response.data.message : response.data);
+                    $('#tkd-gsc-error-message').text(typeof response.data === 'object' ? response.data.message : response.data);
                     $('#tkd-gsc-error').show();
-                    $select.append('<option value="">No sites found</option>');
+                    $select.append('<option value="">' + escHtml(tkdT('No sites found')) + '</option>');
                 } else {
-                    $select.append('<option value="">No sites found</option>');
+                    $select.append('<option value="">' + escHtml(tkdT('No sites found')) + '</option>');
                 }
             },
-            error: function () { $('#tkd-gsc-property-select').empty().append('<option value="">Failed to load sites</option>'); }
+            error: function () { $('#tkd-gsc-property-select').empty().append('<option value="">' + escHtml(tkdT('Failed to load sites')) + '</option>'); }
         });
     }
 
@@ -283,20 +300,20 @@
 
     function saveGSCManualProperty() {
         var u = $('#tkd-gsc-manual-url').val().trim();
-        if (!u) { alert('Please enter a Search Console property URL.'); return; }
+        if (!u) { alert(tkdT('Please enter a Search Console property URL.')); return; }
         doSaveGSCProperty(u, $(this));
     }
 
     function doSaveGSCProperty(siteUrl, $btn) {
-        $btn.prop('disabled', true).html('<span class="tkd-spinner"></span> Saving...');
+        $btn.prop('disabled', true).html('<span class="tkd-spinner"></span> ' + turnkeydir_analytics_params.i18n.saving);
         $.ajax({
             url: turnkeydir_analytics_params.ajax_url, type: 'POST',
             data: { action: 'turnkeydir_save_gsc_property', nonce: turnkeydir_analytics_params.nonce, site_url: siteUrl },
             success: function (r) {
                 if (r.success) { location.reload(); }
-                else { alert(typeof r.data === 'object' ? r.data.message || r.data : r.data); $btn.prop('disabled', false).text('Save & Continue'); }
+                else { alert(typeof r.data === 'object' ? r.data.message || r.data : r.data); $btn.prop('disabled', false).text(tkdT('Save & Continue')); }
             },
-            error: function () { alert('Failed to save. Please try again.'); $btn.prop('disabled', false).text('Save & Continue'); }
+            error: function () { alert(tkdT('Failed to save. Please try again.')); $btn.prop('disabled', false).text(tkdT('Save & Continue')); }
         });
     }
 
@@ -615,7 +632,7 @@
                     '<span class="tkd-country-flag">' + flag + '</span>' +
                     '<div class="tkd-country-info">' +
                         '<div class="tkd-country-name">' + escHtml(name) + '</div>' +
-                        '<div class="tkd-country-sessions">' + formatNumber(sessions) + ' sessions</div>' +
+                        '<div class="tkd-country-sessions">' + escHtml(tkdT('%s sessions', formatNumber(sessions))) + '</div>' +
                     '</div>' +
                     '<span class="tkd-country-badge">' + formatNumber(users) + '</span>' +
                 '</div>'
@@ -759,7 +776,8 @@
         if (!str) return '';
         var div = document.createElement('div');
         div.appendChild(document.createTextNode(str));
-        return div.innerHTML;
+        // Also escape quotes: the result is used inside attribute values too.
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function escAttr(str) {

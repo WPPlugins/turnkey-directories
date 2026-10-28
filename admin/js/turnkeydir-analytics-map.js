@@ -12,6 +12,17 @@
 (function () {
     'use strict';
 
+    // Translated UI text (keys are the English strings; see turnkeydir_admin_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirAdminI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     var mapInstance = null;
 
     window.turnkeydirRenderMap = function (countries) {
@@ -96,9 +107,9 @@
                     tooltip.html(
                         '<div style="padding:6px 10px;font-size:12px;line-height:1.5">' +
                             '<strong style="font-size:13px">' + name + '</strong><br>' +
-                            '<span style="color:#93c5fd">Users:</span> ' + d.users.toLocaleString() + '<br>' +
-                            '<span style="color:#93c5fd">Sessions:</span> ' + d.sessions.toLocaleString() + '<br>' +
-                            '<span style="color:#93c5fd">Clicks:</span> ' + d.clicks.toLocaleString() +
+                            '<span style="color:#93c5fd">' + tkdT('Users:') + '</span> ' + d.users.toLocaleString() + '<br>' +
+                            '<span style="color:#93c5fd">' + tkdT('Sessions:') + '</span> ' + d.sessions.toLocaleString() + '<br>' +
+                            '<span style="color:#93c5fd">' + tkdT('Clicks:') + '</span> ' + d.clicks.toLocaleString() +
                         '</div>'
                     );
                 }

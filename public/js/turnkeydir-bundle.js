@@ -2,6 +2,19 @@
  * Public JavaScript for TurnKey Directories 2.0
  * Theme-compatible version that prevents conflicts
  */
+
+// Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+// Declared at top level because the TURNKEYDIRLazyLoader class below sits outside the IIFE.
+var tkdT = function (text) {
+    var dict = window.turnkeydirI18n;
+    var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+    var args = Array.prototype.slice.call(arguments, 1), i = 0;
+    return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+        var v = n ? args[n - 1] : args[i++];
+        return v === undefined ? m : String(v);
+    }) : out;
+};
+
 (function($) {
     'use strict';
     
@@ -48,8 +61,7 @@
         // Initialize read more/less buttons
         initReadMoreButtons();
         
-        // Initialize hours dropdown
-        initHoursDropdown();
+        // (The listing hours dropdown is handled by turnkeydir-single-listing.js.)
         
         // Initialize image interaction
         initImageInteraction();
@@ -86,7 +98,7 @@
             $full.hide();
             $readMoreText.show();
             $readLessText.hide();
-            $button.removeClass('expanded');
+            $button.removeClass('expanded').attr('aria-expanded', 'false');
             $chevron.css('transform', 'rotate(0deg)');
         } else {
             // Expand
@@ -94,49 +106,9 @@
             $full.show();
             $readMoreText.hide();
             $readLessText.show();
-            $button.addClass('expanded');
+            $button.addClass('expanded').attr('aria-expanded', 'true');
             $chevron.css('transform', 'rotate(180deg)');
         }
-    }
-
-    /**
-     * Initialize hours dropdown functionality
-     */
-    function initHoursDropdown() {
-        $(document).on('click', '.glass-status-badge.hours-clickable', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            
-            const $container = $(this).closest('.glass-hours-container');
-            const $dropdown = $(this).siblings('.glass-hours-dropdown');
-            const $arrow = $(this).find('.glass-dropdown-arrow');
-            
-            if ($dropdown.hasClass('show')) {
-                // Close dropdown - use CSS transitions (no slideUp)
-                $container.removeClass('active');
-                $dropdown.removeClass('active show');
-                $arrow.css('transform', 'rotate(0deg)');
-            } else {
-                // Close other dropdowns first
-                $('.glass-hours-container').removeClass('active');
-                $('.glass-hours-dropdown').removeClass('active show');
-                $('.glass-dropdown-arrow').css('transform', 'rotate(0deg)');
-                
-                // Open this dropdown - use CSS transitions (no slideDown)
-                $container.addClass('active');
-                $dropdown.addClass('active show');
-                $arrow.css('transform', 'rotate(180deg)');
-            }
-        });
-        
-        // Close dropdown when clicking outside
-        $(document).on('click', function(e) {
-            if (!$(e.target).closest('.glass-hours-container').length) {
-                $('.glass-hours-container').removeClass('active');
-                $('.glass-hours-dropdown').removeClass('active show');
-                $('.glass-dropdown-arrow').css('transform', 'rotate(0deg)');
-            }
-        });
     }
 
     /**
@@ -171,7 +143,7 @@
             } else {
                 // Fallback for browsers that don't support Web Share API
                 copyToClipboard(url);
-                showToast('Link copied to clipboard!');
+                showToast(tkdT('Link copied to clipboard!'));
             }
         };
         
@@ -221,12 +193,6 @@
      * Initialize listing page functionality
      */
     function initListingPage() {
-        // Use event delegation to handle share button clicks
-        $(document).on('click', '.tkd-share-button', function(e) {
-            e.preventDefault();
-            shareBusinessListing();
-        });
-        
         // Fire custom event for theme integration
         $(document).trigger('turnkeydir_listing_initialized');
     }
@@ -235,14 +201,13 @@
      * Initialize directory page functionality
      */
     function initDirectoryPage() {
-        // Add any filtering or sorting features here
-        
         // Fire custom event for theme integration
         $(document).trigger('turnkeydir_directory_initialized');
     }
     
     /**
-     * Share the current business listing
+     * Share the current business listing (exposed as
+     * window.TURNKEYDIR.shareBusinessListing for themes).
      */
     function shareBusinessListing() {
         const url = window.location.href;
@@ -257,7 +222,7 @@
             });
         } else {
             // Fallback for browsers that don't support Web Share API
-            prompt('Share this business listing:', url);
+            prompt(tkdT('Share this business listing:'), url);
         }
     }
     
@@ -384,12 +349,12 @@
         const category = currentPath.split('/')[1] || 'business';
         
         const suggestions = [
-            query + ' near me',
-            'top rated ' + query,
-            'best ' + query,
-            query + ' reviews',
-            'certified ' + query,
-            query + ' services'
+            tkdT('%s near me', query),
+            tkdT('top rated %s', query),
+            tkdT('best %s', query),
+            tkdT('%s reviews', query),
+            tkdT('certified %s', query),
+            tkdT('%s services', query)
         ];
         
         return suggestions.slice(0, 4);
@@ -438,7 +403,7 @@
         const category = currentPath.split('/')[1] || '';
         const ajaxUrl = window.turnkeydir_ajax?.ajax_url || '/wp-admin/admin-ajax.php';
         
-        $stateSelect.prop('disabled', true).html('<option value="">Loading...</option>');
+        $stateSelect.prop('disabled', true).html('<option value="">' + escapeHtml(tkdT('Loading...')) + '</option>');
         resetCitySelect($citySelect);
         
         $.ajax({
@@ -454,11 +419,11 @@
                 if (response.success) {
                     populateStateSelect(response.data, $stateSelect);
                 } else {
-                    $stateSelect.html('<option value="">No states found</option>');
+                    $stateSelect.html('<option value="">' + escapeHtml(tkdT('No states found')) + '</option>');
                 }
             },
             error: function() {
-                $stateSelect.html('<option value="">Error loading states</option>');
+                $stateSelect.html('<option value="">' + escapeHtml(tkdT('Error loading states')) + '</option>');
             },
             complete: function() {
                 $stateSelect.prop('disabled', false);
@@ -474,7 +439,7 @@
         const category = currentPath.split('/')[1] || '';
         const ajaxUrl = window.turnkeydir_ajax?.ajax_url || '/wp-admin/admin-ajax.php';
         
-        $citySelect.prop('disabled', true).html('<option value="">Loading...</option>');
+        $citySelect.prop('disabled', true).html('<option value="">' + escapeHtml(tkdT('Loading...')) + '</option>');
         
         $.ajax({
             url: ajaxUrl,
@@ -490,11 +455,11 @@
                 if (response.success) {
                     populateCitySelect(response.data, $citySelect);
                 } else {
-                    $citySelect.html('<option value="">No cities found</option>');
+                    $citySelect.html('<option value="">' + escapeHtml(tkdT('No cities found')) + '</option>');
                 }
             },
             error: function() {
-                $citySelect.html('<option value="">Error loading cities</option>');
+                $citySelect.html('<option value="">' + escapeHtml(tkdT('Error loading cities')) + '</option>');
             },
             complete: function() {
                 $citySelect.prop('disabled', false);
@@ -506,7 +471,7 @@
      * Populate state select with options
      */
     function populateStateSelect(states, $stateSelect) {
-        let options = '<option value="">All States/Regions</option>';
+        let options = '<option value="">' + escapeHtml(tkdT('All States/Regions')) + '</option>';
         
         states.forEach(function(state) {
             options += '<option value="' + escapeHtml(state.state) + '">' + 
@@ -521,7 +486,7 @@
      * Populate city select with options
      */
     function populateCitySelect(cities, $citySelect) {
-        let options = '<option value="">All Cities</option>';
+        let options = '<option value="">' + escapeHtml(tkdT('All Cities')) + '</option>';
         
         cities.forEach(function(city) {
             options += '<option value="' + escapeHtml(city.city) + '">' + 
@@ -536,12 +501,12 @@
      * Reset location selects
      */
     function resetLocationSelects($stateSelect, $citySelect) {
-        $stateSelect.prop('disabled', true).html('<option value="">Select Country First</option>');
+        $stateSelect.prop('disabled', true).html('<option value="">' + escapeHtml(tkdT('Select Country First')) + '</option>');
         resetCitySelect($citySelect);
     }
     
     function resetCitySelect($citySelect) {
-        $citySelect.prop('disabled', true).html('<option value="">Select State First</option>');
+        $citySelect.prop('disabled', true).html('<option value="">' + escapeHtml(tkdT('Select State First')) + '</option>');
     }
     
     /**
@@ -574,13 +539,13 @@
             
             // Check if geolocation is supported
             if (!navigator.geolocation) {
-                showToast('Geolocation is not supported by this browser');
+                showToast(tkdT('Geolocation is not supported by this browser'));
                 return;
             }
             
             // Update button state
             $btn.prop('disabled', true);
-            $btn.find('span').text('Finding...');
+            $btn.find('span').text(tkdT('Finding...'));
             $btn.find('i').removeClass('fa-location-arrow').addClass('fa-spinner fa-spin');
             
             navigator.geolocation.getCurrentPosition(
@@ -631,24 +596,24 @@
         // Reset button state
         resetGeolocationButton($btn, originalText);
         
-        showToast('Found your location! Showing nearby businesses.');
+        showToast(tkdT('Found your location! Showing nearby businesses.'));
     }
     
     /**
      * Handle geolocation error
      */
     function handleGeolocationError(error, $btn, originalText) {
-        let message = 'Could not get your location';
+        let message = tkdT('Could not get your location');
         
         switch(error.code) {
             case error.PERMISSION_DENIED:
-                message = 'Location access denied. Please enable location services.';
+                message = tkdT('Location access denied. Please enable location services.');
                 break;
             case error.POSITION_UNAVAILABLE:
-                message = 'Location information is unavailable.';
+                message = tkdT('Location information is unavailable.');
                 break;
             case error.TIMEOUT:
-                message = 'Location request timed out.';
+                message = tkdT('Location request timed out.');
                 break;
         }
         
@@ -980,7 +945,23 @@ class TURNKEYDIRLazyLoader {
         const reviews = parseInt(business.reviews) || 0;
         const sponsored = business.sponsored == '1';
         const claimed = business.claimed == '1';
-        const imageUrl = business.mapillary_image_url || business.image_url || business.photo || '';
+        // Image chosen on the server (owner image, street view, imported
+        // photo): image_url is always a picture; embed_url is the Mapillary
+        // viewer, shown while a street view has no picture yet.
+        let imageUrl = String(business.image_url || business.photo || '').trim();
+        let embedUrl = String(business.embed_url || '').trim();
+        if (imageUrl.indexOf('mapillary.com/embed') !== -1) {
+            // Data from an older version sent the viewer page as the image.
+            embedUrl = embedUrl || imageUrl;
+            imageUrl = '';
+        }
+        if (imageUrl || !/^https:\/\/(www\.)?mapillary\.com\/embed\?/i.test(embedUrl)) {
+            embedUrl = '';
+        }
+        const streetView = typeof business.image_source === 'string'
+            ? business.image_source === 'mapillary'
+            : !!business.mapillary_image_url;
+        const streetViewBadge = streetView ? '<div class="tkd-mapillary-badge" style="position: absolute; bottom: 12px; left: 12px; background: rgba(0, 0, 0, 0.75); color: white; padding: 6px 10px; border-radius: 16px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px;"><i class="fas fa-street-view"></i> ' + this.escapeHtml(tkdT('Street View')) + '</div>' : '';
         
         // Get dynamic colors from global turnkeydirColors object (set in template)
         const colors = window.turnkeydirColors || {
@@ -1009,14 +990,19 @@ class TURNKEYDIRLazyLoader {
                         <!-- Business Image -->
                         <div class="tkd-card-image" style="width: 100% !important; height: 160px !important; background-size: cover !important; background-position: center !important; position: relative !important; border-radius: 12px !important; overflow: hidden !important; margin-bottom: 10px !important; background: ${colors.mainBackground};">
                 ${imageUrl ? `
-                    <img src="${this.escapeHtml(imageUrl)}" alt="${this.escapeHtml(business.business_name)}" 
+                    <img src="${this.escapeHtml(imageUrl)}" alt="${this.escapeHtml(business.business_name)}"
                                      style="width: 100% !important; height: 100% !important; object-fit: cover !important;">
-                                ${business.mapillary_image_url ? '<div class="tkd-mapillary-badge" style="position: absolute; bottom: 12px; left: 12px; background: rgba(0, 0, 0, 0.75); color: white; padding: 6px 10px; border-radius: 16px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px;"><i class="fas fa-street-view"></i> Street View</div>' : ''}
+                                ${streetViewBadge}
+                ` : embedUrl ? `
+                    <iframe src="${this.escapeHtml(embedUrl)}" title="${this.escapeHtml(tkdT('Street view of %s', business.business_name))}"
+                            style="width: 100% !important; height: 100% !important; border: 0 !important;"
+                            loading="lazy" allowfullscreen></iframe>
+                                ${streetViewBadge}
                 ` : `
                                 <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: ${textColorTertiary};">
                         <div style="text-align: center;">
                             <i class="fas fa-building" style="font-size: 24px; display: block; margin-bottom: 8px;"></i>
-                            <span style="font-size: 12px;">No Image Available</span>
+                            <span style="font-size: 12px;">${this.escapeHtml(tkdT('No Image Available'))}</span>
                         </div>
                     </div>
                 `}
@@ -1031,8 +1017,8 @@ class TURNKEYDIRLazyLoader {
                  
                          <!-- Inline Badges -->
                          <div class="tkd-social-badges" style="display: flex !important; flex-wrap: nowrap !important; gap: 4px !important; margin-bottom: 4px !important; overflow: hidden !important;">
-                            ${sponsored ? `<span class="tkd-badge tkd-badge-sponsored" style="display: inline-flex !important; align-items: center !important; gap: 4px !important; padding: 4px 10px !important; border-radius: 12px !important; font-size: 11px !important; font-weight: 600 !important; background: rgba(255, 152, 0, 0.15) !important; color: #f57c00 !important; border: 1px solid rgba(255, 152, 0, 0.4) !important;"><i class="fas fa-dollar-sign" style="font-size: 10px !important;"></i> Sponsored</span>` : ''}
-                            ${claimed ? `<span class="tkd-badge tkd-badge-claimed" style="display: inline-flex !important; align-items: center !important; gap: 4px !important; padding: 4px 10px !important; border-radius: 12px !important; font-size: 11px !important; font-weight: 600 !important; background: rgba(33, 150, 243, 0.15) !important; color: #2196f3 !important; border: 1px solid rgba(33, 150, 243, 0.4) !important;"><i class="fas fa-shield-alt" style="font-size: 10px !important;"></i> Claimed</span>` : ''}
+                            ${sponsored ? `<span class="tkd-badge tkd-badge-sponsored" style="display: inline-flex !important; align-items: center !important; gap: 4px !important; padding: 4px 10px !important; border-radius: 12px !important; font-size: 11px !important; font-weight: 600 !important; background: rgba(255, 152, 0, 0.15) !important; color: #f57c00 !important; border: 1px solid rgba(255, 152, 0, 0.4) !important;"><i class="fas fa-dollar-sign" style="font-size: 10px !important;"></i> ${this.escapeHtml(tkdT('Sponsored'))}</span>` : ''}
+                            ${claimed ? `<span class="tkd-badge tkd-badge-claimed" style="display: inline-flex !important; align-items: center !important; gap: 4px !important; padding: 4px 10px !important; border-radius: 12px !important; font-size: 11px !important; font-weight: 600 !important; background: rgba(33, 150, 243, 0.15) !important; color: #2196f3 !important; border: 1px solid rgba(33, 150, 243, 0.4) !important;"><i class="fas fa-shield-alt" style="font-size: 10px !important;"></i> ${this.escapeHtml(tkdT('Claimed'))}</span>` : ''}
                          </div>
                 
                         <!-- Rating -->
@@ -1067,7 +1053,7 @@ class TURNKEYDIRLazyLoader {
                        rel="noopener"
                                class="tkd-view-details tkd-btn-primary" 
                                style="display: block; background: linear-gradient(135deg, ${colors.accentColor}, rgba(${colors.accentR}, ${colors.accentG}, ${colors.accentB}, 0.8)) !important; color: white !important; padding: 12px 20px !important; border-radius: 12px !important; text-decoration: none !important; font-size: 14px !important; font-weight: 600 !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; border: none !important; cursor: pointer !important; transition: all 0.3s ease !important; box-shadow: 0 4px 12px rgba(${colors.accentR}, ${colors.accentG}, ${colors.accentB}, 0.3) !important;">
-                        View Details <i class="fas fa-arrow-right" style="margin-left: 4px;"></i>
+                        ${this.escapeHtml(tkdT('View Details'))} <i class="fas fa-arrow-right" style="margin-left: 4px;"></i>
                     </a>
                         </div>
                     </div>
@@ -1107,7 +1093,7 @@ class TURNKEYDIRLazyLoader {
         
         starsHTML += `<span style="margin-left: 8px; font-size: 14px; color: ${textColorSecondary}; font-weight: 500;">${rating.toFixed(1)}</span>`;
         if (reviews > 0) {
-            starsHTML += `<span style="margin-left: 4px; font-size: 13px; color: ${textColorTertiary};">(${reviews.toLocaleString()} reviews)</span>`;
+            starsHTML += `<span style="margin-left: 4px; font-size: 13px; color: ${textColorTertiary};">${this.escapeHtml(tkdT('(%s reviews)', reviews.toLocaleString()))}</span>`;
         }
         
         return starsHTML;
@@ -1211,33 +1197,13 @@ class TURNKEYDIRLazyLoader {
         });
     }
     
-    createBusinessCardSkeleton(business) {
-        const card = document.createElement('div');
-        card.className = 'tkd-business-card';
-        card.dataset.lazy = 'true';
-        card.dataset.businessId = business.id;
-        card.dataset.businessSlug = business.slug;
-        
-        // Add skeleton loader
-        card.innerHTML = `
-            <div class="tkd-skeleton-loader">
-                <div class="tkd-skeleton-line tkd-skeleton-title"></div>
-                <div class="tkd-skeleton-line tkd-skeleton-subtitle"></div>
-                <div class="tkd-skeleton-line tkd-skeleton-text"></div>
-                <div class="tkd-skeleton-line tkd-skeleton-text short"></div>
-            </div>
-        `;
-        
-        return card;
-    }
-    
     showLoadingIndicator() {
         if (!this.loadingIndicator) {
             this.loadingIndicator = document.createElement('div');
             this.loadingIndicator.className = 'tkd-loading-more';
             this.loadingIndicator.innerHTML = `
                 <div class="tkd-spinner"></div>
-                <span>Loading more businesses...</span>
+                <span>${this.escapeHtml(tkdT('Loading more businesses...'))}</span>
             `;
         }
         
@@ -1256,7 +1222,7 @@ class TURNKEYDIRLazyLoader {
         const errorElement = document.createElement('div');
         errorElement.className = 'tkd-load-more-error';
         errorElement.innerHTML = `
-            <p>Failed to load more businesses. <a href="#" class="tkd-retry-load">Try again</a></p>
+            <p>${this.escapeHtml(tkdT('Failed to load more businesses.'))} <a href="#" class="tkd-retry-load">${this.escapeHtml(tkdT('Try again'))}</a></p>
         `;
         
         if (this.sentinel && this.sentinel.parentNode) {
@@ -1354,12 +1320,6 @@ class TURNKEYDIRLazyLoader {
             .replace(/'/g, '&#039;');
     }
     
-    truncateText(text, wordLimit) {
-        const words = text.split(' ');
-        if (words.length <= wordLimit) return text;
-        return words.slice(0, wordLimit).join(' ') + '...';
-    }
-    
     hideSentinel() {
         if (this.sentinel) {
             this.sentinel.style.display = 'none';
@@ -1370,9 +1330,9 @@ class TURNKEYDIRLazyLoader {
         card.innerHTML = `
             <div class="tkd-error-card">
                 <i class="fas fa-exclamation-triangle"></i>
-                <p>Failed to load business details</p>
+                <p>${this.escapeHtml(tkdT('Failed to load business details'))}</p>
                 <button class="tkd-retry-btn" type="button">
-                    Retry
+                    ${this.escapeHtml(tkdT('Retry'))}
                 </button>
             </div>
         `;

@@ -19,18 +19,18 @@ if (!defined('ABSPATH')) {
 }
 ?>
 
-<!-- Contact Information Glass Card -->
+<?php // Contact Information Glass Card ?>
 <div class="glass-card-wrapper position-center">
     <div class="glass-card-top">
         <div class="glass-border-overlay-1"></div>
         <div class="glass-border-overlay-2"></div>
         <div class="glass-card-content">
             <div class="glass-section-header">
-                <h3><i class="fas fa-address-book"></i> Contact Information</h3>
+                <h3><i class="fas fa-address-book"></i> <?php esc_html_e('Contact Information', 'turnkey-directories'); ?></h3>
             </div>
             <div class="glass-section-content">
                 <div class="glass-contact-grid">
-                    <!-- Phone Number -->
+                    <?php // Phone Number ?>
                     <?php if (!empty($phone)): ?>
                         <div class="glass-contact-item">
                             <i class="fas fa-phone"></i>
@@ -38,7 +38,7 @@ if (!defined('ABSPATH')) {
                         </div>
                     <?php endif; ?>
                     
-                    <!-- Address -->
+                    <?php // Address ?>
                     <?php if (!empty($address_display)): ?>
                         <div class="glass-contact-item">
                             <i class="fas fa-map-marker-alt"></i>
@@ -46,26 +46,29 @@ if (!defined('ABSPATH')) {
                         </div>
                     <?php endif; ?>
                     
-                    <!-- Distance from Center -->
+                    <?php // Distance from Center ?>
                     <?php if (!empty($real_distance)): ?>
                         <div class="glass-contact-item glass-distance-item">
                             <i class="fas fa-location-arrow"></i>
                             <div class="glass-distance-content">
                                 <span class="glass-distance-main"><?php echo esc_html($real_distance); ?> • <?php echo esc_html($distance_km); ?></span>
-                                <span class="glass-distance-label">from <?php echo esc_html($city); ?> center</span>
+                                <span class="glass-distance-label"><?php
+                                    /* translators: %s: city name */
+                                    echo esc_html(sprintf(__('from %s center', 'turnkey-directories'), $city));
+                                ?></span>
                             </div>
                         </div>
                     <?php endif; ?>
                     
-                    <!-- Website -->
+                    <?php // Website ?>
                     <?php if (!empty($website)): ?>
                         <div class="glass-contact-item">
                             <i class="fas fa-globe"></i>
-                            <a href="<?php echo esc_url($website); ?>" target="_blank"><?php echo esc_html(str_replace(['http://', 'https://'], '', $website)); ?></a>
+                            <a href="<?php echo esc_url($website); ?>" target="_blank" rel="noopener"><?php echo esc_html(str_replace(['http://', 'https://'], '', $website)); ?></a>
                         </div>
                     <?php endif; ?>
                     
-                    <!-- Email -->
+                    <?php // Email ?>
                     <?php if (!empty($email)): ?>
                         <div class="glass-contact-item">
                             <i class="fas fa-envelope"></i>

@@ -13,9 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Check if wizard is completed
 $wizard_completed = get_option('turnkeydir_wizard_completed', false);
-// Default to setup wizard if not completed, otherwise settings.
-// Read-only view routing (which tab body to render) — no state change.
-$current_tab = isset($_GET['tab']) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ($wizard_completed ? 'settings' : 'setup-wizard'); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view routing.
+// Default to setup wizard if not completed, otherwise settings. The rule
+// lives in turnkeydir_admin_current_tab() so the asset loaders (Free and
+// add-ons) agree with the tab rendered here; it returns '' only off the
+// dashboard page, which the fallback covers.
+$current_tab = turnkeydir_admin_current_tab();
+if ( '' === $current_tab ) {
+    $current_tab = $wizard_completed ? 'settings' : 'setup-wizard';
+}
 
 // Core tabs. Add-ons register additional tabs via the `turnkeydir_admin_tabs`
 // filter below; when no add-on is active they simply don't appear.

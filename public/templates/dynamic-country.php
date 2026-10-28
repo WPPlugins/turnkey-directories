@@ -36,80 +36,23 @@ global $wpdb, $wp_query;
 $category = get_query_var('turnkeydir_category');
 $country = get_query_var('turnkeydir_country'); 
 
-// Clean up parameters for display
-$category_clean = ucwords(str_replace('-', ' ', $category));
-$country_clean = ucwords(str_replace('-', ' ', $country));
+// Stored values for this route (resolved by TURNKEYDIR_Router): used for
+// the database queries below, so full-name countries ("United Kingdom")
+// and codes ("US") both match.
+$category_db = turnkeydir_route_value('niche');
+$country_db  = turnkeydir_route_value('country');
+$country_code = $country_db;
 
-// Get the proper display name for the country (for UI display)
-// Simple mapping for common country codes
-$country_display_map = array(
-    'us' => 'United States',
-    'ca' => 'Canada', 
-    'uk' => 'United Kingdom',
-    'au' => 'Australia',
-    'de' => 'Germany',
-    'fr' => 'France',
-    'it' => 'Italy',
-    'es' => 'Spain',
-    'br' => 'Brazil',
-    'mx' => 'Mexico'
-);
-
-// #region agent log - CRITICAL FIX: Map full country names to ISO codes for database lookup
-// This fixes the staging issue where URLs use 'united-states-of-america' but database has 'US'
-$country_url_to_code = array(
-    'united-states-of-america' => 'US',
-    'united-states' => 'US',
-    'usa' => 'US',
-    'us' => 'US',
-    'canada' => 'CA',
-    'ca' => 'CA',
-    'united-kingdom' => 'UK',
-    'uk' => 'UK',
-    'australia' => 'AU',
-    'au' => 'AU',
-    'germany' => 'DE',
-    'de' => 'DE',
-    'france' => 'FR',
-    'fr' => 'FR',
-    'italy' => 'IT',
-    'it' => 'IT',
-    'spain' => 'ES',
-    'es' => 'ES',
-    'brazil' => 'BR',
-    'br' => 'BR',
-    'mexico' => 'MX',
-    'mx' => 'MX'
-);
-
-// Normalize country from URL to ISO code for database queries
-$country_normalized = strtolower($country);
-$country_code = isset($country_url_to_code[$country_normalized]) ? $country_url_to_code[$country_normalized] : strtoupper($country);
-// #endregion
-
-// Also create reverse lookup for display names from full country URLs
-$country_url_to_display = array(
-    'united-states-of-america' => 'United States',
-    'united-states' => 'United States',
-    'usa' => 'United States'
-);
-
-// Get display name: check short code map first, then URL map, then format URL
-if (isset($country_display_map[$country])) {
-    $country_display = $country_display_map[$country];
-} elseif (isset($country_url_to_display[$country_normalized])) {
-    $country_display = $country_url_to_display[$country_normalized];
-} else {
-    $country_display = ucwords(str_replace('-', ' ', $country));
-}
-
-// Define category for database queries (needed early for debug)
-$category_db = ucwords(str_replace('-', ' ', $category));
-$country_db = $country_code; // Use normalized ISO code instead of raw URL value
+// Display names
+$category_clean  = turnkeydir_route_label('niche');
+$country_display = turnkeydir_route_label('country');
+$country_clean   = $country_display;
 
 // SEO-optimized page title and meta
-$page_title = "Best " . $category_clean . " in " . $country_clean . " - National Directory";
-$meta_description = "Find top-rated " . strtolower($category_clean) . " across " . $country_clean . ". Browse businesses in all states and cities with customer reviews and ratings.";
+/* translators: 1: business category, 2: country. */
+$page_title = sprintf( __( 'Best %1$s in %2$s - National Directory', 'turnkey-directories' ), $category_clean, $country_clean );
+/* translators: 1: business category (lower case), 2: country. */
+$meta_description = sprintf( __( 'Find top-rated %1$s across %2$s. Browse businesses in all states and cities with customer reviews and ratings.', 'turnkey-directories' ), strtolower($category_clean), $country_clean );
 
 // Pagination and filters
 // SECURITY FIX: Enhanced input validation with length limits
@@ -159,19 +102,9 @@ if (isset($_GET['state'])) {
 // Country lookup fixed: URL 'us' → Database 'US' (simple uppercase conversion)
 // Statistics now working correctly - debug code removed
 
-// Get country-wide business data
-$businesses = TURNKEYDIR_Dynamic_Routing::get_country_businesses($category, $country, $per_page, $offset, array(
-    'rating_filter' => $rating_filter,
-    'search_term' => $search_term,
-    'sort_by' => $sort_by,
-    'state_filter' => $state_filter
-));
-
-// Get top rated businesses across entire country (showcase section)
-$top_rated_businesses = TURNKEYDIR_Dynamic_Routing::get_country_businesses($category, $country, 6, 0, array(
-    'sort_by' => 'rating',
-    'rating_filter' => 4.0 // Show 4.0+ star businesses in top rated showcase (adjusted from 4.5)
-));
+// The country page lists states and cities, not listings: it doesn't run
+// the listing queries (get_country_businesses()) whose results it never
+// showed.
 
 // Get top 6 states with highest business counts (matching cities layout)
 $country_states = TURNKEYDIR_Dynamic_Routing::get_country_states($category, $country, 6);
@@ -181,7 +114,7 @@ global $wpdb;
 $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
 // $category_db and $country_db already defined above
 
-$popular_cities = $wpdb->get_results($wpdb->prepare(
+$popular_cities = turnkeydir_cached_db_results($wpdb->prepare(
     "SELECT 
         city, 
         state,
@@ -204,7 +137,7 @@ $popular_cities = $wpdb->get_results($wpdb->prepare(
 // unrated (rating = 0) listings would drag the mean down; this restricts
 // the average to rated rows and carries the rated-row count so the grid
 // can skip the rating stat for states with no rated businesses yet.
-$state_rating_rows = $wpdb->get_results($wpdb->prepare(
+$state_rating_rows = turnkeydir_cached_db_results($wpdb->prepare(
     "SELECT
         state,
         AVG(CASE WHEN rating > 0 THEN rating END) as rated_avg,
@@ -230,7 +163,7 @@ $country_stats = TURNKEYDIR_Dynamic_Routing::get_country_statistics($category, $
 
 // The shared statistics method still reports verified_count as 0 (it
 // predates the verified column), so count verified listings here directly.
-$verified_count = (int) $wpdb->get_var($wpdb->prepare(
+$verified_count = (int) turnkeydir_cached_db_var($wpdb->prepare(
     "SELECT COUNT(*) FROM {$table_name}
      WHERE business_niche = %s AND country = %s AND verified = 1",
     $category_db,
@@ -252,21 +185,13 @@ $avg_rating = round(floatval($avg_rating), 1);
 // Verified share of all listings; the stat tile renders only when non-zero.
 $verified_percentage = $total_count > 0 ? round(($verified_count / $total_count) * 100) : 0;
 
-// Set page title
-add_filter('wp_title', function($title) use ($page_title) {
-    return $page_title . ' | ' . get_bloginfo('name');
-});
-
-// Add meta description
-add_action('wp_head', function() use ($meta_description) {
-    echo '<meta name="description" content="' . esc_attr($meta_description) . '">' . "\n";
-});
+// Title, description, canonical and social tags: TURNKEYDIR_SEO.
 
 // Enqueue styles like state template for consistency. (The former
 // 'turnkeydir-public' enqueue here referenced a handle that is never
 // registered — removed in 3.1.1.)
 // PR-20 (audit §6, OffloadedContent ERROR): bundled under public/vendor/.
-wp_enqueue_style( 'turnkeydir-font-awesome', TURNKEYDIR_PLUGIN_URL . 'public/vendor/fontawesome/all.min.css', array(), '6.7.2' );
+// (Font Awesome is enqueued for every directory page by TURNKEYDIR_Public.)
 
 // wp.org review: this page's JavaScript is enqueued (not inlined). It carries
 // no per-page PHP data, so no wp_localize_script is needed.
@@ -304,39 +229,18 @@ if (strlen($accent_hex) == 6) {
     $accent_r = 255; $accent_g = 149; $accent_b = 0; // Fallback
 }
 
-// Enhanced meta tags
-add_action('wp_head', function() use ($page_title, $meta_description, $accent_color) {
-    // Mobile viewport meta
-    echo '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">' . "\n";
-    
-    // Open Graph Meta Tags  
-    echo '<meta property="og:title" content="' . esc_attr($page_title) . '">' . "\n";
-    echo '<meta property="og:description" content="' . esc_attr($meta_description) . '">' . "\n";
-    echo '<meta property="og:type" content="website">' . "\n";
-    echo '<meta property="og:url" content="' . esc_url(home_url(turnkeydir_request_uri())) . '">' . "\n";
-    
-    // Twitter Card Meta Tags
-    echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
-    echo '<meta name="twitter:title" content="' . esc_attr($page_title) . '">' . "\n";
-    echo '<meta name="twitter:description" content="' . esc_attr($meta_description) . '">' . "\n";
-    
-    // Theme color for mobile browsers
-    echo '<meta name="theme-color" content="' . esc_attr($accent_color) . '">' . "\n";
-    echo '<meta name="msapplication-TileColor" content="' . esc_attr($accent_color) . '">' . "\n";
-});
-
 turnkeydir_get_header();
 ?>
 
-<!-- Dynamic CSS Variables from Dashboard Settings -->
+<?php /* Dynamic CSS Variables from Dashboard Settings */ ?>
 <?php // v2.14.20: inline CSS block extracted to public/css/turnkeydir-country-template-1.css — see bin/extract-template-css.py. Enqueued globally. ?>
 
-<!-- Generic Directory Schema for All Business Types -->
+<?php /* Generic Directory Schema for All Business Types */ ?>
 <?php
 // SEO-critical JSON-LD schema built as a PHP array and emitted via wp_json_encode()
 // so all escaping is handled correctly (no esc_js/esc_html entity pollution inside
 // JSON, and </script> breakouts are neutralised by JSON_HEX_TAG).
-$current_url = home_url( turnkeydir_request_uri() );
+$current_url = turnkeydir_canonical_url();
 $home_url    = home_url( '/' );
 $site_name   = get_bloginfo( 'name' );
 
@@ -374,7 +278,7 @@ $breadcrumb_list = array(
         array(
             '@type'    => 'ListItem',
             'position' => 1,
-            'name'     => 'Home',
+            'name'     => __( 'Home', 'turnkey-directories' ),
             'item'     => $home_url,
         ),
         array(
@@ -403,18 +307,18 @@ $schema_array = array(
 echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>' . "\n";
 ?>
 
-<!-- Enhanced Main Content -->
+<?php /* Enhanced Main Content */ ?>
 <main class="tkd-city-page" role="main">
-    <!-- Isolated Plugin Container - Country page layout (no sidebars, centered main card) -->
+    <?php /* Isolated Plugin Container - Country page layout (no sidebars, centered main card) */ ?>
     <div class="glass-business-container" style="display: flex !important; justify-content: center !important; width: 100% !important; max-width: 1905px !important; margin: 0 auto !important; padding: 30px 20px 40px 20px !important; box-sizing: border-box !important;">
     
         <div class="glass-main-card" style="width: 100% !important; max-width: 1200px !important; margin: 0 auto !important; position: relative !important; z-index: 1 !important;">
         
-        <!-- Enhanced Breadcrumb Navigation -->
+        <?php /* Enhanced Breadcrumb Navigation */ ?>
         <?php // v2.14.26: inline styles win over Kadence's theme <a> !important rule, so the brand-accent breadcrumb color survives the cascade — same pattern as dynamic-city.php / dynamic-state.php. ?>
-        <nav class="tkd-breadcrumb" aria-label="Breadcrumb" style="display: flex; justify-content: center; text-align: center;">
+        <nav class="tkd-breadcrumb" aria-label="<?php esc_attr_e( 'Breadcrumb', 'turnkey-directories' ); ?>" style="display: flex; justify-content: center; text-align: center;">
             <ol style="display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; justify-content: center;">
-                <li><a href="<?php echo esc_url( home_url('/') ); ?>" style="color: var(--tkd-primary) !important; text-decoration: none; font-weight: 500;">Home</a></li>
+                <li><a href="<?php echo esc_url( home_url('/') ); ?>" style="color: var(--tkd-primary) !important; text-decoration: none; font-weight: 500;"><?php esc_html_e( 'Home', 'turnkey-directories' ); ?></a></li>
                 <li><span style="color: var(--tkd-text-color); opacity: 0.6;">›</span></li>
                 <li><a href="<?php echo esc_url( home_url('/' . $category) ); ?>" style="color: var(--tkd-primary) !important; text-decoration: none; font-weight: 500;"><?php echo esc_html($category_clean); ?></a></li>
                 <li><span style="color: var(--tkd-text-color); opacity: 0.6;">›</span></li>
@@ -422,22 +326,39 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
             </ol>
         </nav>
         
-        <!-- Enhanced Hero Header Section -->
+        <?php /* Enhanced Hero Header Section */ ?>
         <header class="tkd-hero-header">
-            <h1>Best <?php echo esc_html($category_clean); ?> in <?php echo esc_html($country_display); ?></h1>
+            <h1><?php
+                /* translators: 1: business category, 2: country. */
+                echo esc_html( sprintf( __( 'Best %1$s in %2$s', 'turnkey-directories' ), $category_clean, $country_display ) );
+            ?></h1>
         
             <p class="tkd-hero-subtitle">
-            Discover <?php echo esc_html( number_format($total_count) ); ?> top-rated <?php echo esc_html( strtolower($category_clean) ); ?> businesses
-            across <?php echo esc_html( number_format($states_count) ); ?> states<?php if ($avg_rating > 0): ?> with an average rating of <?php echo esc_html( $avg_rating ); ?> stars<?php endif; ?>.
+            <?php
+            /* translators: First line of the hero subtitle. 1: number of businesses, 2: business category (lower case). */
+            echo esc_html( sprintf( __( 'Discover %1$s top-rated %2$s businesses', 'turnkey-directories' ), number_format($total_count), strtolower($category_clean) ) );
+            ?>
+
+            <?php
+            if ($avg_rating > 0):
+                /* translators: Second line of the hero subtitle. 1: number of states, 2: average star rating. */
+                echo esc_html( sprintf( __( 'across %1$s states with an average rating of %2$s stars.', 'turnkey-directories' ), number_format($states_count), $avg_rating ) );
+            else:
+                /* translators: Second line of the hero subtitle. %s: number of states. */
+                echo esc_html( sprintf( __( 'across %s states.', 'turnkey-directories' ), number_format($states_count) ) );
+            endif;
+            ?>
+
         </p>
         
-            <!-- Country-wide Statistics Cards with Icons - NO data-value to prevent flickering -->
+            <?php /* Country-wide Statistics Cards with Icons - NO data-value to prevent flickering */ ?>
             <div class="tkd-hero-stats">
                 <div class="tkd-stat-item">
                     <i class="fas fa-building tkd-stat-icon"></i>
                     <span class="tkd-stat-text">
                         <span class="tkd-stat-number"><?php echo esc_html( number_format($total_count) ); ?></span>
-                        Total Businesses
+                        <?php esc_html_e( 'Total Businesses', 'turnkey-directories' ); ?>
+
                     </span>
                 </div>
                 
@@ -446,7 +367,8 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                     <i class="fas fa-star tkd-stat-icon"></i>
                     <span class="tkd-stat-text">
                         <span class="tkd-stat-number"><?php echo esc_html( $avg_rating ); ?></span>
-                        Average Rating
+                        <?php esc_html_e( 'Average Rating', 'turnkey-directories' ); ?>
+
                     </span>
                 </div>
                 <?php endif; ?>
@@ -455,7 +377,8 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                     <i class="fas fa-comments tkd-stat-icon"></i>
                     <span class="tkd-stat-text">
                         <span class="tkd-stat-number"><?php echo esc_html( number_format($total_reviews) ); ?></span>
-                        Total Reviews
+                        <?php esc_html_e( 'Total Reviews', 'turnkey-directories' ); ?>
+
                     </span>
                 </div>
                 
@@ -463,7 +386,8 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                     <i class="fas fa-map tkd-stat-icon"></i>
                     <span class="tkd-stat-text">
                         <span class="tkd-stat-number"><?php echo esc_html( number_format($states_count) ); ?></span>
-                        Regions
+                        <?php esc_html_e( 'Regions', 'turnkey-directories' ); ?>
+
                     </span>
                 </div>
                 
@@ -472,23 +396,27 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                     <i class="fas fa-check-circle tkd-stat-icon"></i>
                     <span class="tkd-stat-text">
                         <span class="tkd-stat-number"><?php echo esc_html( $verified_percentage ); ?>%</span>
-                        Verified
+                        <?php esc_html_e( 'Verified', 'turnkey-directories' ); ?>
+
                     </span>
                 </div>
                 <?php endif; ?>
             </div>
         </header>
         
-        <!-- Popular States Section - Main Focus for Country Pages -->
+        <?php /* Popular States Section - Main Focus for Country Pages */ ?>
         <?php if (!empty($country_states)): ?>
         <section class="tkd-cities-section">
             <div class="tkd-section-header">
                 <h2 class="tkd-section-title">
                     <i class="fas fa-map-marked-alt" style="color: rgba(255, 215, 0, 0.9); margin-right: 0.5rem;"></i>
-                    Popular States
+                    <?php esc_html_e( 'Popular States', 'turnkey-directories' ); ?>
+
                 </h2>
                 <p class="tkd-section-subtitle">
-                    Explore <?php echo esc_html(strtolower($category_clean)); ?> services in major states across <?php echo esc_html($country_display); ?>
+                    <?php
+                    /* translators: 1: business category (lower case), 2: country. */
+                    echo esc_html( sprintf( __( 'Explore %1$s services in major states across %2$s', 'turnkey-directories' ), strtolower($category_clean), $country_display ) ); ?>
                 </p>
             </div>
             
@@ -511,18 +439,18 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                     <div class="tkd-city-stats">
                         <div class="tkd-city-stat">
                             <span class="tkd-city-stat-number"><?php echo esc_html( number_format($business_count) ); ?></span>
-                            <span class="tkd-city-stat-label">businesses</span>
+                            <span class="tkd-city-stat-label"><?php esc_html_e( 'businesses', 'turnkey-directories' ); ?></span>
                         </div>
                         <?php if ($state_rated_count > 0): ?>
                         <div class="tkd-city-stat">
                             <span class="tkd-city-stat-number"><?php echo esc_html( $state_avg_rating ); ?></span>
-                            <span class="tkd-city-stat-label">avg rating</span>
+                            <span class="tkd-city-stat-label"><?php esc_html_e( 'avg rating', 'turnkey-directories' ); ?></span>
                         </div>
                         <?php endif; ?>
                         <?php if ($state_featured_count > 0): ?>
                         <div class="tkd-city-stat">
                             <span class="tkd-city-stat-number"><?php echo esc_html( number_format($state_featured_count) ); ?></span>
-                            <span class="tkd-city-stat-label">featured</span>
+                            <span class="tkd-city-stat-label"><?php esc_html_e( 'featured', 'turnkey-directories' ); ?></span>
                         </div>
                         <?php endif; ?>
                     </div>
@@ -530,7 +458,10 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                     <div class="tkd-city-actions">
                         <a href="<?php echo esc_url($state_url); ?>" target="_blank" rel="noopener noreferrer" class="tkd-city-explore-btn">
                             <i class="fas fa-arrow-right"></i>
-                            <span>Explore <?php echo esc_html($category_clean); ?></span>
+                            <span><?php
+                                /* translators: %s: business category. */
+                                echo esc_html( sprintf( __( 'Explore %s', 'turnkey-directories' ), $category_clean ) );
+                            ?></span>
                         </a>
                     </div>
                 </div>
@@ -539,14 +470,14 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
         </section>
         <?php endif; ?>
         
-        <!-- ENHANCED: Country Business Insights Section -->
+        <?php /* ENHANCED: Country Business Insights Section */ ?>
         <?php 
         // Get real insights data from database for country level
         global $wpdb;
         $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
         
         // Top states by average rating
-        $top_rated_states = $wpdb->get_results($wpdb->prepare(
+        $top_rated_states = turnkeydir_cached_db_results($wpdb->prepare(
             "SELECT state, AVG(rating) as avg_rating, COUNT(*) as business_count
              FROM {$table_name} 
              WHERE business_niche = %s AND country = %s AND rating > 0
@@ -558,7 +489,7 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
         ));
         
         // States with most reviews
-        $most_reviewed_states = $wpdb->get_results($wpdb->prepare(
+        $most_reviewed_states = turnkeydir_cached_db_results($wpdb->prepare(
             "SELECT state, SUM(reviews) as total_reviews, COUNT(*) as business_count
              FROM {$table_name} 
              WHERE business_niche = %s AND country = %s AND reviews > 0
@@ -570,7 +501,7 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
         ));
         
         // Busiest states (most businesses)
-        $busiest_states = $wpdb->get_results($wpdb->prepare(
+        $busiest_states = turnkeydir_cached_db_results($wpdb->prepare(
             "SELECT state, COUNT(*) as business_count, AVG(rating) as avg_rating
              FROM {$table_name} 
              WHERE business_niche = %s AND country = %s
@@ -587,21 +518,26 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                 <div class="tkd-section-header">
                     <h2 class="tkd-section-title">
                         <i class="fas fa-chart-line"></i>
-                        <?php echo esc_html($country_display); ?> Business Insights
+                        <?php
+                        /* translators: %s: country. */
+                        echo esc_html( sprintf( __( '%s Business Insights', 'turnkey-directories' ), $country_display ) ); ?>
+
                     </h2>
                     <p class="tkd-section-subtitle">
-                        Discover trends and patterns in <?php echo esc_html(strtolower($category_clean)); ?> businesses across <?php echo esc_html($country_display); ?>
+                        <?php
+                        /* translators: 1: business category (lower case), 2: country. */
+                        echo esc_html( sprintf( __( 'Discover trends and patterns in %1$s businesses across %2$s', 'turnkey-directories' ), strtolower($category_clean), $country_display ) ); ?>
                     </p>
                 </div>
                 
                 <div class="tkd-insights-grid">
-                    <!-- Top Rated States -->
+                    <?php /* Top Rated States */ ?>
                     <?php if (!empty($top_rated_states)): ?>
                     <div class="tkd-insight-card">
                         <div class="tkd-insight-header">
                             <i class="fas fa-star tkd-insight-icon top-rated"></i>
-                            <h3 class="tkd-insight-title">Highest Rated States</h3>
-                            <p class="tkd-insight-subtitle">States with the best average ratings</p>
+                            <h3 class="tkd-insight-title"><?php esc_html_e( 'Highest Rated States', 'turnkey-directories' ); ?></h3>
+                            <p class="tkd-insight-subtitle"><?php esc_html_e( 'States with the best average ratings', 'turnkey-directories' ); ?></p>
                         </div>
                         <div class="tkd-insight-content">
                             <?php foreach ($top_rated_states as $index => $state): ?>
@@ -609,7 +545,10 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                                 <span class="tkd-insight-rank"><?php echo esc_html( $index + 1 ); ?></span>
                                 <div class="tkd-insight-details">
                                     <span class="tkd-insight-name"><?php echo esc_html($state->state); ?></span>
-                                    <span class="tkd-insight-value"><?php echo esc_html( number_format($state->avg_rating, 1) ); ?> ★ avg</span>
+                                    <span class="tkd-insight-value"><?php
+                                        /* translators: %s: average star rating of the state. */
+                                        echo esc_html( sprintf( __( '%s ★ avg', 'turnkey-directories' ), number_format($state->avg_rating, 1) ) );
+                                    ?></span>
                                 </div>
                             </div>
                             <?php endforeach; ?>
@@ -617,13 +556,13 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                     </div>
                     <?php endif; ?>
                     
-                    <!-- Most Reviewed States -->
+                    <?php /* Most Reviewed States */ ?>
                     <?php if (!empty($most_reviewed_states)): ?>
                     <div class="tkd-insight-card">
                         <div class="tkd-insight-header">
                             <i class="fas fa-comments tkd-insight-icon most-reviewed"></i>
-                            <h3 class="tkd-insight-title">Most Customer Feedback</h3>
-                            <p class="tkd-insight-subtitle">States with highest review activity</p>
+                            <h3 class="tkd-insight-title"><?php esc_html_e( 'Most Customer Feedback', 'turnkey-directories' ); ?></h3>
+                            <p class="tkd-insight-subtitle"><?php esc_html_e( 'States with highest review activity', 'turnkey-directories' ); ?></p>
                         </div>
                         <div class="tkd-insight-content">
                             <?php foreach ($most_reviewed_states as $index => $state): ?>
@@ -631,7 +570,10 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                                 <span class="tkd-insight-rank"><?php echo esc_html( $index + 1 ); ?></span>
                                 <div class="tkd-insight-details">
                                     <span class="tkd-insight-name"><?php echo esc_html($state->state); ?></span>
-                                    <span class="tkd-insight-value"><?php echo esc_html( number_format($state->total_reviews) ); ?> reviews</span>
+                                    <span class="tkd-insight-value"><?php
+                                        /* translators: %s: total number of reviews in the state. */
+                                        echo esc_html( sprintf( __( '%s reviews', 'turnkey-directories' ), number_format($state->total_reviews) ) );
+                                    ?></span>
                                 </div>
                             </div>
                             <?php endforeach; ?>
@@ -639,13 +581,16 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                     </div>
                     <?php endif; ?>
                     
-                    <!-- Business Density -->
+                    <?php /* Business Density */ ?>
                     <?php if (!empty($busiest_states)): ?>
                     <div class="tkd-insight-card">
                         <div class="tkd-insight-header">
                             <i class="fas fa-building tkd-insight-icon business-density"></i>
-                            <h3 class="tkd-insight-title">Business Hubs</h3>
-                            <p class="tkd-insight-subtitle">States with most <?php echo esc_html(strtolower($category_clean)); ?> options</p>
+                            <h3 class="tkd-insight-title"><?php esc_html_e( 'Business Hubs', 'turnkey-directories' ); ?></h3>
+                            <p class="tkd-insight-subtitle"><?php
+                                /* translators: %s: business category (lower case). */
+                                echo esc_html( sprintf( __( 'States with most %s options', 'turnkey-directories' ), strtolower($category_clean) ) );
+                            ?></p>
                         </div>
                         <div class="tkd-insight-content">
                             <?php foreach ($busiest_states as $index => $state): ?>
@@ -653,7 +598,10 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
                                 <span class="tkd-insight-rank"><?php echo esc_html( $index + 1 ); ?></span>
                                 <div class="tkd-insight-details">
                                     <span class="tkd-insight-name"><?php echo esc_html($state->state); ?></span>
-                                    <span class="tkd-insight-value"><?php echo esc_html( number_format($state->business_count) ); ?> businesses</span>
+                                    <span class="tkd-insight-value"><?php
+                                        /* translators: %s: number of businesses in the state. */
+                                        echo esc_html( sprintf( __( '%s businesses', 'turnkey-directories' ), number_format($state->business_count) ) );
+                                    ?></span>
                                 </div>
                             </div>
                             <?php endforeach; ?>
@@ -667,10 +615,10 @@ echo '<script type="application/ld+json">' . wp_json_encode( $schema_array, JSON
         </section>
         <?php endif; ?>
         
-        </div> <!-- .glass-main-card -->
-    </div> <!-- .glass-business-container -->
+        </div> <?php /* .glass-main-card */ ?>
+    </div> <?php /* .glass-business-container */ ?>
     
-</main> <!-- .tkd-city-page -->
+</main> <?php /* .tkd-city-page */ ?>
 
 <?php // v2.14.20: inline CSS block extracted to public/css/turnkeydir-country-template-2.css — see bin/extract-template-css.py. Enqueued globally. ?>
 <?php // wp.org review: the page scripts (animateStatNumbers/animatePercentage/
@@ -837,29 +785,32 @@ wp_enqueue_style('turnkeydir-country-footer-nav');
 wp_add_inline_style('turnkeydir-country-footer-nav', $turnkeydir_country_footer_css);
 ?>
 
-<!-- View All States & Cities Button Section -->
+<?php /* View All States & Cities Button Section */ ?>
 <div class="tkd-state-navigation-footer">
     <a href="<?php echo esc_url( home_url('/' . $category) ); ?>" target="_blank" rel="noopener noreferrer" class="tkd-view-all-states-btn">
         <i class="fas fa-globe-americas"></i>
-        <span>View All States & Cities</span>
+        <span><?php echo wp_strip_all_tags( __( 'View All States & Cities', 'turnkey-directories' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup is stripped; esc_html() would change the literal "&" to "&amp;". ?></span>
     </a>
 </div>
 
-<!-- Page Social Sharing Section -->
+<?php /* Page Social Sharing Section */ ?>
 <section class="tkd-social-sharing-section">
     <div class="tkd-social-sharing-container">
         <div class="tkd-social-header">
             <h3 class="tkd-social-title">
                 <i class="fas fa-share-alt"></i>
-                Share This Directory
+                <?php esc_html_e( 'Share This Directory', 'turnkey-directories' ); ?>
+
             </h3>
             <p class="tkd-social-subtitle">
-                Help others find quality <?php echo esc_html(strtolower($category_clean)); ?> in <?php echo esc_html($country_display); ?>
+                <?php
+                /* translators: 1: business category (lower case), 2: country. */
+                echo esc_html( sprintf( __( 'Help others find quality %1$s in %2$s', 'turnkey-directories' ), strtolower($category_clean), $country_display ) ); ?>
             </p>
         </div>
         
         <div class="tkd-social-buttons">
-            <a href="<?php echo esc_url( 'https://www.facebook.com/sharer/sharer.php?u=' . urlencode(home_url(turnkeydir_request_uri())) ); ?>" 
+            <a href="<?php echo esc_url( 'https://www.facebook.com/sharer/sharer.php?u=' . urlencode(turnkeydir_canonical_url()) ); ?>" 
                target="_blank" 
                rel="noopener" 
                class="tkd-social-btn facebook">
@@ -867,7 +818,9 @@ wp_add_inline_style('turnkeydir-country-footer-nav', $turnkeydir_country_footer_
                 <span>Facebook</span>
             </a>
             
-            <a href="<?php echo esc_url( 'https://twitter.com/intent/tweet?text=' . urlencode('Found great ' . strtolower($category_clean) . ' in ' . $country_display . '! Check out this directory:') . '&url=' . urlencode(home_url(turnkeydir_request_uri())) ); ?>" 
+            <a href="<?php
+                /* translators: Pre-filled tweet text. 1: business category (lower case), 2: country. */
+                echo esc_url( 'https://twitter.com/intent/tweet?text=' . urlencode( sprintf( __( 'Found great %1$s in %2$s! Check out this directory:', 'turnkey-directories' ), strtolower($category_clean), $country_display ) ) . '&url=' . urlencode(turnkeydir_canonical_url()) ); ?>" 
                target="_blank" 
                rel="noopener" 
                class="tkd-social-btn twitter">
@@ -875,7 +828,7 @@ wp_add_inline_style('turnkeydir-country-footer-nav', $turnkeydir_country_footer_
                 <span>Twitter</span>
             </a>
             
-            <a href="<?php echo esc_url( 'https://www.linkedin.com/sharing/share-offsite/?url=' . urlencode(home_url(turnkeydir_request_uri())) ); ?>" 
+            <a href="<?php echo esc_url( 'https://www.linkedin.com/sharing/share-offsite/?url=' . urlencode(turnkeydir_canonical_url()) ); ?>" 
                target="_blank" 
                rel="noopener" 
                class="tkd-social-btn linkedin">
@@ -883,22 +836,29 @@ wp_add_inline_style('turnkeydir-country-footer-nav', $turnkeydir_country_footer_
                 <span>LinkedIn</span>
             </a>
             
-            <a href="<?php echo esc_url( 'mailto:?subject=' . rawurlencode('Great ' . $category_clean . ' Directory for ' . $country_display) . '&body=' . rawurlencode('I found this helpful directory of ' . strtolower($category_clean) . ' in ' . $country_display . '. Check it out: ' . home_url(turnkeydir_request_uri())) ); ?>" 
+            <a href="<?php
+                echo esc_url( 'mailto:?subject=' . rawurlencode(
+                    /* translators: Pre-filled email subject. 1: business category, 2: country. */
+                    sprintf( __( 'Great %1$s Directory for %2$s', 'turnkey-directories' ), $category_clean, $country_display )
+                ) . '&body=' . rawurlencode(
+                    /* translators: Pre-filled email body. 1: business category (lower case), 2: country, 3: page URL. */
+                    sprintf( __( 'I found this helpful directory of %1$s in %2$s. Check it out: %3$s', 'turnkey-directories' ), strtolower($category_clean), $country_display, turnkeydir_canonical_url() )
+                ) ); ?>" 
                class="tkd-social-btn email">
                 <i class="fas fa-envelope"></i>
-                <span>Email</span>
+                <span><?php esc_html_e( 'Email', 'turnkey-directories' ); ?></span>
             </a>
             
             <button class="tkd-social-btn copy"
-                    data-tkd-copy-url="<?php echo esc_url(home_url(turnkeydir_request_uri())); ?>">
+                    data-tkd-copy-url="<?php echo esc_url(turnkeydir_canonical_url()); ?>">
                 <i class="fas fa-copy"></i>
-                <span>Copy Link</span>
+                <span><?php esc_html_e( 'Copy Link', 'turnkey-directories' ); ?></span>
             </button>
             
             <button class="tkd-social-btn share" 
                     style="display: none;">
                 <i class="fas fa-share-alt"></i>
-                <span>Share</span>
+                <span><?php esc_html_e( 'Share', 'turnkey-directories' ); ?></span>
             </button>
         </div>
     </div>

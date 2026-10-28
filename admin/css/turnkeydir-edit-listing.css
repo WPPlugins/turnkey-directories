@@ -205,6 +205,22 @@
     color: #fff;
 }
 
+/* A primary link keeps white text when focused or visited (WordPress
+   colours a:focus / a:active), with a clear ring for keyboard focus. */
+.tkd-el-btn-primary:focus,
+.tkd-el-btn-primary:active,
+.tkd-el-btn-primary:visited {
+    color: #fff;
+}
+
+a.tkd-el-btn-primary:focus {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tkd-el-primary);
+}
+
+.tkd-el-btn-primary:focus-visible {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tkd-el-primary);
+}
+
 .tkd-el-btn-primary .tkd-el-icon svg {
     color: #fff;
 }
@@ -635,6 +651,154 @@
     display: none !important;
 }
 
+/* ─── Featured Image panel ────────────────────────────────────── */
+
+/* Buttons and lines the script shows and hides (.tkd-el-btn sets display). */
+.tkd-el-image-panel [hidden] {
+    display: none !important;
+}
+
+.tkd-el-image-now {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tkd-el-image-now-thumb {
+    flex: 0 0 96px;
+    width: 96px;
+}
+
+.tkd-el-image-now-thumb img,
+.tkd-el-image-now-empty {
+    display: block;
+    width: 96px;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--tkd-el-border);
+}
+
+.tkd-el-image-now-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tkd-el-bg);
+    color: var(--tkd-el-text-muted);
+    box-sizing: border-box;
+}
+
+.tkd-el-image-now-empty .tkd-el-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.tkd-el-image-now-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+}
+
+.tkd-el-image-now-caption {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--tkd-el-text-muted);
+}
+
+.tkd-el-image-source {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f3f4f6;
+    color: var(--tkd-el-text-secondary);
+}
+
+.tkd-el-image-source[data-source="owner"] {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.tkd-el-image-source[data-source="mapillary"] {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.tkd-el-image-source[data-source="photo"] {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.tkd-el-image-order {
+    margin-top: 10px !important;
+}
+
+.tkd-el-image-subhead {
+    margin: 16px 0 10px;
+    padding-top: 14px;
+    border-top: 1px solid #f3f4f6;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tkd-el-text);
+    font-family: var(--tkd-font, 'Inter', -apple-system, sans-serif);
+}
+
+.tkd-el-field-group.tkd-el-paste-url {
+    margin-top: 12px;
+}
+
+.tkd-el-image-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.tkd-el-street-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--tkd-el-text);
+}
+
+.tkd-el-street-dot {
+    flex: 0 0 8px;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--tkd-el-text-muted);
+}
+
+.tkd-el-street-status[data-state="found"] .tkd-el-street-dot {
+    background: var(--tkd-el-success);
+}
+
+.tkd-el-street-status[data-state="none"] .tkd-el-street-dot,
+.tkd-el-street-status[data-state="no_location"] .tkd-el-street-dot {
+    background: var(--tkd-el-warning);
+}
+
+.tkd-el-street-status[data-state="not_configured"] .tkd-el-street-dot {
+    background: var(--tkd-el-error);
+}
+
+#tkd-street-hint {
+    margin-top: 6px;
+}
+
+.tkd-el-btn.is-busy {
+    cursor: progress;
+}
+
 /* Upload Preview */
 .tkd-el-upload-preview {
     display: flex;
@@ -983,6 +1147,37 @@
     flex-shrink: 0;
 }
 
+/* "Listing created" with what-next buttons (Add New Listing opened from the
+   setup wizard; built by turnkeydir-add-listing.js). */
+.tkd-el-notice-created {
+    align-items: flex-start;
+}
+
+.tkd-el-notice-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.tkd-el-notice-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tkd-el-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media screen and (max-width: 600px) {
+    .tkd-el-notice-actions .tkd-el-btn {
+        flex: 1 1 100%;
+        justify-content: center;
+    }
+}
+
 /* ─── Sticky Save Bar ────────────────────────────────────────── */
 
 .tkd-el-sticky-bar {
@@ -1045,8 +1240,10 @@
 /* ─── Responsive ──────────────────────────────────────────────── */
 
 @media (max-width: 1100px) {
+    /* minmax(0, …): wide content (time fields in Safari) never makes the
+       page wider than the screen. */
     .tkd-el-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .tkd-el-sidebar {
@@ -1066,11 +1263,11 @@
     }
 
     .tkd-el-field-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .tkd-el-hours-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 6px;
     }
 

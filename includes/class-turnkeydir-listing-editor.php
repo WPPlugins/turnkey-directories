@@ -139,11 +139,18 @@ class TURNKEYDIR_Listing_Editor {
     /**
      * Save edits to a listing
      *
-     * @param int $listing_id The ID of the listing to edit
-     * @param array $data The data to save (field_name => value pairs)
+     * @param int         $listing_id  The ID of the listing to edit
+     * @param array       $data        The data to save (field_name => value pairs)
+     * @param string|null $image_shown The listing's own image as the editing
+     *                                 form showed it. When given, the posted
+     *                                 custom_featured_image counts as changed
+     *                                 only when it differs from it, so a form
+     *                                 opened before the image was changed
+     *                                 elsewhere doesn't bring the old image
+     *                                 back. Null compares with the stored value.
      * @return bool|WP_Error True on success, WP_Error on failure
      */
-    public static function save_listing($listing_id, $data) {
+    public static function save_listing($listing_id, $data, $image_shown = null) {
         global $wpdb;
         $listings_table = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
         $overrides_table = $wpdb->prefix . 'turnkeydir_listing_overrides';
@@ -163,7 +170,50 @@ class TURNKEYDIR_Listing_Editor {
         
         // Fire hook before listing update
         do_action('turnkeydir_before_listing_update', $listing_id, $data);
-        
+
+        // The street-view column belongs to the photo job (it is not an
+        // editable field any more): never stored as an override, which
+        // directory cards and the order of listings would not see.
+        unset($data['mapillary_image_url']);
+
+        // The listing's own image is stored in the main table by
+        // TURNKEYDIR_Listing_Image (never as an override); an emptied field
+        // removes it. Only when it changed: compared with the value the form
+        // showed ($image_shown), else the current value (an older version's
+        // override wins, as on the page). Posted back untouched it may differ
+        // only in how '&' is written or in what the URL check changes (a
+        // space in the address). Saved before the other fields, outside
+        // their transaction: removing an image deletes its file and
+        // refreshes the listing's pages, which a rollback can't undo.
+        $has_own_image = '' !== trim((string) $listing->custom_featured_image);
+        if (array_key_exists('custom_featured_image', $data)) {
+            $posted_image = trim((string) $data['custom_featured_image']);
+            unset($data['custom_featured_image']);
+
+            if (null !== $image_shown) {
+                $shown_image = trim((string) $image_shown);
+            } else {
+                $shown_image = $wpdb->get_var($wpdb->prepare(
+                    "SELECT field_value FROM $overrides_table WHERE listing_id = %d AND field_name = %s",
+                    $listing_id,
+                    'custom_featured_image'
+                ));
+                $shown_image = trim((string) (null !== $shown_image ? $shown_image : $listing->custom_featured_image));
+            }
+            $amp       = array('&#038;', '&#38;', '&amp;');
+            $unchanged = str_replace($amp, '&', $posted_image) === str_replace($amp, '&', $shown_image)
+                || ('' !== $posted_image && esc_url_raw($shown_image, array('http', 'https')) === $posted_image);
+            if (!$unchanged) {
+                $image_result = '' === $posted_image
+                    ? TURNKEYDIR_Listing_Image::clear_custom_image($listing_id, 'admin')
+                    : TURNKEYDIR_Listing_Image::set_custom_image($listing_id, $posted_image, 'admin');
+                if (is_wp_error($image_result)) {
+                    return new WP_Error('save_failed', $image_result->get_error_message());
+                }
+                $has_own_image = '' !== $posted_image;
+            }
+        }
+
         // Begin transaction
         $wpdb->query('START TRANSACTION');
         
@@ -202,38 +252,13 @@ class TURNKEYDIR_Listing_Editor {
                 // Create a temporary object with updated data
                 $updated_listing = (object)$new_listing_data;
                 
-                // Generate new slug using the TURNKEYDIR_Listing class
-                require_once TURNKEYDIR_PLUGIN_DIR . 'public/class-turnkeydir-listing.php';
-                
-                // Get URL components from the updated listing data
-                $business_niche = sanitize_title($updated_listing->business_niche);
-                $country = sanitize_title($updated_listing->country);
-                $state = sanitize_title($updated_listing->state);
-                $city = sanitize_title($updated_listing->city);
-                $business_name = sanitize_title($updated_listing->business_name);
-                
-                // Add fallbacks for empty values
-                if (empty($business_niche)) $business_niche = 'uncategorized';
-                if (empty($country)) $country = 'unknown-country';
-                if (empty($state)) $state = 'unknown-state';
-                if (empty($city)) $city = 'unknown-city';
-                
-                // Build new slug with all components in the correct order
-                $new_slug = sprintf(
-                    '%s/%s/%s/%s/%s',
-                    $business_niche,
-                    $country,
-                    $state,
-                    $city,
-                    $business_name
+                // Same slug rules as listing creation: generate_slug() (which
+                // applies the turnkeydir_listing_slug filter) + de-duplication.
+                $new_slug = TURNKEYDIR_Listing_Core::unique_slug(
+                    TURNKEYDIR_Listing_Core::generate_slug($updated_listing),
+                    $listing_id
                 );
 
-                // PR-18 (audit §13 Critical): apply the documented
-                // `turnkeydir_listing_slug` filter so portal-driven slug
-                // changes go through the same extension surface as
-                // importer-generated slugs.
-                $new_slug = (string) apply_filters('turnkeydir_listing_slug', $new_slug, $new_listing_data);
-                
                 // Update the slug in the database
                 $slug_update_result = $wpdb->update(
                     $listings_table,
@@ -266,17 +291,81 @@ class TURNKEYDIR_Listing_Editor {
                 }
             }
 
+            // Coordinates too: city maps, distance search and the street-view
+            // photo job read them from the main table. A listing moved by more
+            // than 25 m (half the photo search radius) from where its photo was
+            // found (the main-table position) gets a new street-view photo at
+            // its new location.
+            $refresh_photo = false;
+            $coords_valid  = isset($data['latitude'], $data['longitude']) && is_numeric($data['latitude']) && is_numeric($data['longitude']);
+            $coords_moved  = false;
+            if ($coords_valid) {
+                $new_lat = (float) $data['latitude'];
+                $new_lng = (float) $data['longitude'];
+                if (abs($new_lat - (float) $listing->latitude) > 0.0000001 || abs($new_lng - (float) $listing->longitude) > 0.0000001) {
+                    $coords_moved = true;
+                    $old_lat = (float) $listing->latitude;
+                    $old_lng = (float) $listing->longitude;
+                    $dy    = ($new_lat - $old_lat) * 111320;
+                    $dx    = ($new_lng - $old_lng) * 111320 * cos(deg2rad($new_lat));
+                    $moved = 0.0 === $old_lat || 0.0 === $old_lng || $dx * $dx + $dy * $dy > 25 * 25;
+
+                    // Only the photo job's own values: an image an older
+                    // version kept in the street-view column stays until the
+                    // one-time update of 3.1.4 moves it.
+                    $managed = 'street' === TURNKEYDIR_Listing_Image::street_column_kind($listing->mapillary_image_url);
+
+                    $coordinates = array('latitude' => sprintf('%.7F', $new_lat), 'longitude' => sprintf('%.7F', $new_lng));
+                    if ($moved && $managed) {
+                        $coordinates['mapillary_image_url'] = null;
+                        if (TURNKEYDIR_Mapillary_API::has_key_column()) {
+                            $coordinates['mapillary_image_key'] = null;
+                        }
+                        $refresh_photo = true;
+                    }
+                    if (false === $wpdb->update($listings_table, $coordinates, ['id' => $listing_id]) && $wpdb->last_error) {
+                        throw new Exception('Failed to update listing coordinates: ' . $wpdb->last_error);
+                    }
+                }
+            }
+
             // Process each field -- only create overrides for values that differ from the original
             foreach ($data as $field_name => $field_value) {
                 $original_value = property_exists($listing, $field_name) ? (string) $listing->$field_name : '';
                 $new_value = (string) $field_value;
+
+                // Valid coordinates (in the main table now, above). A listing
+                // moved by hand keeps both as overrides: they mark the
+                // position as edited, so an update import never moves it
+                // back. A Save that leaves it in place ("30.264892" is
+                // "30.2648920") stores nothing and keeps the lock an earlier
+                // move (or 3.1.3) made.
+                $is_coord = $coords_valid && in_array($field_name, array('latitude', 'longitude'), true);
+                if ($is_coord) {
+                    if (!$coords_moved) {
+                        continue;
+                    }
+                    $field_value = sprintf('%.7F', (float) $field_value);
+                }
 
                 $existing_override = $wpdb->get_var($wpdb->prepare(
                     "SELECT id FROM $overrides_table WHERE listing_id = %d AND field_name = %s",
                     $listing_id, $field_name
                 ));
 
-                if ($new_value === $original_value) {
+                // The same value written differently is no change: browsers
+                // post line breaks as \r\n, a rating of "5.0" comes back as
+                // "5", and the description is saved through wp_kses_post()
+                // ("&" becomes "&amp;"). Moved coordinates are always stored
+                // as a pair (above).
+                $compare = 'about' === $field_name ? wp_kses_post($original_value) : $original_value;
+                $same = !$is_coord && (
+                    $new_value === $original_value
+                    || str_replace("\r\n", "\n", $new_value) === str_replace("\r\n", "\n", $compare)
+                    || (in_array($field_name, array('rating', 'reviews'), true) && is_numeric($new_value) && is_numeric($original_value)
+                        && abs((float) $new_value - (float) $original_value) < 0.000001));
+
+                if ($same) {
                     // Value matches original -- remove any existing override
                     if ($existing_override) {
                         $wpdb->delete(
@@ -326,24 +415,33 @@ class TURNKEYDIR_Listing_Editor {
                 }
             }
             
-            // Check if any overrides remain -- if not, clear the is_edited flag
+            // Edited while overrides remain or the listing has its own image
+            // (worked out again here: removing the image above cleared the
+            // flag before this save's overrides were written).
             $remaining = $wpdb->get_var($wpdb->prepare(
                 "SELECT COUNT(*) FROM $overrides_table WHERE listing_id = %d",
                 $listing_id
             ));
-            if (intval($remaining) === 0) {
-                $wpdb->update(
-                    $listings_table,
-                    ['is_edited' => 0],
-                    ['id' => $listing_id],
-                    ['%d'],
-                    ['%d']
-                );
-            }
+            $wpdb->update(
+                $listings_table,
+                ['is_edited' => (intval($remaining) > 0 || $has_own_image) ? 1 : 0],
+                ['id' => $listing_id],
+                ['%d'],
+                ['%d']
+            );
             
-            // Commit transaction            
+            // Commit transaction
             $wpdb->query('COMMIT');
-            
+
+            // The stored image tier (a moved listing lost its street-view
+            // photo); purges the niche and city pages when it changed.
+            TURNKEYDIR_Listing_Image::touch(array((int) $listing_id));
+
+            if ($refresh_photo) {
+                // Find the moved listing's new street-view photo soon.
+                TURNKEYDIR_Mapillary_API::schedule_refresh(true);
+            }
+
             // Fire hook after listing update
             do_action('turnkeydir_after_listing_update', $listing_id, $data);
             
@@ -404,12 +502,17 @@ class TURNKEYDIR_Listing_Editor {
             "SELECT COUNT(*) FROM $overrides_table WHERE listing_id = %d",
             $listing_id
         ));
-        
-        // If no overrides left, update is_edited flag
+
+        // No overrides left: not edited any more, unless the listing has
+        // its own image (same rule as save_listing()).
         if ($remaining_overrides == 0) {
+            $own_image = (string) $wpdb->get_var($wpdb->prepare(
+                "SELECT custom_featured_image FROM $listings_table WHERE id = %d",
+                $listing_id
+            ));
             $wpdb->update(
                 $listings_table,
-                ['is_edited' => 0],
+                ['is_edited' => '' !== trim($own_image) ? 1 : 0],
                 ['id' => $listing_id],
                 ['%d'],
                 ['%d']
@@ -708,13 +811,9 @@ class TURNKEYDIR_Listing_Editor {
                 'required' => false
             ],
             
-            // Image
-            [
-                'name' => 'mapillary_image_url',
-                'label' => __('Featured Image URL', 'turnkey-directories'),
-                'type' => 'url',
-                'required' => false
-            ],
+            // Image: the listing's own image (stored in the main table, see
+            // save_listing()). The street-view photo (mapillary_image_url)
+            // is found and kept current by the photo job, not edited here.
             [
                 'name' => 'custom_featured_image',
                 'label' => __('Custom Featured Image (Owner)', 'turnkey-directories'),
@@ -724,188 +823,7 @@ class TURNKEYDIR_Listing_Editor {
         ];
     }
     
-    /**
-     * Upload and attach an image to a listing
-     * 
-     * @param int $listing_id The listing ID
-     * @param array $file The uploaded file data from $_FILES
-     * @return string|WP_Error Image URL on success, WP_Error on failure
-     */
-    public static function upload_image($listing_id, $file) {
-        // Check if the file is valid
-        if (!isset($file['tmp_name']) || empty($file['tmp_name'])) {
-            return new WP_Error('invalid_file', __('No file was uploaded.', 'turnkey-directories'));
-        }
 
-        // PR-20 (audit §6, ForbiddenFunctions ERROR): replaced the previous
-        // `move_uploaded_file()` call with `wp_handle_upload()`. We point
-        // `wp_handle_upload` at the existing per-listing subdirectory under
-        // TURNKEYDIR_IMPORTS_DIR via a temporary upload_dir filter so historical
-        // URL paths (`turnkeydir-imports/listing-<id>/image-…`) keep working for
-        // existing listings.
-        $listing_id_int = (int) $listing_id;
-        $custom_subdir  = '/turnkeydir-imports/listing-' . $listing_id_int;
-        $custom_filter  = static function ( $dirs ) use ( $custom_subdir ) {
-            $base_basedir = wp_upload_dir( null, false )['basedir'];
-            $base_baseurl = wp_upload_dir( null, false )['baseurl'];
-            $dirs['subdir'] = $custom_subdir;
-            $dirs['path']   = $base_basedir . $custom_subdir;
-            $dirs['url']    = $base_baseurl . $custom_subdir;
-            return $dirs;
-        };
-        add_filter( 'upload_dir', $custom_filter );
-
-        if ( ! function_exists( 'wp_handle_upload' ) ) {
-            require_once ABSPATH . 'wp-admin/includes/file.php';
-        }
-        $movefile = wp_handle_upload( $file, array( 'test_form' => false ) );
-        remove_filter( 'upload_dir', $custom_filter );
-
-        if ( ! $movefile || isset( $movefile['error'] ) ) {
-            $msg = isset( $movefile['error'] ) ? (string) $movefile['error'] : __( 'Failed to upload image.', 'turnkey-directories' );
-            return new WP_Error( 'upload_failed', $msg );
-        }
-
-        $upload_url = $movefile['url'];
-
-        self::save_listing( $listing_id, array( 'mapillary_image_url' => $upload_url ) );
-
-        return $upload_url;
-    }
-
-    /**
-     * Handle quick edit for listings
-     * 
-     * @param int $listing_id The ID of the listing to edit
-     * @param array $fields Array of fields to update (field_name => value)
-     * @return boolean|WP_Error True on success, WP_Error on failure
-     */
-    public static function quick_edit_save($listing_id, $fields) {
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        $overrides_table = $wpdb->prefix . 'turnkeydir_listing_overrides';
-        
-        // Verify listing exists
-        $listing = $wpdb->get_row($wpdb->prepare(
-            "SELECT id, slug FROM $table_name WHERE id = %d", 
-            $listing_id
-        ));
-        
-        if (!$listing) {
-            return new WP_Error('listing_not_found', __('Listing not found.', 'turnkey-directories'));
-        }
-        
-        // Get the current time for updates
-        $current_time = current_time('mysql');
-        $current_user_id = get_current_user_id();
-        
-        // Start transaction
-        $wpdb->query('START TRANSACTION');
-        
-        try {
-            // Mark listing as edited
-            $update_result = $wpdb->update(
-                $table_name,
-                array('is_edited' => 1),
-                array('id' => $listing_id)
-            );
-            
-            // SECURITY FIX: Check for database errors
-            if ($update_result === false && $wpdb->last_error) {
-                throw new Exception('Failed to mark listing as edited: ' . $wpdb->last_error);
-            }
-            
-            // Save each field as an override
-            foreach ($fields as $field_name => $value) {
-                if (empty($value)) {
-                    continue; // Skip empty values
-                }
-                
-                // Check if override already exists
-                $override_exists = $wpdb->get_var($wpdb->prepare(
-                    "SELECT id FROM $overrides_table WHERE listing_id = %d AND field_name = %s",
-                    $listing_id, $field_name
-                ));
-                
-                // SECURITY FIX: Check for database errors
-                if ($wpdb->last_error) {
-                    throw new Exception('Failed to check override existence: ' . $wpdb->last_error);
-                }
-                
-                if ($override_exists) {
-                    // Update existing override
-                    $override_update_result = $wpdb->update(
-                        $overrides_table,
-                        array(
-                            'field_value' => $value,
-                            'modified_at' => $current_time,
-                            'modified_by' => $current_user_id
-                        ),
-                        array(
-                            'listing_id' => $listing_id,
-                            'field_name' => $field_name
-                        )
-                    );
-                    
-                    // SECURITY FIX: Check for database errors
-                    if ($override_update_result === false && $wpdb->last_error) {
-                        throw new Exception('Failed to update override: ' . $wpdb->last_error);
-                    }
-                } else {
-                    // Insert new override
-                    $override_insert_result = $wpdb->insert(
-                        $overrides_table,
-                        array(
-                            'listing_id' => $listing_id,
-                            'field_name' => $field_name,
-                            'field_value' => $value,
-                            'modified_at' => $current_time,
-                            'modified_by' => $current_user_id
-                        )
-                    );
-                    
-                    // SECURITY FIX: Check for database errors
-                    if ($override_insert_result === false && $wpdb->last_error) {
-                        throw new Exception('Failed to insert override: ' . $wpdb->last_error);
-                    }
-                }
-            }
-            
-            // Commit transaction            
-            $wpdb->query('COMMIT');
-            
-            // Fire hook after listing update
-            do_action('turnkeydir_after_listing_update', $listing_id, $fields);
-            
-            // Build listing URL for targeted full-page cache purge
-            $listing_url = '';
-            if (class_exists('TURNKEYDIR_Listing')) {
-                $full_listing = $wpdb->get_row($wpdb->prepare(
-                    "SELECT * FROM $table_name WHERE id = %d", $listing_id
-                ));
-                if ($full_listing) {
-                    $listing_url = TURNKEYDIR_Listing::get_listing_permalink($full_listing);
-                }
-            }
-
-            // Clear cache for this listing
-            if (class_exists('TURNKEYDIR_Directory')) {
-                TURNKEYDIR_Directory::clear_listing_cache($listing_id, $listing->slug, $listing_url);
-            }
-            
-            // Clear nearby business suggestions cache
-            if (class_exists('TURNKEYDIR_Listing')) {
-                TURNKEYDIR_Listing::clear_related_cache($listing_id);
-            }
-            
-            return true;
-        } catch (Exception $e) {
-            // Rollback transaction on error
-            $wpdb->query('ROLLBACK');
-            
-            return new WP_Error('save_failed', __('Failed to save listing changes.', 'turnkey-directories'));
-        }
-    }
 
     /**
      * AJAX handler for saving listing edits
@@ -915,7 +833,7 @@ class TURNKEYDIR_Listing_Editor {
         check_admin_referer('turnkeydir_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error('Permission denied');
+            wp_send_json_error(__('Permission denied', 'turnkey-directories'));
             return;
         }
         
@@ -923,7 +841,7 @@ class TURNKEYDIR_Listing_Editor {
         $listing_id = isset($_POST['listing_id']) ? intval($_POST['listing_id']) : 0;
         
         if ($listing_id <= 0) {
-            wp_send_json_error('Invalid listing ID');
+            wp_send_json_error(__('Invalid listing ID', 'turnkey-directories'));
             return;
         }
         
@@ -951,16 +869,37 @@ class TURNKEYDIR_Listing_Editor {
             }
             
             if (isset($_POST[$field])) {
-                $data_to_save[$field] = sanitize_text_field( wp_unslash( $_POST[$field] ) );
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by type in sanitize_editor_value().
+                $data_to_save[$field] = TURNKEYDIR_Listing_Core::sanitize_editor_value($field, wp_unslash($_POST[$field]), isset($field_types[$field]) ? $field_types[$field] : 'text');
             }
         }
         
         if (isset($_POST['about'])) {
             $data_to_save['about'] = wp_kses_post( wp_unslash( $_POST['about'] ) );
         }
-        
+
+        // The listing's own image as the form showed it (a hidden field):
+        // only a change made in this form is saved.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared with the posted image field, never stored.
+        $image_shown = isset($_POST['custom_featured_image_shown']) ? trim((string) wp_unslash($_POST['custom_featured_image_shown'])) : null;
+
+        // A pasted value that isn't a web address (a data: link, a file
+        // path such as C:\...) comes out of the URL check empty, which would
+        // remove the listing's image: refuse it and save nothing, unless it
+        // is the value the form showed (unchanged).
+        if (isset($_POST['custom_featured_image'], $data_to_save['custom_featured_image']) && '' === $data_to_save['custom_featured_image']) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared with the value the form showed, never stored.
+            $typed_image = trim((string) wp_unslash($_POST['custom_featured_image']));
+            if ('' !== $typed_image) {
+                if (null === $image_shown || $typed_image !== $image_shown) {
+                    wp_send_json_error(__('That isn\'t a web address of a picture. Paste a link that starts with https://, or upload the picture instead.', 'turnkey-directories'));
+                }
+                unset($data_to_save['custom_featured_image']);
+            }
+        }
+
         // Save the data
-        $result = self::save_listing($listing_id, $data_to_save);
+        $result = self::save_listing($listing_id, $data_to_save, $image_shown);
 
         if (is_wp_error($result)) {
             wp_send_json_error($result->get_error_message());
@@ -970,6 +909,104 @@ class TURNKEYDIR_Listing_Editor {
                 'redirect' => admin_url('admin.php?page=turnkeydir-dashboard&tab=listings&message=updated')
             ));
         }
+    }
+
+    /**
+     * AJAX handler (turnkeydir_clear_listing_image): remove a listing's own
+     * image. Answers with the image the listing shows now
+     * (TURNKEYDIR_Listing_Image::resolve(), context admin: url, source,
+     * tier, embed_url, image_key, badge) plus a message.
+     */
+    public static function ajax_clear_listing_image() {
+        if (!check_ajax_referer('turnkeydir_nonce', 'nonce', false)) {
+            // Usually a page left open too long (Edit Listing shows this).
+            wp_send_json_error(__('Your session has expired. Reload the page.', 'turnkey-directories'), 403);
+        }
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(__('Permission denied.', 'turnkey-directories'), 403);
+        }
+
+        $listing_id = isset($_POST['listing_id']) ? absint(wp_unslash($_POST['listing_id'])) : 0;
+        if ($listing_id <= 0) {
+            wp_send_json_error(__('Invalid listing ID', 'turnkey-directories'));
+        }
+
+        $result = TURNKEYDIR_Listing_Image::clear_custom_image($listing_id, 'admin');
+        if (is_wp_error($result)) {
+            wp_send_json_error($result->get_error_message());
+        }
+
+        $image            = TURNKEYDIR_Listing_Image::resolve(self::get_listing($listing_id), 'admin');
+        $image['message'] = __('Custom image removed.', 'turnkey-directories');
+        wp_send_json_success($image);
+    }
+
+    /**
+     * AJAX handler (turnkeydir_mapillary_check_listing): Edit Listing's
+     * "Look up now" - search the listing's street-view photo now
+     * (TURNKEYDIR_Mapillary_API::refresh_listing()). Nonce turnkeydir_nonce
+     * (the editor's), manage_options.
+     *
+     * Answers with result (see refresh_listing()), ok (whether Mapillary
+     * answered), street (TURNKEYDIR_Mapillary_API::listing_street_status():
+     * state, text, can_lookup, link), image (TURNKEYDIR_Listing_Image::resolve(),
+     * context admin), a message and message_type (success when a photo was
+     * found, info when there is none nearby, else error).
+     */
+    public static function ajax_mapillary_check_listing() {
+        if (!check_ajax_referer('turnkeydir_nonce', 'nonce', false)) {
+            wp_send_json_error(__('Your session has expired. Reload the page.', 'turnkey-directories'), 403);
+        }
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(__('Permission denied.', 'turnkey-directories'), 403);
+        }
+        $listing_id = isset($_POST['listing_id']) ? absint(wp_unslash($_POST['listing_id'])) : 0;
+        if ($listing_id <= 0 || !self::get_listing($listing_id)) {
+            wp_send_json_error(__('Invalid listing ID', 'turnkey-directories'));
+        }
+
+        // Up to 15 seconds for the lock (a running search makes way) plus
+        // the searches themselves.
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(60); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- bounded single-listing lookup; best effort on restricted hosts.
+        }
+        $outcome = TURNKEYDIR_Mapillary_API::refresh_listing($listing_id, 15);
+        $listing = self::get_listing($listing_id);
+        $street  = TURNKEYDIR_Mapillary_API::listing_street_status($listing);
+
+        $messages = array(
+            'none'        => __('No street-view photo was found near this listing.', 'turnkey-directories'),
+            'skipped'     => __('The listing changed while it was checked. Reload the page and try again.', 'turnkey-directories'),
+            'no_location' => __('This listing has no map location. Set it in the Location section, save, and try again.', 'turnkey-directories'),
+            'no_token'    => __('Street view is off: add a Mapillary token in Settings first, then try again.', 'turnkey-directories'),
+            'busy'        => __('The street-view search is busy. Try again in a minute.', 'turnkey-directories'),
+            'auth'        => __('Mapillary refused the token. Check the Mapillary token in Settings.', 'turnkey-directories'),
+            'rate'        => __('Mapillary is busy right now. Try again in a few minutes.', 'turnkey-directories'),
+            'missing'     => __('The specified listing does not exist.', 'turnkey-directories'),
+            'updating'    => __('The one-time image update after the plugin update hasn\'t reached this listing yet. Try again in a few minutes.', 'turnkey-directories'),
+            'error'       => __('Mapillary could not be reached. Try again later.', 'turnkey-directories'),
+        );
+        $result  = $outcome['result'];
+        $message = isset($messages[$result]) ? $messages[$result] : $messages['error'];
+        // success only when a photo was found; "none nearby" is information.
+        $type = 'error';
+        if ('renewed' === $result) {
+            $type    = 'success';
+            $message = 'found' === $street['state']
+                ? __('Street-view photo found and saved.', 'turnkey-directories')
+                : __('The street-view photo was checked.', 'turnkey-directories');
+        } elseif ('none' === $result) {
+            $type = 'info';
+        }
+
+        wp_send_json_success(array(
+            'result'       => $result,
+            'ok'           => in_array($result, array('renewed', 'none'), true),
+            'street'       => $street,
+            'image'        => TURNKEYDIR_Listing_Image::resolve($listing, 'admin'),
+            'message'      => $message,
+            'message_type' => $type,
+        ));
     }
 
     /**
@@ -987,7 +1024,7 @@ class TURNKEYDIR_Listing_Editor {
         }
 
         if (!current_user_can('manage_options')) {
-            wp_send_json_error('Permission denied');
+            wp_send_json_error(__('Permission denied', 'turnkey-directories'));
             return;
         }
 
@@ -1015,7 +1052,8 @@ class TURNKEYDIR_Listing_Editor {
             }
 
             if (isset($_POST[$field])) {
-                $data[$field] = sanitize_text_field(wp_unslash($_POST[$field]));
+                // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by type in sanitize_editor_value().
+                $data[$field] = TURNKEYDIR_Listing_Core::sanitize_editor_value($field, wp_unslash($_POST[$field]), isset($field_types[$field]) ? $field_types[$field] : 'text');
             }
         }
 

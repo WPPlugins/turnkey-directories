@@ -7,7 +7,13 @@
  * @since 2.0.0
  */
 
-:root {
+/* Design tokens. Declared on the wizard page's <body> (WordPress gives it the
+   class admin_page_turnkeydir-wizard) and on the wizard card, not on :root:
+   the dashboard stylesheets load after this file on the wizard page and
+   declare their own :root tokens (a fainter --tkd-border, a bare-colour
+   --tkd-shadow), which would otherwise replace these. */
+body.admin_page_turnkeydir-wizard,
+.tkd-wizard-wrap {
     --tkd-primary: #1A5BFA;
     --tkd-primary-hover: #1448C8;
     --tkd-primary-light: #6B9FFF;
@@ -164,9 +170,13 @@
     padding-top: 14px;
     border-top: 1px solid var(--tkd-border);
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     align-items: center;
 }
+
+/* The finish screen's single button stays centred under the summary. */
+.tkd-wizard-complete .tkd-wizard-actions { justify-content: center; }
 
 .tkd-wizard-actions .button { margin-right: 0; }
 .tkd-wizard-actions .button .dashicons {
@@ -448,6 +458,10 @@
 
 /* ═══════════════════════════════════════════════════════════
    COMPACT SUB-STEPS inside accordion body (2A, 2B, etc.)
+   Kept on purpose: the Pro add-on's column-mapping step (released
+   versions included) renders .tkd-substep / .tkd-substep-label markup
+   and ships no CSS for it. turnkeydir-admin-extracted.css resets most of
+   these rules there, but its stepper still takes the 8px gap below.
    ═══════════════════════════════════════════════════════════ */
 .tkd-substeps { margin-top: 8px; }
 
@@ -481,28 +495,47 @@
 /* ═══════════════════════════════════════════════════════════
    IMPORT OPTIONS
    ═══════════════════════════════════════════════════════════ */
-.tkd-import-options {
+/* The data-import step's card grid. Not fieldsets: the Pro add-on's
+   duplicate-handling box on the column-mapping step carries this class
+   too and must stay a plain block. Four cards fit side by side at 1024px. */
+.tkd-import-options:not(fieldset) {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 14px;
     margin: 16px 0;
 }
 
+/* Each card is a column with its button pushed to the bottom, so the
+   buttons in a row line up whatever the text length. The button is the
+   card's action, so the card keeps the normal pointer and doesn't lift. */
 .tkd-import-option {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     padding: 18px;
     background: #f8f9fa;
     border: 2px solid var(--tkd-border);
     border-radius: 8px;
     text-align: center;
-    cursor: pointer;
+    cursor: default;
     transition: all 0.2s;
 }
 
 .tkd-import-option:hover {
     border-color: var(--tkd-primary);
     background: var(--tkd-bg-light);
-    transform: translateY(-1px);
+}
+
+.tkd-import-option > .tkd-btn-compact,
+.tkd-import-option > .button {
+    margin-top: auto;
+}
+
+/* A second button in a card sits just under the first, not split away. */
+.tkd-import-option > .tkd-btn-compact ~ .tkd-btn-compact,
+.tkd-import-option > .button ~ .button {
+    margin-top: 8px;
 }
 
 .tkd-import-option.selected {
@@ -643,6 +676,22 @@
 .tkd-spin { animation: tkd-spin 1s linear infinite; }
 @keyframes tkd-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
+/* Loading overlay added by TURNKEYDIRWizard.showLoading() (turnkeydir-wizard.js):
+   a spinner and message over the whole screen while a step works. */
+.tkd-wizard-loading {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 100001; /* above the admin bar and the wizard's modals */
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: rgba(255, 255, 255, 0.85);
+}
+.tkd-loading-spinner {
+    width: 36px; height: 36px;
+    border: 3px solid rgba(26, 91, 250, 0.15); border-top-color: var(--tkd-primary);
+    border-radius: 50%;
+    animation: tkd-spin 0.8s linear infinite;
+}
+.tkd-wizard-loading p { margin: 0; font-size: 13px; color: var(--tkd-text-body); }
+
 .tkd-reset-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--tkd-border); }
 .tkd-reset-section details { background: #fff; border: 1px solid var(--tkd-border); border-radius: 4px; padding: 10px; }
 .tkd-reset-toggle { cursor: pointer; font-size: 12px; color: #d63638; display: flex; align-items: center; gap: 5px; user-select: none; }
@@ -690,9 +739,205 @@
 .tkd-wizard-instructions p { margin: 0; font-size: 12px; }
 
 /* ═══════════════════════════════════════════════════════════
+   TOOLBAR (admin/partials/wizard-toolbar.php) — brand, section
+   pills and "Exit setup". Sticky at the top of the page, below the
+   Pro scrape window (z-index 100000) and the native dialog.
+   ═══════════════════════════════════════════════════════════ */
+.tkd-wizard-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 24px;
+    background: var(--tkd-white);
+    border-bottom: 1px solid var(--tkd-border);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    box-sizing: border-box;
+}
+
+/* The page is full-screen (no admin bar); if the bar is ever shown, sit under it. */
+body.admin-bar:not(.tkd-fullscreen) .tkd-wizard-topbar { top: 32px; }
+
+.tkd-wizard-brand {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    line-height: 0;
+    text-decoration: none;
+}
+.tkd-wizard-brand img { display: block; width: auto; height: 28px; max-width: 200px; }
+
+.tkd-wizard-sections {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.tkd-wizard-sections li { margin: 0; flex-shrink: 0; }
+
+.tkd-wizard-section-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid var(--tkd-border);
+    border-radius: 999px;
+    background: var(--tkd-white);
+    color: var(--tkd-text-body);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.tkd-wizard-section-pill .dashicons { font-size: 16px; width: 16px; height: 16px; }
+.tkd-wizard-section-pill .tkd-pill-state { font-size: 14px; width: 14px; height: 14px; }
+.tkd-wizard-section-pill:hover {
+    border-color: var(--tkd-primary);
+    color: var(--tkd-primary);
+}
+.tkd-wizard-section-pill:focus { box-shadow: none; outline: none; }
+.tkd-wizard-section-pill:focus-visible,
+.tkd-wizard-brand:focus-visible,
+.tkd-wizard-exit:focus-visible {
+    outline: 2px solid var(--tkd-primary);
+    outline-offset: 2px;
+}
+
+.tkd-wizard-section-pill.is-done {
+    border-color: #b8e6c0;
+    background: #f2fbf4;
+    color: #00752a;
+}
+.tkd-wizard-section-pill.is-running {
+    border-color: #a8c4fd;
+    background: #eef4ff;
+    color: var(--tkd-primary);
+}
+.tkd-wizard-section-pill.is-running .tkd-pill-state { animation: tkd-spin 1.2s linear infinite; }
+.tkd-wizard-section-pill.is-attention {
+    border-color: #f0c33c;
+    background: #fcf9e8;
+    color: #8a5d00;
+}
+/* The section being shown wins over its state colour. */
+.tkd-wizard-section-pill.is-current,
+.tkd-wizard-section-pill.is-current:hover {
+    border-color: var(--tkd-primary);
+    background: var(--tkd-primary);
+    color: #fff;
+}
+
+.tkd-wizard-exit {
+    margin-left: auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.tkd-wizard-exit.is-busy { opacity: 0.7; cursor: progress; }
+.tkd-exit-label-short { display: none; }
+
+/* Bulk Upload opened from Manage Listings: only a "Back to Manage Listings"
+   link, on the left (no setup brand or section pills). */
+.tkd-wizard-topbar.is-listings .tkd-wizard-exit { margin-left: 0; }
+
+/* ── Leave dialog ──────────────────────────────────────── */
+/* Browsers without <dialog> support would show it inline: keep it hidden
+   until it is opened (those browsers follow the Exit link instead). */
+.tkd-wizard-dialog:not([open]) { display: none; }
+.tkd-wizard-dialog {
+    width: 520px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: var(--tkd-radius);
+    background: var(--tkd-white);
+    color: var(--tkd-text-dark);
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.25);
+    box-sizing: border-box;
+    overflow: auto;
+}
+.tkd-wizard-dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
+.tkd-wizard-leave-form { margin: 0; padding: 20px 24px; }
+.tkd-wizard-dialog h2 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--tkd-text-dark);
+}
+.tkd-wizard-dialog p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--tkd-text-body); }
+.tkd-leave-busy[hidden],
+.tkd-leave-intro[hidden] { display: none; }
+.tkd-leave-busy { align-items: center; }
+.tkd-leave-busy p { margin: 0; }
+.tkd-leave-activity {
+    margin: 0 0 10px;
+    padding: 10px 14px 12px;
+    border: 1px solid var(--tkd-border);
+    border-radius: 8px;
+    min-width: 0;
+}
+.tkd-leave-activity legend {
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tkd-text-dark);
+}
+.tkd-leave-activity .tkd-leave-detail { margin: 2px 0 6px; font-size: 12px; color: var(--tkd-text-muted); }
+.tkd-leave-choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+.tkd-leave-choice input[type="radio"] { margin: 2px 0 0; flex-shrink: 0; }
+.tkd-leave-choice.is-single { cursor: default; }
+.tkd-wizard-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+.tkd-leave-confirm.is-busy { opacity: 0.7; cursor: progress; }
+
+/* ── Small helpers used by the step partials and turnkeydir-wizard.js ── */
+.tkd-wizard-data-note { margin-top: 20px; }
+.tkd-wizard-complete-actions { border-top: none; }
+.tkd-wizard-welcome-note { margin-top: 4px; font-size: 12px; color: var(--tkd-text-muted); }
+.tkd-field-error { display: block; margin-top: 5px; font-size: 12px; color: #d63638; }
+.tkd-accordion-number .tkd-accordion-done-icon { font-size: 18px; width: 18px; height: 18px; }
+
+/* ═══════════════════════════════════════════════════════════
    RESPONSIVE
    ═══════════════════════════════════════════════════════════ */
 @media screen and (max-width: 782px) {
+    body.admin-bar:not(.tkd-fullscreen) .tkd-wizard-topbar { top: 46px; }
+    .tkd-wizard-topbar { gap: 10px; padding: 8px 12px; }
+    .tkd-wizard-brand { display: none; }
+    /* The pills scroll sideways instead of widening the page. The padding
+       leaves room for a pill's focus ring (2px + 2px offset); the negative
+       margin keeps the bar the same size. turnkeydir-wizard.js scrolls the
+       current pill into view. */
+    .tkd-wizard-sections {
+        justify-content: flex-start;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+        margin: -3px;
+        padding: 5px;
+    }
+    .tkd-wizard-dialog-actions .tkd-btn-compact { flex: 1 1 auto; justify-content: center; }
     .tkd-wizard-wrap { margin: 8px; border-radius: 0; }
     .tkd-wizard-header { padding: 14px 16px; }
     .tkd-wizard-header h1 { font-size: 18px; }
@@ -702,11 +947,37 @@
     .tkd-wizard-navigation { flex-direction: column; gap: 10px; }
     .tkd-nav-right { width: 100%; flex-direction: column; }
     .tkd-nav-right .button { width: 100%; text-align: center; }
-    .tkd-import-options { grid-template-columns: 1fr; }
+    .tkd-wizard-navigation > .tkd-btn-compact,
+    .tkd-nav-right .tkd-btn-compact { width: 100%; justify-content: center; }
+    .tkd-import-options:not(fieldset) { grid-template-columns: 1fr; }
     .tkd-form-row { flex-direction: column; }
     .tkd-modal-content { width: 95%; max-height: 80vh; }
     .tkd-next-steps { grid-template-columns: 1fr; }
     .tkd-mapping-table { display: block; overflow-x: auto; }
     .tkd-accordion-header { padding: 8px 12px; }
     .tkd-substep { flex-direction: column; }
+}
+
+@media screen and (max-width: 480px) {
+    /* "Exit setup" shrinks to its icon and a short label. The full label
+       stays for screen readers (the short one is aria-hidden). */
+    .tkd-wizard-exit { padding: 6px 10px; }
+    .tkd-exit-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+    .tkd-exit-label-short { display: inline; }
+    .tkd-wizard-section-pill { padding: 5px 10px; }
+    .tkd-wizard-leave-form { padding: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tkd-wizard-section-pill.is-running .tkd-pill-state { animation: none; }
 }

@@ -4,6 +4,8 @@
  * Modern bento-grid layout with visual polish for the
  * combined GSC + GA4 analytics dashboard tab.
  *
+ * .tkd-kpi-* classes are also used by Pro tabs; keep the class names stable.
+ *
  * @package TurnKey_Directories
  * @since 2.0.5
  */

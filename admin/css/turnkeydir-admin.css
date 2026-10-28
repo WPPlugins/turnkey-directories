@@ -77,133 +77,10 @@
     color: #444;
 }
 
-/* Import styles */
-.tkd-import-container {
-    max-width: 1200px;
-}
-
-.tkd-import-instruction {
-    background: #fff;
-    padding: 20px;
-    margin-bottom: 20px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-}
-
-.tkd-import-form-container {
-    background: #fff;
-    padding: 20px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-}
-
-.tkd-progress-container {
-    width: 100%;
-    background-color: #f1f1f1;
-    border-radius: 4px;
-    margin: 10px 0;
-}
-
-#tkd-progress-bar {
-    height: 20px;
-    background-color: #4CAF50;
-    width: 0%;
-    border-radius: 4px;
-    transition: width 0.3s;
-}
-
-/* Column mapping styles */
-.tkd-mappings-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 15px;
-    margin: 20px 0;
-}
-
-.tkd-mapping-group h4 {
-    margin-top: 20px;
-    margin-bottom: 10px;
-    color: #23282d;
-    border-bottom: 1px solid #eee;
-    padding-bottom: 5px;
-}
-
-.tkd-mapping-field {
-    background: #f9f9f9;
-    padding: 15px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    margin-bottom: 10px;
-}
-
-.tkd-mapping-field label {
-    display: block;
-    margin-bottom: 5px;
-    font-weight: 600;
-}
-
-.tkd-mapping-field select {
-    width: 100%;
-}
-
-.tkd-mapping-field.required {
-    border-left: 4px solid #dc3232;
-}
-
-.tkd-mapping-field.mapped {
-    border-left: 4px solid #46b450;
-}
-
-.tkd-field-description {
-    font-size: 12px;
-    color: #666;
-    margin-top: 8px;
-}
-
-.tkd-sample-preview {
-    margin: 20px 0;
-    background: #fff;
-    padding: 15px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-}
-
-.tkd-sample-table-container {
-    overflow-x: auto;
-    max-height: 300px;
-    overflow-y: auto;
-}
-
-.tkd-sample-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.tkd-sample-table th {
-    background: #f5f5f5;
-    padding: 8px;
-    text-align: left;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    box-shadow: 0 1px 1px rgba(0,0,0,0.1);
-}
-
-.tkd-sample-table td {
-    padding: 8px;
-    border-top: 1px solid #f1f1f1;
-    max-width: 200px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.tkd-mapping-instructions {
-    margin: 15px 0;
-    padding: 10px;
-    background: #f7fcfe;
-    border-left: 4px solid #00a0d2;
-}
+/* (The old built-in importer's rules — .tkd-import-container through
+   .tkd-mapping-instructions — were removed in 3.1.4: nothing renders that
+   markup any more, and their unscoped .tkd-progress-container put a grey
+   box behind the Pro add-on's scrape progress.) */
 
 /* Listings management styles */
 .tkd-filters {
@@ -679,10 +556,6 @@
 
     .tkd-quick-edit-form .form-field {
         width: 100%;
-    }
-
-    .tkd-mappings-grid {
-        grid-template-columns: 1fr;
     }
 
     .tkd-dashboard-stats,

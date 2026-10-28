@@ -4,6 +4,17 @@
  * Localized values are provided via window.turnkeydirSitemapTab (wp_add_inline_script).
  */
 jQuery(document).ready(function($) {
+    // Translated UI text (keys are the English strings; see turnkeydir_admin_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirAdminI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     var L = window.turnkeydirSitemapTab || {};
     var nonce = L.nonce;
 
@@ -56,7 +67,7 @@ jQuery(document).ready(function($) {
                         : '<span class="dashicons dashicons-warning" style="color:#F59E0B;"></span>';
                     var line = '<strong>' + engine.charAt(0).toUpperCase() + engine.slice(1) + ':</strong> ' + info.message;
                     if (info.link) {
-                        line += ' <a href="' + info.link + '" target="_blank" rel="noopener" style="font-weight:600;">' + (info.link_label || 'Open') + ' &rarr;</a>';
+                        line += ' <a href="' + info.link + '" target="_blank" rel="noopener" style="font-weight:600;">' + (info.link_label || tkdT('Open')) + ' &rarr;</a>';
                     }
                     html += '<div style="display:flex;align-items:center;gap:8px;margin:6px 0;">' + icon + line + '</div>';
                 });
@@ -96,8 +107,7 @@ jQuery(document).ready(function($) {
         $.post(ajaxurl, {
             action: 'turnkeydir_save_sitemap_settings',
             nonce: nonce,
-            robots_txt:      $('#tkd-sm-set-robots').is(':checked') ? 'true' : 'false',
-            auto_regenerate: $('#tkd-sm-set-autoregen').is(':checked') ? 'true' : 'false'
+            robots_txt: $('#tkd-sm-set-robots').is(':checked') ? 'true' : 'false'
         }, function(r) {
             showMsg(r.success ? r.data.message : (r.data || L.error), r.success ? 'success' : 'error');
             $btn.prop('disabled', false);

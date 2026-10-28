@@ -48,144 +48,6 @@ $business = apply_filters('turnkeydir_listing_data', $business, $business->id);
 
 $listing_id = $business->id;
 
-// Helper function to safely get data from the business object
-function turnkeydir_get_field($data, $key, $default = '') {
-    if ($data instanceof stdClass) {
-        return isset($data->$key) && $data->$key !== '' && $data->$key !== null ? $data->$key : $default;
-    }
-    if (is_array($data)) {
-        return isset($data[$key]) && $data[$key] !== '' && $data[$key] !== null ? $data[$key] : $default;
-    }
-    return $default;
-}
-
-/**
- * Convert a 24h time string (e.g. "14:00") to AM/PM format.
- * $compact = true  => "2PM"  (no minutes when :00, no space)
- * $compact = false => "2:00PM"
- */
-function turnkeydir_format_time_ampm($time_str, $compact = false) {
-    // Null-safe (PHP 8.1+): a missing day/time value may arrive as null.
-    $time_str = trim((string) $time_str);
-    if (empty($time_str)) return '';
-
-    $ts = strtotime($time_str);
-    if ($ts === false) return $time_str;
-
-    if ($compact) {
-        $min = (int) gmdate('i', $ts);
-        return ($min === 0) ? gmdate('gA', $ts) : gmdate('g:iA', $ts);
-    }
-    return gmdate('g:iA', $ts);
-}
-
-/**
- * Format a normalized hours string ("14:00 - 21:00") into AM/PM.
- * Returns e.g. "2:00PM - 9:00PM" or compact "2PM - 9PM".
- */
-function turnkeydir_format_hours_ampm($hours_str, $compact = false) {
-    // Null-safe (PHP 8.1+): callers pass a per-day value that can be null for
-    // listings with no working hours. Casting here guarantees this formatter
-    // never returns null into a downstream esc_html() (htmlspecialchars(null)
-    // is deprecated) and never calls trim()/strtolower() on null.
-    $hours_str = (string) $hours_str;
-    if (in_array(strtolower(trim($hours_str)), ['closed', '24/7', ''], true)) {
-        return $hours_str;
-    }
-    if (preg_match('/(.+)\s*-\s*(.+)/', $hours_str, $m)) {
-        $open  = turnkeydir_format_time_ampm($m[1], $compact);
-        $close = turnkeydir_format_time_ampm($m[2], $compact);
-        if ($open && $close) {
-            return $open . ' - ' . $close;
-        }
-    }
-    $single = turnkeydir_format_time_ampm($hours_str, $compact);
-    return $single ?: $hours_str;
-}
-
-// Note: is_mapillary_url and calculate_distance now provided by TURNKEYDIR_Utils
-
-// Get city center coordinates by averaging all businesses in the city.
-// Scoped by city + state + country: a city name is NOT unique across the US
-// (e.g. Sheridan WY vs Sheridan AR vs Sheridan OR), so averaging by city name
-// alone pulled in every same-named city nationwide and pushed the "center"
-// hundreds of miles away from the actual business. (BUGFIX v2.16.31.)
-function turnkeydir_get_city_center_coordinates($city_name = null, $state = null, $country = null) {
-    if (empty($city_name)) {
-        return null;
-    }
-
-    // Cache key includes state + country so distinct same-named cities don't collide.
-    $cache_key = 'turnkeydir_city_center_' . md5($city_name . '|' . (string) $state . '|' . (string) $country);
-    $cached_coords = get_transient($cache_key);
-
-    if ($cached_coords !== false) {
-        return $cached_coords;
-    }
-
-    global $wpdb;
-    $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-
-    // Get all businesses in this city (scoped to state/country when available)
-    // with valid coordinates. Each branch keeps the %s placeholders LITERAL in
-    // the prepare() call (not interpolated via a $where var) so Plugin Check can
-    // see them — interpolating placeholders into the query string trips
-    // WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare. The static
-    // coordinate filter carries no user data.
-    $valid = "latitude IS NOT NULL AND longitude IS NOT NULL AND latitude != 0 AND longitude != 0 AND latitude != '' AND longitude != ''";
-    if (!empty($state) && !empty($country)) {
-        $query = $wpdb->prepare("SELECT latitude, longitude FROM {$table_name} WHERE city = %s AND state = %s AND country = %s AND {$valid}", $city_name, $state, $country);
-    } elseif (!empty($state)) {
-        $query = $wpdb->prepare("SELECT latitude, longitude FROM {$table_name} WHERE city = %s AND state = %s AND {$valid}", $city_name, $state);
-    } else {
-        $query = $wpdb->prepare("SELECT latitude, longitude FROM {$table_name} WHERE city = %s AND {$valid}", $city_name);
-    }
-
-    $results = $wpdb->get_results($query);
-    
-    if (empty($results)) {
-        return null;
-    }
-    
-    $valid_coords = [];
-    foreach ($results as $business) {
-        $lat = floatval($business->latitude);
-        $lon = floatval($business->longitude);
-        
-        if ($lat != 0 && $lon != 0) {
-            $valid_coords[] = ['lat' => $lat, 'lon' => $lon];
-        }
-    }
-    
-    if (empty($valid_coords)) {
-        return null;
-    }
-    
-    // Calculate average (center) coordinates
-    $total_lat = array_sum(array_column($valid_coords, 'lat'));
-    $total_lon = array_sum(array_column($valid_coords, 'lon'));
-    $count = count($valid_coords);
-    
-    $coords = [
-        'lat' => $total_lat / $count,
-        'lon' => $total_lon / $count
-    ];
-    
-    // Cache for 24 hours (city centers don't change often)
-    set_transient($cache_key, $coords, DAY_IN_SECONDS);
-    
-    return $coords;
-}
-
-// Get business specialties based on category
-function turnkeydir_get_business_specialties($category) {
-    // Delegates to the single source of truth in includes/class-turnkeydir-utils.php
-    // (alias-aware, longest-phrase matching + safe niche-aware fallback) so a
-    // niche like "Roofing Contractor" no longer maps to generic contractor
-    // services. (BUGFIX v2.16.31.)
-    return turnkeydir_get_specialties_for_niche($category);
-}
-
 // Extract business data - Comprehensive with fallbacks
 $business_name = turnkeydir_get_field($business, 'business_name');
 $category = turnkeydir_get_field($business, 'business_niche');
@@ -193,148 +55,23 @@ $phone = turnkeydir_get_field($business, 'phone');
 $email = turnkeydir_get_field($business, 'email_1');
 $website = turnkeydir_get_field($business, 'site');
 
-// Images - Complete image priority system
-// Priority: 1) Manual uploads, 2) CSV/scraper images, 3) Mapillary API images
-$mapillary_url = turnkeydir_get_field($business, 'mapillary_image_url');
-$photo_url = turnkeydir_get_field($business, 'photo');
-$street_view_url = turnkeydir_get_field($business, 'street_view');
-
-// Helper function to check if URL is from manual upload (stored in wp-content/uploads/turnkeydir-listings)
-function turnkeydir_is_manual_upload($url) {
-    return !empty($url) && strpos($url, '/wp-content/uploads/turnkeydir-listings/') !== false;
-}
-
-// Helper function to check if URL is from CSV/scraper data (not Mapillary, not manual upload)
-function turnkeydir_is_scraper_image($url) {
-    return !empty($url) && 
-           !turnkeydir_is_mapillary_url($url) && 
-           !turnkeydir_is_manual_upload($url) && 
-           !turnkeydir_is_google_image_url($url) &&
-           !turnkeydir_is_facebook_image($url);
-}
-
-// Helper function to check if URL is from Facebook
-function turnkeydir_is_facebook_image($url) {
-    return !empty($url) && (
-        strpos($url, 'fbcdn.net') !== false || 
-        strpos($url, 'facebook.com') !== false ||
-        strpos($url, 'scontent') !== false
-    );
-}
-
-// Handle case where mapillary_image_url may contain a blocked-host URL in
-// older installations (see turnkeydir_blocked_image_hosts in class-turnkeydir-utils.php:
-// the plugin refuses to hot-link listing images from those hosts).
-function turnkeydir_is_google_image_url($url) {
-    return !empty($url) && function_exists('turnkeydir_is_blocked_image_host') && turnkeydir_is_blocked_image_host($url);
-}
-
-// Fix Facebook URLs in wrong field - move them to photo_url
-// DISABLED: Mapillary thumbnails are hosted on Facebook CDN, so don't move those
-// if (turnkeydir_is_facebook_image($mapillary_url) && empty($photo_url)) {
-//     $photo_url = $mapillary_url;
-//     $mapillary_url = '';
-// }
-
-// Force check for any Mapillary URL in database and ensure it's used
-// Accept both embed URLs (mapillary.com) and thumbnail URLs (fbcdn.net/scontent)
-$db_mapillary = turnkeydir_get_field($business, 'mapillary_image_url');
-if (!empty($db_mapillary) && 
-    (strpos($db_mapillary, 'mapillary.com') !== false || 
-     strpos($db_mapillary, 'fbcdn.net') !== false || 
-     strpos($db_mapillary, 'scontent') !== false)) {
-    // We have a Mapillary URL! Apply current view mode setting if it's an embed URL
-    // Single listing pages use dashboard settings
-    if (class_exists('TURNKEYDIR_Mapillary_API')) {
-        $mapillary_url = TURNKEYDIR_Mapillary_API::get_mapillary_url_with_view_mode($db_mapillary, 'single-listing', $business);
-    } else {
-        $mapillary_url = $db_mapillary;
-    }
-}
-
-// Image priority system
-$featured_image = '';
-$is_mapillary = false;
-$mapillary_type = 'none';
-$image_source = 'none'; // 'custom', 'manual', 'scraper', 'mapillary', 'facebook', 'photo', 'none'
-
-// Progressive loading: store both thumbnail and embed URLs for faster initial load
-$mapillary_thumbnail_url = '';
-$mapillary_embed_url = '';
-$mapillary_image_key = '';
-
-// Priority 0: Custom featured image uploaded by business owner via portal
-$custom_featured = turnkeydir_get_field($business, 'custom_featured_image');
-if (!empty($custom_featured)) {
-    $featured_image = $custom_featured;
-    $image_source = 'custom';
-}
-
-// Priorities 1-5 only apply when no custom image was set
-if ($image_source === 'none') {
-    // Priority 1: Mapillary API images (highest priority for street view)
-    if (turnkeydir_is_mapillary_url($mapillary_url) || 
-        strpos($mapillary_url, 'fbcdn.net') !== false || 
-        strpos($mapillary_url, 'scontent') !== false) {
-        $featured_image = $mapillary_url;
-        $is_mapillary = true;
-        $image_source = 'mapillary';
-        
-        if (strpos($mapillary_url, 'fbcdn.net') !== false || strpos($mapillary_url, 'scontent') !== false) {
-            $mapillary_type = 'thumbnail';
-            $mapillary_thumbnail_url = $mapillary_url;
-        } else {
-            $mapillary_type = 'embed';
-            $mapillary_embed_url = $mapillary_url;
-            
-            if (preg_match('/[?&]image_key=([^&]+)/', $mapillary_url, $matches)) {
-                $mapillary_image_key = $matches[1];
-            } elseif (preg_match('/[?&]image_id=([^&]+)/', $mapillary_url, $matches)) {
-                $mapillary_image_key = $matches[1];
-            } elseif (preg_match('/\/embed\/([a-zA-Z0-9]+)/', $mapillary_url, $matches)) {
-                $mapillary_image_key = $matches[1];
-            }
-            
-            if (!empty($mapillary_image_key) && class_exists('TURNKEYDIR_Mapillary_API')) {
-                $mapillary_thumbnail_url = TURNKEYDIR_Mapillary_API::get_image_thumbnail_url($mapillary_image_key, 1024);
-            }
-        }
-    }
-    // Priority 2: Manual uploads
-    elseif (turnkeydir_is_manual_upload($mapillary_url)) {
-        $featured_image = $mapillary_url;
-        $image_source = 'manual';
-    }
-    // Priority 3: Images from CSV/scraper data
-    elseif (turnkeydir_is_scraper_image($mapillary_url)) {
-        $featured_image = $mapillary_url;
-        $image_source = 'scraper';
-    }
-    elseif (!empty($photo_url) && turnkeydir_is_scraper_image($photo_url)) {
-        $featured_image = $photo_url;
-        $image_source = 'scraper';
-    }
-    // Priority 4: Facebook images (from CSV data)
-    elseif (turnkeydir_is_facebook_image($photo_url)) {
-        $featured_image = $photo_url;
-        $image_source = 'facebook';
-    }
-    // Priority 5: Other photo sources
-    elseif (!empty($photo_url)) {
-        $featured_image = $photo_url;
-        $image_source = 'photo';
-    }
-    elseif (!empty($street_view_url)) {
-        $featured_image = $street_view_url;
-        $image_source = 'photo';
-    }
-
-    // Clean up Google URLs if they ended up in the wrong place
-    if (turnkeydir_is_google_image_url($featured_image)) {
-        $featured_image = '';
-        $image_source = 'none';
-    }
-}
+// Featured image: the same choice as every card, feed and SEO tag
+// (TURNKEYDIR_Listing_Image): 0) the image chosen by the directory owner or
+// the business owner, 1) the Mapillary street-view photo, 2) the photo from
+// imported data ("Image URL"), 3) the placeholder. Street-view photo links
+// are signed and expire about 30 days after they were fetched (they are
+// renewed in the background), so markers ('0', 'err') and links about to
+// expire are never printed, and images on blocked hosts never are.
+// A street-view photo whose image ID is known opens the interactive viewer
+// (view mode from Settings); its static photo is the preview.
+$turnkeydir_image        = turnkeydir_listing_image($business, 'single');
+$image_source            = $turnkeydir_image['source']; // owner | mapillary | photo | none
+$featured_image          = $turnkeydir_image['url'];
+$is_mapillary            = 'mapillary' === $image_source;
+$mapillary_embed_url     = $is_mapillary ? $turnkeydir_image['embed_url'] : '';
+$mapillary_type          = !$is_mapillary ? 'none' : ('' !== $mapillary_embed_url ? 'embed' : 'thumbnail');
+$mapillary_thumbnail_url = $is_mapillary ? $featured_image : '';
+$mapillary_image_key     = $turnkeydir_image['image_key'];
 
 
 // Address components
@@ -390,9 +127,21 @@ if (!empty($working_hours_raw)) {
         $hours_array = json_decode($cleaned, true);
         
         if (!is_array($hours_array)) {
-            // Last resort: regex parsing
             $hours_array = [];
-            if (preg_match_all('/"?(\w+)"?\s*:\s*"?([^",}]+)"?/i', $working_hours_raw, $matches, PREG_SET_ORDER)) {
+            // Text such as "Monday: 8AM - 7PM" lines or "Mon-Fri: 9AM-6PM,
+            // Sun: Closed": the shared parser, which also decides the
+            // Open / Closed badge, so the table and the badge agree.
+            if ('{' !== substr(ltrim((string) $working_hours_raw), 0, 1)) {
+                $turnkeydir_week_days = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+                foreach (TURNKEYDIR_Hours::parse($working_hours_raw) as $turnkeydir_day_number => $turnkeydir_day_spec) {
+                    if (isset($turnkeydir_week_days[$turnkeydir_day_number])) {
+                        $hours_array[$turnkeydir_week_days[$turnkeydir_day_number]] = 'closed' === $turnkeydir_day_spec ? 'Closed'
+                            : ('open24' === $turnkeydir_day_spec ? 'Open 24 hours' : TURNKEYDIR_Hours::describe($turnkeydir_day_spec));
+                    }
+                }
+            }
+            // Last resort: regex parsing
+            if (empty($hours_array) && preg_match_all('/"?(\w+)"?\s*:\s*"?([^",}]+)"?/i', $working_hours_raw, $matches, PREG_SET_ORDER)) {
                 foreach ($matches as $match) {
                     $hours_array[$match[1]] = trim($match[2], '"\'');
                 }
@@ -462,6 +211,18 @@ if (count($normalized_hours) < 7) {
     }
 }
 
+// Translated day names, for display only. The lowercase English day names
+// stay the lookup keys into $normalized_hours.
+$turnkeydir_day_labels = [
+    'monday'    => __('Monday', 'turnkey-directories'),
+    'tuesday'   => __('Tuesday', 'turnkey-directories'),
+    'wednesday' => __('Wednesday', 'turnkey-directories'),
+    'thursday'  => __('Thursday', 'turnkey-directories'),
+    'friday'    => __('Friday', 'turnkey-directories'),
+    'saturday'  => __('Saturday', 'turnkey-directories'),
+    'sunday'    => __('Sunday', 'turnkey-directories'),
+];
+
 // Images (already processed above with enhanced Mapillary handling)
 
 // Social media
@@ -477,74 +238,11 @@ $latitude = turnkeydir_get_field($business, 'latitude');
 $longitude = turnkeydir_get_field($business, 'longitude');
 $has_map = !empty($latitude) && !empty($longitude);
 
-// Check if business is open based on hours - Handle 24/7 and time ranges
-$is_open = false;
-$today = strtolower(gmdate('l'));
+// Open right now? Uses the site's timezone and handles overnight ranges
+// ("6 PM - 2 AM") via the shared parser.
+$today = strtolower(current_datetime()->format('l'));
 $today_key = $today; // Use standardized key format (monday, tuesday, etc.)
-$current_hour = (int)gmdate('G'); // 24-hour format, 0-23
-$current_minute = (int)gmdate('i');
-$current_time_minutes = $current_hour * 60 + $current_minute;
-
-// Process hours if available
-if (!empty($normalized_hours) && isset($normalized_hours[$today_key])) {
-    $hours_text = $normalized_hours[$today_key];
-    
-    // Handle 24/7 variations
-    if (stripos($hours_text, '24') !== false || stripos($hours_text, 'open 24') !== false) {
-        $is_open = true;
-    }
-    // Handle regular hours if not closed
-    elseif ($hours_text !== 'Closed' && strpos($hours_text, '-') !== false) {
-        $hours_parts = explode('-', $hours_text);
-        if (count($hours_parts) == 2) {
-            $opening_time = trim($hours_parts[0]);
-            $closing_time = trim($hours_parts[1]);
-            
-            // Convert opening time to minutes
-            $opening_hour = 0;
-            $opening_minute = 0;
-            if (preg_match('/(\d+)(?::(\d+))?\s*(AM|PM)?/i', $opening_time, $matches)) {
-                $opening_hour = intval($matches[1]);
-                $opening_minute = isset($matches[2]) ? intval($matches[2]) : 0;
-                $am_pm = isset($matches[3]) ? strtoupper($matches[3]) : 'AM'; // Default to AM if not specified
-                
-                // Convert to 24-hour format
-                if ($am_pm == 'PM' && $opening_hour < 12) {
-                    $opening_hour += 12;
-                } elseif ($am_pm == 'AM' && $opening_hour == 12) {
-                    $opening_hour = 0;
-                }
-            }
-            
-            // Convert closing time to minutes
-            $closing_hour = 0;
-            $closing_minute = 0;
-            if (preg_match('/(\d+)(?::(\d+))?\s*(AM|PM)?/i', $closing_time, $matches)) {
-                $closing_hour = intval($matches[1]);
-                $closing_minute = isset($matches[2]) ? intval($matches[2]) : 0;
-                $am_pm = isset($matches[3]) ? strtoupper($matches[3]) : 'PM'; // Default to PM if not specified
-                
-                // Convert to 24-hour format
-                if ($am_pm == 'PM' && $closing_hour < 12) {
-                    $closing_hour += 12;
-                } elseif ($am_pm == 'AM' && $closing_hour == 12) {
-                    $closing_hour = 0;
-                }
-            }
-            
-            // Calculate minutes since midnight
-            $opening_time_minutes = $opening_hour * 60 + $opening_minute;
-            $closing_time_minutes = $closing_hour * 60 + $closing_minute;
-            
-            // Handle overnight hours (if closing time is earlier than opening time)
-            if ($closing_time_minutes < $opening_time_minutes) {
-                $is_open = ($current_time_minutes >= $opening_time_minutes || $current_time_minutes <= $closing_time_minutes);
-            } else {
-                $is_open = ($current_time_minutes >= $opening_time_minutes && $current_time_minutes <= $closing_time_minutes);
-            }
-        }
-    }
-}
+$is_open = TURNKEYDIR_Hours::is_open_now($working_hours_raw);
 
 // Social media
 $facebook = turnkeydir_get_field($business, 'facebook');
@@ -585,8 +283,10 @@ if ($city_center && !empty($latitude) && !empty($longitude)) {
     );
     
     if ($distance_miles !== null) {
-        $real_distance = number_format($distance_miles, 1) . ' mi';
-        $distance_km = number_format($distance_miles * 1.609344, 1) . ' km';
+        /* translators: %1$s: distance in miles */
+        $real_distance = sprintf(__('%1$s mi', 'turnkey-directories'), number_format($distance_miles, 1));
+        /* translators: %1$s: distance in kilometers */
+        $distance_km = sprintf(__('%1$s km', 'turnkey-directories'), number_format($distance_miles * 1.609344, 1));
     }
 }
 
@@ -646,10 +346,10 @@ if ($reviews_display === 'onsite') {
 $related_businesses = [];
 // Cache key (v2) includes state/country so old city-only-scoped results are
 // not reused after the scoping bugfix below.
-$cache_key = 'turnkeydir_related_v2_' . $listing_id . '_' . md5($city . '|' . $state . '|' . $country . '|' . $category);
-$cached_related = get_transient($cache_key);
+$cache_key = 'related_' . $listing_id . '_' . md5($city . '|' . $state . '|' . $country . '|' . $category);
+$cached_related = TURNKEYDIR_Cache::get($cache_key);
 
-if ($cached_related !== false) {
+if (is_array($cached_related)) {
     $related_results = $cached_related;
 } else {
     global $wpdb;
@@ -661,6 +361,9 @@ if ($cached_related !== false) {
     // outside this page's location context. Also require a non-empty slug so we
     // never link to an unroutable row. (BUGFIX v2.16.31.) Fetch a few extra
     // candidates; the loop below keeps the first 2 that are publicly visible.
+    // Order: the same niche first, then the directory's own order (paid
+    // placement, image tier, claimed, rating, reviews, name, ID:
+    // TURNKEYDIR_Listing_Image::order_by(), added after prepare()).
     $query = $wpdb->prepare("
         SELECT
             id, business_name, business_niche, country, city, state, address, postal_code,
@@ -677,19 +380,15 @@ if ($cached_related !== false) {
         AND slug != ''
         ORDER BY
             CASE WHEN business_niche = %s THEN 0 ELSE 1 END,
-            CASE WHEN claimed = 1 THEN 0 ELSE 1 END,
-            CASE WHEN sponsored = 1 THEN 0 ELSE 1 END,
-            rating DESC,
-            reviews DESC
-        LIMIT 8
-    ", $city, $state, $country, $listing_id, $category);
+    ", $city, $state, $country, $listing_id, $category)
+        . TURNKEYDIR_Listing_Image::order_by('featured') . '
+        LIMIT 8';
 
     $related_results = $wpdb->get_results($query, ARRAY_A);
 
-    // Cache results for 6 hours
-    if (!empty($related_results)) {
-        set_transient($cache_key, $related_results, 6 * HOUR_IN_SECONDS);
-    }
+    // Cache for 6 hours (cleared with every listing change).
+    $related_results = is_array($related_results) ? $related_results : array();
+    TURNKEYDIR_Cache::set($cache_key, $related_results, 6 * HOUR_IN_SECONDS);
 }
 
 // Process each related business. Keep at most 2.
@@ -707,76 +406,7 @@ foreach ($related_results as $related_row) {
     $related_address = implode(', ', $related_address_parts);
     
     // Calculate open/closed status for related business
-    $related_is_open = false;
-    $related_hours_text = $related_row['working_hours'];
-    
-    if (!empty($related_hours_text)) {
-        // Parse hours similar to main business logic
-        $related_normalized_hours = [];
-        $hours_lines = preg_split('/[\r\n]+/', $related_hours_text);
-        
-        foreach ($hours_lines as $line) {
-            $line = trim($line);
-            if (empty($line)) continue;
-            
-            // Handle formats like "Monday: 9:00 AM - 5:00 PM"
-            if (preg_match('/^([a-zA-Z]+)\s*[:\-]\s*(.+)$/', $line, $matches)) {
-                $day = strtolower(trim($matches[1]));
-                $hours = trim($matches[2]);
-                $related_normalized_hours[$day] = $hours;
-            }
-        }
-        
-        // Check if open today
-        if (!empty($related_normalized_hours) && isset($related_normalized_hours[$today_key])) {
-            $related_hours_today = $related_normalized_hours[$today_key];
-            
-            if (stripos($related_hours_today, '24') !== false || stripos($related_hours_today, 'open 24') !== false) {
-                $related_is_open = true;
-            } elseif ($related_hours_today !== 'Closed' && strpos($related_hours_today, '-') !== false) {
-                $hours_parts = explode('-', $related_hours_today);
-                if (count($hours_parts) == 2) {
-                    $opening_time = trim($hours_parts[0]);
-                    $closing_time = trim($hours_parts[1]);
-                    
-                    // Simple time parsing for related businesses
-                    if (preg_match('/(\d+)(?::(\d+))?\s*(AM|PM)?/i', $opening_time, $matches)) {
-                        $opening_hour = intval($matches[1]);
-                        $opening_minute = isset($matches[2]) ? intval($matches[2]) : 0;
-                        $am_pm = isset($matches[3]) ? strtoupper($matches[3]) : 'AM';
-                        
-                        if ($am_pm == 'PM' && $opening_hour < 12) {
-                            $opening_hour += 12;
-                        } elseif ($am_pm == 'AM' && $opening_hour == 12) {
-                            $opening_hour = 0;
-                        }
-                        
-                        $opening_time_minutes = $opening_hour * 60 + $opening_minute;
-                        
-                        if (preg_match('/(\d+)(?::(\d+))?\s*(AM|PM)?/i', $closing_time, $matches)) {
-                            $closing_hour = intval($matches[1]);
-                            $closing_minute = isset($matches[2]) ? intval($matches[2]) : 0;
-                            $am_pm = isset($matches[3]) ? strtoupper($matches[3]) : 'PM';
-                            
-                            if ($am_pm == 'PM' && $closing_hour < 12) {
-                                $closing_hour += 12;
-                            } elseif ($am_pm == 'AM' && $closing_hour == 12) {
-                                $closing_hour = 0;
-                            }
-                            
-                            $closing_time_minutes = $closing_hour * 60 + $closing_minute;
-                            
-                            if ($closing_time_minutes < $opening_time_minutes) {
-                                $related_is_open = ($current_time_minutes >= $opening_time_minutes || $current_time_minutes <= $closing_time_minutes);
-                            } else {
-                                $related_is_open = ($current_time_minutes >= $opening_time_minutes && $current_time_minutes <= $closing_time_minutes);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    $related_is_open = TURNKEYDIR_Hours::is_open_now($related_row['working_hours']);
     
     // Build related business data. Null-coalesce every string field (PHP 8.1+):
     // these are nullable DB columns (business_niche, city, state, phone, site,
@@ -804,7 +434,7 @@ foreach ($related_results as $related_row) {
 // Display content
 $display_content = $content;
 if (empty($display_content)) {
-    $display_content = "No description has been added for this business yet.";
+    $display_content = __('No description has been added for this business yet.', 'turnkey-directories');
 }
 
 turnkeydir_get_header();
@@ -861,7 +491,7 @@ if (strlen($cta_hex_val) == 6 && ctype_xdigit($cta_hex_val)) {
 }
 ?>
 
-<!--
+<?php /*
     CSS status (wp.org Plugin Check — NoInlineStyles)
     ==========================================
     The ~860 lines of inline CSS that used to live here (and at several other
@@ -877,7 +507,7 @@ if (strlen($cta_hex_val) == 6 && ctype_xdigit($cta_hex_val)) {
     1. the system-font fallback (must apply on first paint), and
     2. the Font Awesome critical-icon @font-face subset (so above-the-fold
        icons render before the deferred full FA stylesheet loads).
--->
+*/ ?>
 <?php
 // Block 1 (originally lines 973-1248, root variables + dynamic colour overrides):
 // extracted to public/css/turnkeydir-single-listing-inline.css in PR-25 (v2.16.7,
@@ -893,28 +523,6 @@ $turnkeydir_banners_config = apply_filters('turnkeydir_listing_ad_config', array
 $left_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_left']['enabled']);
 $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['enabled']);
 
-// Set body classes based on sidebar configuration
-if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
-    add_filter('body_class', function($classes) {
-        $classes[] = 'tkd-no-sidebars';
-        return $classes;
-    });
-} elseif (!$left_sidebar_enabled) {
-    add_filter('body_class', function($classes) {
-        $classes[] = 'tkd-no-left-sidebar';
-        return $classes;
-    });
-} elseif (!$right_sidebar_enabled) {
-    add_filter('body_class', function($classes) {
-        $classes[] = 'tkd-no-right-sidebar';
-        return $classes;
-    });
-} else {
-    add_filter('body_class', function($classes) {
-        $classes[] = 'tkd-both-sidebars';
-        return $classes;
-    });
-}
 
 ?>
 
@@ -933,7 +541,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
 ?>
 <a class="tkd-skip-link" href="#tkd-main"><?php esc_html_e('Skip to main content', 'turnkey-directories'); ?></a>
 
-<!-- Glass Card Business Directory -->
+<?php /* Glass Card Business Directory */ ?>
 <main id="tkd-main" class="glass-business-container" style="display: flex !important; flex-direction: row !important; align-items: flex-start !important; gap: 20px !important; width: 100% !important; max-width: 1600px !important; margin: 0 auto !important; padding: 30px 20px 40px 20px !important; box-sizing: border-box !important; position: relative !important; justify-content: center !important;">
     
     <?php
@@ -977,31 +585,32 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
 
     <div class="glass-main-card" style="flex: 1 !important; max-width: 900px !important; margin: 0 !important; position: relative !important; z-index: 1 !important; order: 2 !important;">
     
-    <!-- Business Header Glass Card -->
+    <?php /* Business Header Glass Card */ ?>
     <div class="glass-card-wrapper main-card position-center">
-        <!-- Glass card -->
+        <?php /* Glass card */ ?>
         <div class="glass-card-top">
-            <!-- Border overlays -->
+            <?php /* Border overlays */ ?>
             <div class="glass-border-overlay-1"></div>
             <div class="glass-border-overlay-2"></div>
             
-            <!-- Content -->
+            <?php /* Content */ ?>
             <div class="glass-card-content">
-                <!-- Business Name -->
+                <?php /* Business Name */ ?>
                 <h1 class="glass-business-name"><?php echo esc_html($business_name); ?></h1>
                 
-                <!-- Business Category/Niche with Location -->
+                <?php /* Business Category/Niche with Location */ ?>
             <?php if (!empty($category)): ?>
                     <h2 class="glass-business-subtitle">
                         <?php 
                         // Create location-aware subtitle like demo
                         $location_parts = array_filter([$category, $city, $state]);
-                        echo esc_html(implode(' in ', $location_parts));
+                        /* translators: separator between category, city and state, e.g. "Plumber in Austin in Texas" (keep the surrounding spaces) */
+                        echo esc_html(implode(__(' in ', 'turnkey-directories'), $location_parts));
                         ?>
                     </h2>
             <?php endif; ?>
             
-                <!-- Rating and Reviews Section -->
+                <?php /* Rating and Reviews Section */ ?>
                 <?php if ((!empty($combined_rating) && $combined_rating > 0) || !empty($current_listing_id)): ?>
                     <div class="glass-rating-section">
                         <div class="glass-stars">
@@ -1054,7 +663,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                 </div>
             <?php endif; ?>
             
-            <!-- Status Badges -->
+            <?php /* Status Badges */ ?>
             <div class="glass-status-badges">
                 <?php if (!empty($normalized_hours)): ?>
                 <?php
@@ -1080,15 +689,15 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                         <div class="glass-hours-list">
                             <?php 
                             $days_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-                            $today_name = strtolower(gmdate('l'));
+                            $today_name = strtolower(current_datetime()->format('l'));
                             $today_formatted = ucfirst($today_name);
                             $today_key = $today_name;
                             $today_hours = isset($normalized_hours[$today_key]) ? $normalized_hours[$today_key] : 'Closed';
                             $formatted_today_hours = turnkeydir_format_hours_ampm($today_hours, true);
                             ?>
                             <div class="glass-hours-row glass-today">
-                                <span class="glass-day-name"><?php echo esc_html($today_formatted); ?></span>
-                                <span class="glass-hours-time"><?php echo esc_html($formatted_today_hours); ?></span>
+                                <span class="glass-day-name"><?php echo esc_html($turnkeydir_day_labels[$today_key] ?? $today_formatted); ?></span>
+                                <span class="glass-hours-time"><?php echo esc_html($formatted_today_hours === 'Closed' ? __('Closed', 'turnkey-directories') : $formatted_today_hours); ?></span>
                             </div>
                             <?php 
                             $today_index = array_search($today_formatted, $days_order);
@@ -1103,8 +712,8 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                                 $formatted_hours_value = turnkeydir_format_hours_ampm($hours_value, true);
                             ?>
                             <div class="glass-hours-row">
-                                <span class="glass-day-name"><?php echo esc_html($day); ?></span>
-                                <span class="glass-hours-time"><?php echo esc_html($formatted_hours_value); ?></span>
+                                <span class="glass-day-name"><?php echo esc_html($turnkeydir_day_labels[$day_key] ?? $day); ?></span>
+                                <span class="glass-hours-time"><?php echo esc_html($formatted_hours_value === 'Closed' ? __('Closed', 'turnkey-directories') : $formatted_hours_value); ?></span>
                             </div>
                             <?php endforeach; ?>
                         </div>
@@ -1114,19 +723,22 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
 
                 <?php if ($is_claimed == 1): ?>
                 <span class="glass-status-badge status-claimed">
-                    <i class="fas fa-shield-alt"></i> Claimed
+                    <i class="fas fa-shield-alt"></i> <?php esc_html_e('Claimed', 'turnkey-directories'); ?>
+
                 </span>
                 <?php endif; ?>
 
                 <?php if ($is_sponsored == 1): ?>
                 <span class="glass-status-badge status-sponsored">
-                    <i class="fas fa-dollar-sign"></i> Sponsored
+                    <i class="fas fa-dollar-sign"></i> <?php esc_html_e('Sponsored', 'turnkey-directories'); ?>
+
                 </span>
                 <?php endif; ?>
 
                 <?php if (!empty($business->verified)): ?>
                 <span class="glass-status-badge status-verified">
-                    <i class="fas fa-check-circle"></i> Verified
+                    <i class="fas fa-check-circle"></i> <?php esc_html_e('Verified', 'turnkey-directories'); ?>
+
                 </span>
                 <?php endif; ?>
 
@@ -1135,43 +747,76 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                 <?php endif; ?>
             </div>
         
-                <!-- Featured Image Section -->
-                <?php if (!empty($featured_image)): ?>
+                <?php /* Featured Image Section (a street-view viewer without its preview photo yet still shows) */ ?>
+                <?php if ('' !== $featured_image || '' !== $mapillary_embed_url): ?>
+                    <?php
+                    // Street-view and other Facebook-CDN photos (whose links
+                    // expire) are painted as the box's background over a dark
+                    // panel, so a photo that can't load shows the panel instead
+                    // of a broken-image icon, with or without JavaScript. The
+                    // <img> stays, invisible (tkd-photo-sizer), for the layout,
+                    // alt text and early loading. Other images (owner uploads,
+                    // logos) are shown as before.
+                    $tkd_photo_layer = ($is_mapillary ? 'thumbnail' === $mapillary_type : TURNKEYDIR_Mapillary_API::is_signed_cdn_url($featured_image)) ? $featured_image : '';
+                    $tkd_photo_size  = static function ($url) {
+                        return preg_match('/[?&;]stp=[^&]*?(\d{2,4})x(\d{2,4})/', (string) $url, $m) ? array((int) $m[1], (int) $m[2]) : array(1024, 576);
+                    };
+                    // Height/width ratio for phones, where the box takes the photo's height.
+                    $tkd_photo_ratio = static function ($size) {
+                        return '--tkd-ar:' . sprintf('%.4F', $size[1] / max(1, $size[0]));
+                    };
+                    ?>
                     <div class="glass-featured-image-container">
-                        <div class="glass-featured-image">
-                        
-            
+                        <div class="glass-featured-image<?php echo '' !== $tkd_photo_layer ? ' tkd-photo' : ''; ?>"<?php if ('' !== $tkd_photo_layer) : ?> style="--tkd-photo:url('<?php echo esc_attr(TURNKEYDIR_Mapillary_API::css_url($tkd_photo_layer)); ?>')"<?php endif; ?>>
+
+
             <?php if ($is_mapillary): ?>
-                
+
                 <?php if ($mapillary_type === 'thumbnail'): ?>
-                    <!-- Mapillary Thumbnail Image - Static Only -->
+                    <?php /* Mapillary Thumbnail Image - Static Only */ ?>
+                    <?php $tkd_size = $tkd_photo_size($featured_image); ?>
                     <img src="<?php echo esc_url($featured_image); ?>"
-                         alt="Street View of <?php echo esc_attr($business_name); ?>"
-                         class="mapillary-thumbnail"
+                         alt="<?php
+                         /* translators: %1$s: business name */
+                         echo esc_attr(sprintf(__('Street View of %1$s', 'turnkey-directories'), $business_name));
+                         ?>"
+                         class="mapillary-thumbnail tkd-photo-sizer skip-lazy"
+                         data-no-lazy="1"
+                         width="<?php echo (int) $tkd_size[0]; ?>"
+                         height="<?php echo (int) $tkd_size[1]; ?>"
+                         style="<?php echo esc_attr($tkd_photo_ratio($tkd_size)); ?>"
                          loading="eager"
                          decoding="async"
                          fetchpriority="high">
                 <?php else: ?>
-                    <!-- PROGRESSIVE LOADING: Show thumbnail first, load the
-                         Mapillary embed on click. -->
-                    <div class="mapillary-progressive-container"
+                    <?php /* PROGRESSIVE LOADING: Show thumbnail first, load the
+                         Mapillary embed on click. */ ?>
+                    <div class="mapillary-progressive-container<?php echo !empty($mapillary_thumbnail_url) ? ' tkd-photo' : ''; ?>"
                          data-embed-url="<?php echo esc_url($mapillary_embed_url); ?>"
-                         style="position: relative; width: 100%; height: 100%; cursor: pointer;">
-                        
+                         style="position: relative; width: 100%; height: 100%; cursor: pointer;<?php echo !empty($mapillary_thumbnail_url) ? esc_attr(" --tkd-photo:url('" . TURNKEYDIR_Mapillary_API::css_url($mapillary_thumbnail_url) . "')") : ''; ?>">
+
                         <?php if (!empty($mapillary_thumbnail_url)): ?>
-                            <!-- Fast-loading thumbnail (shows immediately) -->
+                            <?php /* Fast-loading thumbnail (shows immediately) */ ?>
+                            <?php $tkd_size = $tkd_photo_size($mapillary_thumbnail_url); ?>
                             <img src="<?php echo esc_url($mapillary_thumbnail_url); ?>"
-                                 alt="Street View of <?php echo esc_attr($business_name); ?>"
-                                 class="mapillary-preview-thumb"
+                                 alt="<?php
+                                 /* translators: %1$s: business name */
+                                 echo esc_attr(sprintf(__('Street View of %1$s', 'turnkey-directories'), $business_name));
+                                 ?>"
+                                 class="mapillary-preview-thumb tkd-photo-sizer skip-lazy"
+                                 data-no-lazy="1"
+                                 width="<?php echo (int) $tkd_size[0]; ?>"
+                                 height="<?php echo (int) $tkd_size[1]; ?>"
+                                 style="<?php echo esc_attr($tkd_photo_ratio($tkd_size)); ?>"
                                  loading="eager"
                                  decoding="async"
                                  fetchpriority="high">
                         <?php else: ?>
-                            <!-- Fallback gradient if no thumbnail available -->
+                            <?php /* Fallback gradient if no thumbnail available */ ?>
                             <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); position: absolute; top: 0; left: 0; z-index: 1;"></div>
                         <?php endif; ?>
                         
-                        <!-- Click overlay for 360° view -->
+                        <?php /* Click overlay for 360° view */ ?>
                         <div class="mapillary-click-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); transition: background 0.3s ease;">
                             <div class="mapillary-play-button" style="width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.95); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 20px rgba(0,0,0,0.3); transition: transform 0.3s ease, box-shadow 0.3s ease;">
                                 <i class="fas fa-street-view" style="font-size: 32px; color: #4ade80; margin-left: 2px;"></i>
@@ -1183,22 +828,25 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                             <p style="margin-top: 4px; color: #fff; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,0.5);"><?php esc_html_e('Look around and walk down the street', 'turnkey-directories'); ?></p>
                         </div>
                         
-                        <!-- Hidden iframe container (shown after click) -->
+                        <?php /* Hidden iframe container (shown after click) */ ?>
                         <div class="mapillary-iframe-wrapper" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 3; display: none;">
-                            <!-- Loading spinner -->
+                            <?php /* Loading spinner */ ?>
                             <div class="mapillary-loading-spinner" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; z-index: 1;">
                                 <div style="width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.2); border-top: 4px solid #4ade80; border-radius: 50%; animation: mapillary-spin 1s linear infinite; margin: 0 auto 1rem;"></div>
                                 <p style="color: rgba(255,255,255,0.9); font-size: 0.9rem;"><?php esc_html_e('Loading street view…', 'turnkey-directories'); ?></p>
                             </div>
-                            <!-- Interactive Mapillary embed. NO min-height: the
+                            <?php /* Interactive Mapillary embed. NO min-height: the
                                  featured-image container is ~300px tall with
                                  overflow:hidden, so an oversized iframe was clipped —
                                  the controls were cut off and only the top crop (sky)
-                                 showed. The iframe must fill the container exactly. -->
+                                 showed. The iframe must fill the container exactly. */ ?>
                             <iframe
                                 class="mapillary-embed-iframe"
                                 allowfullscreen
-                                title="Interactive Street View - <?php echo esc_attr($business_name); ?>"
+                                title="<?php
+                                /* translators: %1$s: business name */
+                                echo esc_attr(sprintf(__('Interactive Street View - %1$s', 'turnkey-directories'), $business_name));
+                                ?>"
                                 allow="accelerometer; gyroscope; magnetometer; fullscreen"
                                 style="border:0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.3s ease;"
                                 frameborder="0"
@@ -1220,47 +868,54 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                     ?>
                 <?php endif; ?>
                             <?php else: ?>
-                                <img src="<?php echo esc_url($featured_image); ?>" 
-                                     alt="<?php echo esc_attr($business_name); ?>" 
+                                <img src="<?php echo esc_url($featured_image); ?>"
+                                     alt="<?php echo esc_attr($business_name); ?>"
+                                     <?php if ('' !== $tkd_photo_layer) : ?>class="tkd-photo-sizer"<?php endif; ?>
                                      loading="lazy"
                                      decoding="async"
                                      fetchpriority="high"
                                      style="width: 100%; height: 100%; object-fit: cover;">
                                      
-                                <!-- Action buttons overlay for regular images -->
+                                <?php /* Action buttons overlay for regular images */ ?>
                                 <div class="glass-image-overlay">
                                     <div class="glass-image-overlay-actions">
-                                        <button class="glass-image-btn" data-tkd-action="share-location" aria-label="Share location of <?php echo esc_attr($business_name); ?>" type="button">
+                                        <button class="glass-image-btn" data-tkd-action="share-location" aria-label="<?php
+                                            /* translators: %1$s: business name */
+                                            echo esc_attr(sprintf(__('Share location of %1$s', 'turnkey-directories'), $business_name));
+                                            ?>" type="button">
                                             <i class="fas fa-share"></i>
-                                            Share
+                                            <?php esc_html_e('Share', 'turnkey-directories'); ?>
+
                         </button>
                     </div>
                 </div>
             <?php endif; ?>
         </div>
         
-                        <!-- Image Controls and Info -->
+                        <?php /* Image Controls and Info */ ?>
                         <div class="glass-image-controls">
                             <?php if ($is_mapillary): ?>
                                 <div class="glass-image-info">
                                     <i class="fas fa-street-view"></i>
-                                    <span>Street View</span>
+                                    <span><?php esc_html_e('Street View', 'turnkey-directories'); ?></span>
             </div>
+                                <?php /* Mapillary imagery is CC BY-SA 4.0: credit and link to the photo's page (photographer and licence). Outside .glass-image-info, which phones hide. */ ?>
+                                <a class="glass-image-credit" href="<?php echo esc_url(TURNKEYDIR_Mapillary_API::attribution_url(!empty($mapillary_image_key) ? $mapillary_image_key : TURNKEYDIR_Mapillary_API::stored_image_key($business))); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('© Mapillary contributors, CC BY-SA', 'turnkey-directories'); ?></a>
                             <?php else: ?>
                                 <div class="glass-image-info">
                                     <i class="fas fa-camera"></i>
-                                    <span>Business Photo</span>
+                                    <span><?php esc_html_e('Business Photo', 'turnkey-directories'); ?></span>
         </div>
                             <?php endif; ?>
                 </div>
                 </div>
                 
-                <!-- Fullscreen Modal for Mobile Mapillary Street View -->
+                <?php /* Fullscreen Modal for Mobile Mapillary Street View */ ?>
                 <?php if ($is_mapillary && $mapillary_type === 'embed'): ?>
                 <div class="mapillary-fullscreen-modal" id="mapillary-fullscreen-modal" style="display: none;">
                     <div class="mapillary-modal-backdrop"></div>
                     <div class="mapillary-modal-content">
-                        <button class="mapillary-modal-close" id="mapillary-modal-close-btn" aria-label="Close street view" style="position: fixed !important; top: 70px !important; right: 16px !important; z-index: 999999 !important; width: 36px !important; height: 36px !important; border-radius: 50% !important; background: rgba(0,0,0,0.4) !important; border: none !important; display: flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important; padding: 0 !important; margin: 0 !important; opacity: 1 !important; visibility: visible !important; transition: background 0.2s ease, transform 0.2s ease !important;">
+                        <button class="mapillary-modal-close" id="mapillary-modal-close-btn" aria-label="<?php esc_attr_e('Close street view', 'turnkey-directories'); ?>" style="position: fixed !important; top: 70px !important; right: 16px !important; z-index: 999999 !important; width: 36px !important; height: 36px !important; border-radius: 50% !important; background: rgba(0,0,0,0.4) !important; border: none !important; display: flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important; padding: 0 !important; margin: 0 !important; opacity: 1 !important; visibility: visible !important; transition: background 0.2s ease, transform 0.2s ease !important;">
                             <span class="mapillary-close-x" style="position: relative !important; width: 18px !important; height: 18px !important; display: block !important;">
                                 <span style="position: absolute !important; top: 50% !important; left: 0 !important; width: 100% !important; height: 2px !important; background: #ffffff !important; transform: translateY(-50%) rotate(45deg) !important; border-radius: 1px !important;"></span>
                                 <span style="position: absolute !important; top: 50% !important; left: 0 !important; width: 100% !important; height: 2px !important; background: #ffffff !important; transform: translateY(-50%) rotate(-45deg) !important; border-radius: 1px !important;"></span>
@@ -1274,7 +929,10 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                             <iframe
                                 class="mapillary-modal-iframe"
                                 allowfullscreen
-                                title="Interactive Street View - <?php echo esc_attr($business_name); ?>"
+                                title="<?php
+                                /* translators: %1$s: business name */
+                                echo esc_attr(sprintf(__('Interactive Street View - %1$s', 'turnkey-directories'), $business_name));
+                                ?>"
                                 allow="accelerometer; gyroscope; magnetometer; fullscreen"
                                 frameborder="0"
                                 sandbox="allow-scripts allow-same-origin allow-popups allow-forms">
@@ -1285,25 +943,30 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                 <?php endif; ?>
                 
                 <?php else: ?>
-                    <!-- Fallback for businesses without images -->
+                    <?php /* Fallback for businesses without images */ ?>
                     <div class="glass-featured-image-container">
                         <div class="glass-featured-image glass-no-image">
                             <div class="glass-fallback-content">
                                 <i class="fas fa-building glass-fallback-icon"></i>
                                 <h3 class="glass-fallback-title"><?php echo esc_html($business_name); ?></h3>
                                 <p class="glass-fallback-subtitle">
-                                    <?php echo esc_html($category ? $category : 'Business'); ?>
+                                    <?php echo esc_html($category ? $category : __('Business', 'turnkey-directories')); ?>
                                     <?php if (!empty($city)): ?>
-                                        in <?php echo esc_html($city); ?>
+                                        <?php
+                                        /* translators: %1$s: city name */
+                                        echo esc_html(sprintf(__('in %1$s', 'turnkey-directories'), $city));
+                                        ?>
                                     <?php endif; ?>
                                 </p>
                                 <div class="glass-fallback-message">
                                     <p class="glass-claim-text">
                                         <i class="fas fa-exclamation-circle"></i>
-                                        This business has not been claimed yet
+                                        <?php esc_html_e('This business has not been claimed yet', 'turnkey-directories'); ?>
+
                                     </p>
                                     <p class="glass-help-text">
-                                        Know this business? Help others by uploading photos
+                                        <?php esc_html_e('Know this business? Help others by uploading photos', 'turnkey-directories'); ?>
+
                                     </p>
                                     <p style="margin-top:12px;">
                                         <?php /* Extension point: add-ons can render a claim button here. */ do_action( 'turnkeydir_listing_claim_cta', $listing_id, 'fallback' ); ?>
@@ -1311,11 +974,12 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
             </div>
         </div>
         
-                            <!-- Action buttons overlay -->
+                            <?php /* Action buttons overlay */ ?>
                             <div class="glass-fallback-actions">
                                 <button class="glass-image-btn" data-tkd-action="share-location">
                                     <i class="fas fa-share"></i>
-                                    Share
+                                    <?php esc_html_e('Share', 'turnkey-directories'); ?>
+
                     </button>
         </div>
                         </div>
@@ -1323,7 +987,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                         <div class="glass-image-controls">
                             <div class="glass-image-info">
                                 <i class="fas fa-info-circle"></i>
-                                <span>No image available</span>
+                                <span><?php esc_html_e('No image available', 'turnkey-directories'); ?></span>
                                 </div>
                             </div>
                     </div>
@@ -1332,73 +996,85 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                                 </div>
     </div>
     
-    <!-- Ad Banner Card 1 (top) -->
+    <?php /* Ad Banner Card 1 (top) */ ?>
     <?php
     /* Ad zone: top. Pro attaches TURNKEYDIR_Ad_Banners::render_ad_zone (honors the
        per-listing ad_free upgrade). No-op in Free. */
     do_action('turnkeydir_listing_ad_zone', 'top', $listing_id);
     ?>
     
-    <!-- Action Buttons Glass Card -->
+    <?php /* Action Buttons Glass Card */ ?>
     <div class="glass-card-wrapper position-center" style="min-height: auto !important; height: auto !important;">
         <div class="glass-card-top" style="min-height: auto !important; height: auto !important;">
             <div class="glass-border-overlay-1"></div>
             <div class="glass-border-overlay-2"></div>
             <div class="glass-card-content">
                 <div class="glass-section-header">
-                    <h3><i class="fas fa-tools"></i> Quick Actions</h3>
+                    <h3><i class="fas fa-tools"></i> <?php esc_html_e('Quick Actions', 'turnkey-directories'); ?></h3>
                 </div>
                 <div class="glass-section-content" style="min-height: auto !important; height: auto !important; padding-bottom: 0 !important;">
                     <div class="glass-action-grid" style="margin: 0 !important;">
-                        <!-- Book Button (Always Present) -->
+                        <?php /* Book Button (Always Present) */ ?>
                         <?php if (!empty($booking_link)): ?>
-                            <a href="<?php echo esc_url($booking_link); ?>" target="_blank" rel="noopener noreferrer" class="glass-action-btn book-btn active" aria-label="Book appointment with <?php echo esc_attr($business_name); ?>">
+                            <a href="<?php echo esc_url($booking_link); ?>" target="_blank" rel="noopener noreferrer" class="glass-action-btn book-btn active" aria-label="<?php
+                                /* translators: %1$s: business name */
+                                echo esc_attr(sprintf(__('Book appointment with %1$s', 'turnkey-directories'), $business_name));
+                                ?>">
                                 <i class="fas fa-calendar-check" aria-hidden="true"></i>
-                                <span>Book</span>
+                                <span><?php esc_html_e('Book', 'turnkey-directories'); ?></span>
                                         </a>
                                     <?php else: ?>
                             <div class="glass-action-btn book-btn disabled">
                                 <i class="fas fa-calendar-check"></i>
-                                <span>Book</span>
+                                <span><?php esc_html_e('Book', 'turnkey-directories'); ?></span>
                                 </div>
                         <?php endif; ?>
 
-                        <!-- Website Button (Always Present) -->
+                        <?php /* Website Button (Always Present) */ ?>
                         <?php if (!empty($website)): ?>
-                            <a href="<?php echo esc_url($website); ?>" target="_blank" rel="noopener noreferrer" class="glass-action-btn website-btn active" aria-label="Visit website of <?php echo esc_attr($business_name); ?>">
+                            <a href="<?php echo esc_url($website); ?>" target="_blank" rel="noopener noreferrer" class="glass-action-btn website-btn active" aria-label="<?php
+                                /* translators: %1$s: business name */
+                                echo esc_attr(sprintf(__('Visit website of %1$s', 'turnkey-directories'), $business_name));
+                                ?>">
                                 <i class="fas fa-globe" aria-hidden="true"></i>
-                                <span>Website</span>
+                                <span><?php esc_html_e('Website', 'turnkey-directories'); ?></span>
                                         </a>
                                     <?php else: ?>
                             <div class="glass-action-btn website-btn disabled">
                                 <i class="fas fa-globe"></i>
-                                <span>Website</span>
+                                <span><?php esc_html_e('Website', 'turnkey-directories'); ?></span>
                                 </div>
                         <?php endif; ?>
 
-                        <!-- Directions Button (Always Present) -->
+                        <?php /* Directions Button (Always Present) */ ?>
                         <?php if (!empty($address_display)): ?>
-                            <a href="<?php echo esc_url( 'https://www.google.com/maps/search/?api=1&query=' . urlencode($address_display) ); ?>" target="_blank" rel="noopener noreferrer" class="glass-action-btn directions-btn active" aria-label="Get directions to <?php echo esc_attr($business_name); ?>">
+                            <a href="<?php echo esc_url( 'https://www.google.com/maps/search/?api=1&query=' . urlencode($address_display) ); ?>" target="_blank" rel="noopener noreferrer" class="glass-action-btn directions-btn active" aria-label="<?php
+                                /* translators: %1$s: business name */
+                                echo esc_attr(sprintf(__('Get directions to %1$s', 'turnkey-directories'), $business_name));
+                                ?>">
                                 <i class="fas fa-directions" aria-hidden="true"></i>
-                                <span>Directions</span>
+                                <span><?php esc_html_e('Directions', 'turnkey-directories'); ?></span>
                                         </a>
                                     <?php else: ?>
                             <div class="glass-action-btn directions-btn disabled">
                                 <i class="fas fa-directions"></i>
-                                <span>Directions</span>
+                                <span><?php esc_html_e('Directions', 'turnkey-directories'); ?></span>
                                 </div>
                         <?php endif; ?>
 
-                        <!-- Call Button (Always Present) -->
+                        <?php /* Call Button (Always Present) */ ?>
                         <?php if (!empty($phone)): ?>
-                            <a href="<?php echo esc_url('tel:' . preg_replace('/[^0-9+]/', '', $phone)); ?>" class="glass-action-btn call-btn active" aria-label="Call <?php echo esc_attr($business_name); ?> at <?php echo esc_attr($phone); ?>">
+                            <a href="<?php echo esc_url('tel:' . preg_replace('/[^0-9+]/', '', $phone)); ?>" class="glass-action-btn call-btn active" aria-label="<?php
+                                /* translators: 1: business name, 2: phone number */
+                                echo esc_attr(sprintf(__('Call %1$s at %2$s', 'turnkey-directories'), $business_name, $phone));
+                                ?>">
                                 <i class="fas fa-phone" aria-hidden="true"></i>
-                                <span>Call</span>
+                                <span><?php esc_html_e('Call', 'turnkey-directories'); ?></span>
                                         </a>
                                     <?php else: ?>
                             <div class="glass-action-btn call-btn disabled">
                                 <i class="fas fa-phone"></i>
-                                <span>Call</span>
+                                <span><?php esc_html_e('Call', 'turnkey-directories'); ?></span>
                             </div>
                                     <?php endif; ?>
                     </div>
@@ -1409,7 +1085,19 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                             
     <?php include TURNKEYDIR_PLUGIN_DIR . 'public/templates/partials/business-description.php'; ?>
 
-    <!-- Video Embed -->
+    <?php
+    /**
+     * Photo gallery slot. The Pro add-on renders the owner's gallery here
+     * (only when the listing's plan includes photos).
+     *
+     * @since 3.1.4
+     * @param int    $listing_id Listing id.
+     * @param object $business   Listing row.
+     */
+    do_action('turnkeydir_listing_gallery', (int) $listing_id, $business);
+    ?>
+
+    <?php /* Video Embed */ ?>
     <?php
     $video_url = turnkeydir_get_field($business, 'video_url');
     if (!empty($video_url) && apply_filters('turnkeydir_show_listing_section', true, $listing_id, 'video')):
@@ -1426,7 +1114,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
             <div class="glass-border-overlay-2"></div>
             <div class="glass-card-content">
                 <div class="glass-section-header">
-                    <h3><i class="fas fa-video"></i> Business Video</h3>
+                    <h3><i class="fas fa-video"></i> <?php esc_html_e('Business Video', 'turnkey-directories'); ?></h3>
                 </div>
                 <div class="glass-section-content">
                     <div class="tkd-video-container">
@@ -1441,7 +1129,8 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                         <?php else: ?>
                             <video controls preload="metadata">
                                 <source src="<?php echo esc_url($video_url); ?>" type="video/mp4">
-                                Your browser does not support the video tag.
+                                <?php esc_html_e('Your browser does not support the video tag.', 'turnkey-directories'); ?>
+
                             </video>
                         <?php endif; ?>
                     </div>
@@ -1451,7 +1140,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
     </div>
     <?php endif; ?>
 
-    <!-- Custom CTA Banner -->
+    <?php /* Custom CTA Banner */ ?>
     <?php
     $cta_type      = turnkeydir_get_field($business, 'cta_type', 'text');
     $cta_text      = turnkeydir_get_field($business, 'cta_text');
@@ -1517,7 +1206,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
     </div>
     <?php endif; ?>
 
-    <!-- Business Highlights -->
+    <?php /* Business Highlights */ ?>
     <?php
     $highlights_json = turnkeydir_get_field($business, 'business_highlights');
     $highlights = !empty($highlights_json) ? json_decode($highlights_json, true) : array();
@@ -1530,7 +1219,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
             <div class="glass-border-overlay-2"></div>
             <div class="glass-card-content">
                 <div class="glass-section-header">
-                    <h3><i class="fas fa-award"></i> Business Highlights</h3>
+                    <h3><i class="fas fa-award"></i> <?php esc_html_e('Business Highlights', 'turnkey-directories'); ?></h3>
                 </div>
                 <div class="glass-section-content">
                     <div class="glass-highlights-grid">
@@ -1550,7 +1239,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
     </div>
     <?php endif; ?>
 
-    <!-- Business Specialties Glass Card -->
+    <?php /* Business Specialties Glass Card */ ?>
     <?php if (!empty($business_specialties)): ?>
     <div class="glass-card-wrapper compact-card position-center">
         <div class="glass-card-top">
@@ -1586,11 +1275,11 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
     </div>
     <?php endif; ?>
                     
-    <!-- Two Column Layout Container -->
+    <?php /* Two Column Layout Container */ ?>
     <div class="glass-two-column-container">
-        <!-- Left Column -->
+        <?php /* Left Column */ ?>
         <div class="glass-column glass-column-left">
-            <!-- Business Hours Glass Card -->
+            <?php /* Business Hours Glass Card */ ?>
                     <?php if (!empty($normalized_hours)): ?>
             <div class="glass-card-wrapper position-center">
                 <div class="glass-card-top">
@@ -1598,20 +1287,20 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                     <div class="glass-border-overlay-2"></div>
                     <div class="glass-card-content">
                         <div class="glass-section-header">
-                            <h3><i class="fas fa-clock"></i> Business Hours</h3>
+                            <h3><i class="fas fa-clock"></i> <?php esc_html_e('Business Hours', 'turnkey-directories'); ?></h3>
                             </div>
                         <div class="glass-section-content">
                             <div class="glass-hours-grid">
                                 <?php 
-                                $today_name = strtolower(gmdate('l'));
+                                $today_name = strtolower(current_datetime()->format('l'));
                                 foreach ($normalized_hours as $day => $hours): 
                                     $is_today = strtolower($day) === $today_name;
                                     $class = $is_today ? ' today' : '';
                                     $display_hours = turnkeydir_format_hours_ampm($hours, false);
                                 ?>
                                     <div class="glass-hours-item<?php echo esc_attr( $class ); ?>">
-                                        <span class="glass-day"><?php echo esc_html(ucfirst($day)); ?></span>
-                                        <span class="glass-hours"><?php echo esc_html($display_hours); ?></span>
+                                        <span class="glass-day"><?php echo esc_html($turnkeydir_day_labels[strtolower($day)] ?? ucfirst($day)); ?></span>
+                                        <span class="glass-hours"><?php echo esc_html($display_hours === 'Closed' ? __('Closed', 'turnkey-directories') : $display_hours); ?></span>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
@@ -1623,7 +1312,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
 
         </div>
 
-        <!-- Right Column -->
+        <?php /* Right Column */ ?>
         <div class="glass-column glass-column-right">
             
             <?php include TURNKEYDIR_PLUGIN_DIR . 'public/templates/partials/contact-info.php'; ?>
@@ -1631,7 +1320,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
             </div>
         </div>
         
-    <!-- Map Glass Card - Wide -->
+    <?php /* Map Glass Card - Wide */ ?>
         <?php if ($has_map): ?>
     <div class="glass-card-wrapper wide-card position-center">
         <div class="glass-card-top">
@@ -1639,13 +1328,18 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
             <div class="glass-border-overlay-2"></div>
             <div class="glass-card-content">
                 <div class="glass-section-header">
-                    <h3><i class="fas fa-map"></i> Location & Directions</h3>
+                    <h3><i class="fas fa-map"></i> <?php
+                    // The ampersand is passed as an argument so the English output keeps a
+                    // literal "&" (esc_html() would turn it into "&amp;").
+                    /* translators: %1$s: ampersand character (&) */
+                    printf(esc_html__('Location %1$s Directions', 'turnkey-directories'), '&');
+                    ?></h3>
                     </div>
                 <div class="glass-section-content">
                     <?php
                     ?>
                     <div class="glass-map-container" id="tkd-map" data-lat="<?php echo esc_attr($latitude); ?>" data-lng="<?php echo esc_attr($longitude); ?>" data-title="<?php echo esc_attr($business_name); ?>" style="height: 300px; background: rgba(255,255,255,0.1); border-radius: 12px;">
-                        <div style="padding: 20px; text-align: center; color: var(--tkd-text-color);">Loading map...</div>
+                        <div style="padding: 20px; text-align: center; color: var(--tkd-text-color);"><?php esc_html_e('Loading map...', 'turnkey-directories'); ?></div>
                     </div>
                     <div class="glass-map-info">
                         <div class="glass-address-info">
@@ -1663,20 +1357,25 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
     </div>
     <?php endif; ?>
     
-    <!-- Ad Banner Card 2 (middle) -->
+    <?php /* Ad Banner Card 2 (middle) */ ?>
     <?php
     /* Ad zone: middle. Pro attaches the renderer; no-op in Free. */
     do_action('turnkeydir_listing_ad_zone', 'middle', $listing_id);
     ?>
     
-    <!-- Social Media Glass Card - Compact -->
+    <?php /* Social Media Glass Card - Compact */ ?>
     <div class="glass-card-wrapper compact-card social-card position-center">
         <div class="glass-card-top">
             <div class="glass-border-overlay-1"></div>
             <div class="glass-border-overlay-2"></div>
             <div class="glass-card-content">
                 <div class="glass-section-header">
-                    <h3><i class="fas fa-share-alt"></i> Social Media & Online Presence</h3>
+                    <h3><i class="fas fa-share-alt"></i> <?php
+                    // The ampersand is passed as an argument so the English output keeps a
+                    // literal "&" (esc_html() would turn it into "&amp;").
+                    /* translators: %1$s: ampersand character (&) */
+                    printf(esc_html__('Social Media %1$s Online Presence', 'turnkey-directories'), '&');
+                    ?></h3>
                 </div>
                 <div class="glass-section-content">
                     <div class="glass-social-grid-compact">
@@ -1730,7 +1429,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                                     <span><?php echo esc_html($platform['name']); ?></span>
                                 </a>
                             <?php else: ?>
-                                <a class="glass-social-item-refined unavailable social-<?php echo esc_attr($key); ?>" aria-disabled="true" title="Social media not available">
+                                <a class="glass-social-item-refined unavailable social-<?php echo esc_attr($key); ?>" aria-disabled="true" title="<?php esc_attr_e('Social media not available', 'turnkey-directories'); ?>">
                                     <i class="<?php echo esc_attr($platform['icon']); ?>"></i>
                                     <span><?php echo esc_html($platform['name']); ?></span>
                                 </a>
@@ -1742,7 +1441,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
             </div>
         </div>
         
-    <!-- Related Businesses Glass Card - Wide -->
+    <?php /* Related Businesses Glass Card - Wide */ ?>
     <?php $related_businesses = apply_filters('turnkeydir_related_businesses', $related_businesses, $listing_id); ?>
     <?php if (!empty($related_businesses)): ?>
     <div class="glass-card-wrapper wide-card position-center">
@@ -1751,13 +1450,16 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
             <div class="glass-border-overlay-2"></div>
             <div class="glass-card-content">
                 <div class="glass-section-header">
-                    <h3><i class="fas fa-building"></i> Similar Businesses in <?php echo esc_html($city); ?></h3>
+                    <h3><i class="fas fa-building"></i> <?php
+                    /* translators: %1$s: city name */
+                    echo esc_html(sprintf(__('Similar Businesses in %1$s', 'turnkey-directories'), $city));
+                    ?></h3>
                 </div>
                 <div class="glass-section-content">
                     <div class="glass-related-grid-single-column">
                         <?php foreach ($related_businesses as $related): ?>
                         <div class="glass-related-item">
-                            <!-- SEO Dofollow Link wrapping the entire business name -->
+                            <?php /* SEO Dofollow Link wrapping the entire business name */ ?>
                             <div class="glass-related-header">
                                 <h4 class="glass-related-business-name">
                                     <a href="<?php echo esc_url($related['url']); ?>" 
@@ -1784,20 +1486,20 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                                         </div>
                             
                             <div class="glass-related-info">
-                                <!-- Business Category in White for Better Visibility -->
+                                <?php /* Business Category in White for Better Visibility */ ?>
                                 <div class="glass-related-category"><?php echo esc_html($related['category']); ?></div>
                                 
-                                <!-- Address -->
+                                <?php /* Address */ ?>
                                 <div class="glass-related-address">
                                     <i class="fas fa-map-marker-alt"></i>
                                     <?php echo esc_html($related['address']); ?>
                                     </div>
                                 
-                                <!-- Quick action buttons - BIGGER -->
+                                <?php /* Quick action buttons - BIGGER */ ?>
                                 <div class="glass-related-actions">
                                     <?php if (!empty($related['phone'])): ?>
                                         <a href="<?php echo esc_url('tel:' . preg_replace('/[^0-9+]/', '', $related['phone'])); ?>"
-                                           class="glass-quick-action-btn-large call-btn" title="Call">
+                                           class="glass-quick-action-btn-large call-btn" title="<?php esc_attr_e('Call', 'turnkey-directories'); ?>">
                                             <i class="fas fa-phone"></i>
                                         </a>
                                 <?php endif; ?>
@@ -1806,7 +1508,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                                         <a href="<?php echo esc_url($related['website']); ?>" 
                                            target="_blank" 
                                            rel="noopener" 
-                                           class="glass-quick-action-btn-large website-btn" title="Website">
+                                           class="glass-quick-action-btn-large website-btn" title="<?php esc_attr_e('Website', 'turnkey-directories'); ?>">
                                             <i class="fas fa-globe"></i>
                                         </a>
                             <?php endif; ?>
@@ -1814,37 +1516,40 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                                     <a href="<?php echo esc_url( 'https://www.google.com/maps/search/?api=1&query=' . urlencode($related['address']) ); ?>" 
                                        target="_blank" 
                                        rel="noopener" 
-                                       class="glass-quick-action-btn-large directions-btn" title="Directions">
+                                       class="glass-quick-action-btn-large directions-btn" title="<?php esc_attr_e('Directions', 'turnkey-directories'); ?>">
                                         <i class="fas fa-directions"></i>
                                     </a>
                             </div>
                             
-                                <!-- Status row with claimed status and open/closed - moved below actions -->
+                                <?php /* Status row with claimed status and open/closed - moved below actions */ ?>
                                 <div class="glass-related-status-row">
-                                    <!-- Claimed/Unclaimed status -->
+                                    <?php /* Claimed/Unclaimed status */ ?>
                                     <?php if ($related['claimed']): ?>
                                         <span class="glass-status-badge claimed">
                                             <i class="fas fa-shield-check"></i>
-                                            Claimed
+                                            <?php esc_html_e('Claimed', 'turnkey-directories'); ?>
+
                                         </span>
                                     <?php else: ?>
                                         <span class="glass-status-badge unclaimed">
                                             <i class="fas fa-exclamation-circle"></i>
-                                            Unclaimed
+                                            <?php esc_html_e('Unclaimed', 'turnkey-directories'); ?>
+
                                         </span>
                             <?php endif; ?>
                             
-                                    <!-- Open/Closed status -->
+                                    <?php /* Open/Closed status */ ?>
                                     <span class="glass-status-badge <?php echo esc_attr($related['is_open'] ? 'open' : 'closed'); ?>">
                                         <i class="fas fa-clock"></i>
                                         <?php echo esc_html($related['is_open'] ? __('Open', 'turnkey-directories') : __('Closed', 'turnkey-directories')); ?>
                                     </span>
                                     
-                                    <!-- Sponsored badge if applicable -->
+                                    <?php /* Sponsored badge if applicable */ ?>
                                     <?php if ($related['sponsored']): ?>
                                         <span class="glass-status-badge sponsored">
                                             <i class="fas fa-star"></i>
-                                            Sponsored
+                                            <?php esc_html_e('Sponsored', 'turnkey-directories'); ?>
+
                                         </span>
                                     <?php endif; ?>
                                 </div>
@@ -1856,7 +1561,8 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                                    rel="dofollow" 
                                    class="glass-view-btn-small">
                                     <i class="fas fa-eye"></i>
-                                    View Details
+                                    <?php esc_html_e('View Details', 'turnkey-directories'); ?>
+
                                 </a>
                             </div>
                         </div>
@@ -1866,7 +1572,10 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
                     <?php if (count($related_businesses) < 2): ?>
                     <div class="glass-related-notice">
                         <i class="fas fa-info-circle"></i>
-                        <span>More businesses in <?php echo esc_html($city); ?> may be available. Check back later for updates!</span>
+                        <span><?php
+                        /* translators: %1$s: city name */
+                        echo esc_html(sprintf(__('More businesses in %1$s may be available. Check back later for updates!', 'turnkey-directories'), $city));
+                        ?></span>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -1875,23 +1584,23 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
     </div>
     <?php endif; ?>
 
-    <!-- Ad Banner Card 3 (bottom) -->
+    <?php /* Ad Banner Card 3 (bottom) */ ?>
     <?php
     /* Ad zone: bottom. Pro attaches the renderer; no-op in Free. */
     do_action('turnkeydir_listing_ad_zone', 'bottom', $listing_id);
     ?>
 
-    <!-- Customer Reviews: Pro renders the on-site review card + form via turnkeydir_listing_reviews; Free shows only the static header rating (degrades to imported reviews) - Phase 3 step 8b. -->
+    <?php /* Customer Reviews: Pro renders the on-site review card + form via turnkeydir_listing_reviews; Free shows only the static header rating (degrades to imported reviews) - Phase 3 step 8b. */ ?>
     <?php do_action( 'turnkeydir_listing_reviews', $current_listing_id ); ?>
 
 
 
-    </div> <!-- End glass-main-card -->
+    </div> <?php /* End glass-main-card */ ?>
 
-    <!-- Right Sidebar Ad Banner - REMOVED -->
-</main> <!-- /#tkd-main (PR-17 audit §11) -->
+    <?php /* Right Sidebar Ad Banner - REMOVED */ ?>
+</main> <?php /* /#tkd-main (PR-17 audit §11) */ ?>
 
-<!--
+<?php /*
     Image Modal for Full Size View.
 
     PR-17 (audit §11 High + Medium):
@@ -1910,7 +1619,7 @@ if (!$left_sidebar_enabled && !$right_sidebar_enabled) {
         inside the modal, (b) move focus to the close button on
         open, and (c) restore focus to whatever element opened the
         modal on close.
--->
+*/ ?>
 <?php /* Review photo image-modal moved to Pro (rendered with the reviews card) - Phase 3 step 8b. */ ?>
 
 <?php
@@ -1984,14 +1693,14 @@ wp_enqueue_style('turnkeydir-single-fonts');
 wp_add_inline_style('turnkeydir-single-fonts', $turnkeydir_single_font_css);
 ?>
 
-<!-- Preload Critical Resources -->
-<!-- Font preloads removed - fonts load via stylesheets to prevent 404 errors -->
+<?php /* Preload Critical Resources */ ?>
+<?php /* Font preloads removed - fonts load via stylesheets to prevent 404 errors */ ?>
 
 <?php /* Review AJAX config (turnkeydir_ajax) moved to Pro with the reviews card - Phase 3 step 8b. */ ?>
 
 <?php // v2.14.20: inline CSS block extracted to public/css/turnkeydir-listing-template.css — see bin/extract-template-css.py. Enqueued globally. ?>
 
-<!-- 
+<?php /* 
     Phase 2-8 Note: JavaScript Extraction Candidates
     ==========================================
     This script block contains mostly pure JavaScript that could be extracted:
@@ -2001,7 +1710,7 @@ wp_add_inline_style('turnkeydir-single-fonts', $turnkeydir_single_font_css);
     Dependencies on PHP AJAX config defined earlier in the template.
     Functions shareLocation, fallbackCopyTextToClipboard are consolidation 
     candidates for Phase 2-9 shared functions.
--->
+*/ ?>
 <?php
 // wp.org review: the single-listing interaction/map scripts moved to the
 // enqueued public/js/turnkeydir-single-listing.js; per-page data (accent + bundled

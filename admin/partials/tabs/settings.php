@@ -20,14 +20,13 @@ global $wpdb;
 $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- table name from $wpdb->prefix + plugin constant; admin-screen stats.
 $total_listings = $wpdb->get_var("SELECT COUNT(*) FROM $table_name");
-// Single-line statements so the preceding phpcs:ignore annotations apply to
-// the interpolation line PCP reports on (it flags the line inside a
-// multiline string, where an ignore comment can't sit).
-// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- table name from $wpdb->prefix + plugin constant; admin-screen stats.
-$listings_with_coords = $wpdb->get_var("SELECT COUNT(*) FROM $table_name WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND latitude != 0 AND longitude != 0");
-// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- table name from $wpdb->prefix + plugin constant; admin-screen stats.
-$listings_with_images = $wpdb->get_var("SELECT COUNT(*) FROM $table_name WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND latitude != 0 AND longitude != 0 AND mapillary_image_url IS NOT NULL AND mapillary_image_url != '' AND mapillary_image_url != '0'");
-$listings_needing_images = $listings_with_coords - $listings_with_images;
+// Street-view card: the same numbers the Refresh Images progress shows
+// (listings with a location, street-view photos found, and listings where
+// the search found no street view).
+$mapillary_stats         = TURNKEYDIR_Admin::get_mapillary_stats();
+$listings_with_coords    = $mapillary_stats['total_with_coords'];
+$listings_with_images    = $mapillary_stats['with_images'];
+$listings_needing_images = $mapillary_stats['no_coverage'];
 
 $sub_tabs = array(
     'appearance'   => array('label' => __('Appearance', 'turnkey-directories'),    'icon' => 'dashicons-art'),
@@ -42,7 +41,7 @@ $sub_tabs['integrations'] = array('label' => __('Integrations', 'turnkey-directo
 $sub_tabs = apply_filters( 'turnkeydir_settings_subtabs', $sub_tabs );
 
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$active_subtab = isset($_GET['subtab']) ? sanitize_key( wp_unslash( $_GET['subtab'] ) ) : 'appearance';
+$active_subtab = ( isset($_GET['subtab']) && is_scalar($_GET['subtab']) ) ? sanitize_key( wp_unslash( $_GET['subtab'] ) ) : 'appearance';
 if (!isset($sub_tabs[$active_subtab])) {
     $active_subtab = 'appearance';
 }
@@ -199,6 +198,7 @@ if (!isset($sub_tabs[$active_subtab])) {
                                 </div>
                                 <div class="tkd-typography-row">
                                     <label class="tkd-typography-label"><?php esc_html_e('Italic', 'turnkey-directories'); ?></label>
+                                    <input type="hidden" name="turnkeydir_font_italic" value="0" />
                                     <input type="checkbox" id="turnkeydir_font_italic" name="turnkeydir_font_italic" value="1" <?php checked(get_option('turnkeydir_font_italic', 0), 1); ?> />
                                 </div>
                             </div>
@@ -279,6 +279,24 @@ if (!isset($sub_tabs[$active_subtab])) {
                     </div>
                 </div>
 
+                <!-- Structured data -->
+                <div class="tkd-settings-card">
+                    <div class="tkd-settings-card-header">
+                        <span class="dashicons dashicons-star-filled"></span>
+                        <h3><?php esc_html_e('Search Results (Structured Data)', 'turnkey-directories'); ?></h3>
+                    </div>
+                    <div class="tkd-settings-card-content">
+                        <div class="tkd-settings-field-compact">
+                            <label>
+                                <input type="hidden" name="turnkeydir_schema_imported_ratings" value="0" />
+                                <input type="checkbox" name="turnkeydir_schema_imported_ratings" value="1" <?php checked(get_option('turnkeydir_schema_imported_ratings', '1'), '1'); ?> />
+                                <?php esc_html_e('Include imported ratings in structured data', 'turnkey-directories'); ?>
+                            </label>
+                            <p class="description"><?php esc_html_e('Adds the star rating and review count imported with a listing (for example from Google) to the listing\'s schema.org data. Google\'s guidelines ask for ratings collected on your own site; turn this off to only publish those. Reviews collected on your site always take priority.', 'turnkey-directories'); ?></p>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- API Connections -->
                 <div class="tkd-settings-card">
                     <div class="tkd-settings-card-header">
@@ -334,29 +352,36 @@ if (!isset($sub_tabs[$active_subtab])) {
                     <div class="tkd-coverage-stats" id="tkd-mapillary-stats">
                         <div class="tkd-coverage-stat">
                             <span class="tkd-coverage-stat-value" id="tkd-stat-coverage"><?php echo esc_html( round(($listings_with_images / $listings_with_coords) * 100, 1) ); ?>%</span>
-                            <span class="tkd-coverage-stat-label"><?php esc_html_e('Coverage', 'turnkey-directories'); ?></span>
+                            <span class="tkd-coverage-stat-label"><?php esc_html_e('Street-view coverage', 'turnkey-directories'); ?></span>
                         </div>
                         <div class="tkd-coverage-stat">
                             <span class="tkd-coverage-stat-value" id="tkd-stat-with-images"><?php echo esc_html( number_format($listings_with_images) ); ?></span>
-                            <span class="tkd-coverage-stat-label"><?php esc_html_e('With Images', 'turnkey-directories'); ?></span>
+                            <span class="tkd-coverage-stat-label"><?php esc_html_e('Street-view photos', 'turnkey-directories'); ?></span>
                         </div>
                         <div class="tkd-coverage-stat">
                             <span class="tkd-coverage-stat-value" id="tkd-stat-no-coverage"><?php echo esc_html( number_format($listings_needing_images) ); ?></span>
-                            <span class="tkd-coverage-stat-label"><?php esc_html_e('No Coverage', 'turnkey-directories'); ?></span>
+                            <span class="tkd-coverage-stat-label"><?php esc_html_e('No street view nearby', 'turnkey-directories'); ?></span>
                         </div>
                     </div>
                     <div class="tkd-coverage-actions">
+                        <?php
+                        // Refresh Images: every listing with a location is
+                        // searched again in the background (the fast
+                        // street-view search, mode recheck); photos shown now
+                        // stay until a newer one is found. Progress shows in
+                        // this card (turnkeydir-mapillary-progress.js).
+                        ?>
                         <button type="button" id="tkd-refresh-mapillary" class="tkd-btn-compact">
                             <span class="dashicons dashicons-update"></span>
                             <?php esc_html_e('Refresh Images', 'turnkey-directories'); ?>
                         </button>
-                        <button type="button" id="tkd-stop-mapillary" class="tkd-btn-compact" style="display:none; color:#c62828; border-color:#c62828;">
-                            <span class="dashicons dashicons-controls-pause" style="margin-top:4px;"></span>
-                            <?php esc_html_e('Stop', 'turnkey-directories'); ?>
-                        </button>
                     </div>
                 </div>
-                <div id="tkd-mapillary-notice" style="display:none; margin:8px 0 0; padding:6px 10px; border-radius:4px; font-size:12px; line-height:1.4;"></div>
+                <?php TURNKEYDIR_Mapillary_API::render_fast_panel(); ?>
+                <?php $turnkeydir_renewal_status = TURNKEYDIR_Mapillary_API::refresh_status_text(); ?>
+                <?php if ('' !== $turnkeydir_renewal_status) : ?>
+                <p class="tkd-mapillary-renewal" style="margin:8px 0 0; font-size:12px; line-height:1.4; opacity:0.8;"><?php echo esc_html($turnkeydir_renewal_status); ?></p>
+                <?php endif; ?>
             </div>
             <?php endif; ?>
 
@@ -376,7 +401,11 @@ if (!isset($sub_tabs[$active_subtab])) {
 </div>
 
 <?php
-wp_enqueue_script( 'turnkeydir-settings-tab', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-settings-tab.js', array( 'jquery' ), TURNKEYDIR_VERSION, true );
+// The street-view card runs through the progress script of the fast
+// street-view search (registered on the plugin's screens); WordPress drops a
+// script whose dependency isn't registered, hence the check.
+$turnkeydir_settings_deps = wp_script_is( 'turnkeydir-mapillary-progress', 'registered' ) ? array( 'jquery', 'turnkeydir-mapillary-progress' ) : array( 'jquery' );
+wp_enqueue_script( 'turnkeydir-settings-tab', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-settings-tab.js', $turnkeydir_settings_deps, turnkeydir_asset_version( 'admin/js/turnkeydir-settings-tab.js' ), true );
 wp_add_inline_script( 'turnkeydir-settings-tab', 'window.turnkeydirSettingsTab = ' . wp_json_encode( array(
     'saving'        => esc_html__( 'Saving...', 'turnkey-directories' ),
     'settingsSaved' => esc_html__( 'Settings saved.', 'turnkey-directories' ),

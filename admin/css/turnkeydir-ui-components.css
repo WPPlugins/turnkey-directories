@@ -126,9 +126,14 @@
 /* ============================================
    2F: FLOATING SAVE BAR
    ============================================ */
+/* Hidden state: slid fully below the screen by its own height (the
+   phone layout is about 150px tall, so a fixed -80px offset left part
+   of it on screen), invisible and ignoring taps, so it can never cover
+   a page's own Save button. The visibility transition keeps the bar
+   painted while it slides out and shows it at once when it slides in. */
 .tkd-floating-save {
     position: fixed;
-    bottom: -80px;
+    bottom: 0;
     left: 0;
     right: 0;
     height: 60px;
@@ -139,11 +144,24 @@
     gap: 16px;
     z-index: 99999;
     box-shadow: 0 -4px 24px rgba(0,0,0,0.15);
-    transition: bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    transform: translateY(100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.35s;
 }
 
 .tkd-floating-save.tkd-visible {
-    bottom: 0;
+    transform: translateY(0);
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* While the bar is shown (body class set by turnkeydir-admin-tabs.js), keep
+   room for it below the page so the last fields and buttons can be scrolled
+   above it. The id selectors outrank the full-screen rule that zeroes this
+   padding (add_critical_brand_styles() in class-turnkeydir-admin.php). */
+body.tkd-floating-save-open #wpbody #wpbody-content {
+    padding-bottom: 76px !important;
 }
 
 .tkd-floating-save-text {
@@ -202,8 +220,14 @@
     }
 }
 
+/* Fill mode "backwards", not "both": the panel must not keep the last
+   frame's transform, or it becomes the frame of every position:fixed
+   dialog inside it (the dialog then covers only the panel and can open
+   below the fold). position: relative keeps the panel as the frame and
+   clip of its absolutely positioned children, as the transform did. */
 .tkd-tab-panel {
-    animation: tkd-fade-in 0.25s cubic-bezier(0.4, 0, 0.2, 1) both;
+    position: relative;
+    animation: tkd-fade-in 0.25s cubic-bezier(0.4, 0, 0.2, 1) backwards;
 }
 
 /* ============================================
@@ -491,6 +515,11 @@
         height: auto;
         padding: 12px 16px;
         gap: 10px;
+    }
+    /* The stacked bar is about 150px tall here, plus the iPhone home-bar area. */
+    body.tkd-floating-save-open #wpbody #wpbody-content {
+        padding-bottom: 176px !important;
+        padding-bottom: calc(176px + env(safe-area-inset-bottom, 0px)) !important;
     }
     .tkd-toast-container {
         left: 12px;

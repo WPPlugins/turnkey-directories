@@ -33,12 +33,51 @@ class TURNKEYDIR_Activator {
      * check_database_upgrades() fast-paths when turnkeydir_db_version reaches it.
      * Bump this alongside any new upgrade-ladder step.
      */
-    const DB_VERSION = '2.8';
+    const DB_VERSION = '3.0';
 
     /**
-     * Create plugin database tables on activation
+     * Activation hook.
+     *
+     * On a network activation every site of the network is set up (up to
+     * 3.1.3 only the main site got tables, so the plugin failed on every
+     * other site); sites added later are set up by setup_new_site().
+     *
+     * @param bool $network_wide Whether the plugin is network-activated.
      */
-    public static function activate() {
+    public static function activate($network_wide = false) {
+        if (is_multisite() && $network_wide) {
+            foreach (get_sites(array('fields' => 'ids', 'number' => 0)) as $site_id) {
+                switch_to_blog((int) $site_id);
+                self::activate_site();
+                restore_current_blog();
+            }
+            return;
+        }
+        self::activate_site();
+    }
+
+    /**
+     * Set up a site created after a network activation (wp_initialize_site).
+     *
+     * @param WP_Site $site New site.
+     */
+    public static function setup_new_site($site) {
+        if (!function_exists('is_plugin_active_for_network')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        if (!is_plugin_active_for_network(plugin_basename(TURNKEYDIR_PLUGIN_DIR . 'turnkey-directories.php'))) {
+            return;
+        }
+        switch_to_blog((int) $site->blog_id);
+        self::activate_site();
+        restore_current_blog();
+    }
+
+    /**
+     * Create the plugin's tables, folders, options and scheduled tasks for
+     * the current site.
+     */
+    private static function activate_site() {
         global $wpdb;
 
         // Get current plugin version stored in database
@@ -64,11 +103,6 @@ class TURNKEYDIR_Activator {
         self::create_overrides_table();
         self::create_migration_log_table();
 
-        // Create business meta table (custom fields)
-        if (class_exists('TURNKEYDIR_Business_Meta')) {
-            TURNKEYDIR_Business_Meta::create_table();
-        }
-
         // On a fresh install, mark the schema current — but only after
         // verifying the CREATE actually produced the table (if it failed,
         // leaving turnkeydir_db_version unset lets the ladder retry column-adds
@@ -78,6 +112,11 @@ class TURNKEYDIR_Activator {
         ) {
             update_option('turnkeydir_db_version', self::DB_VERSION);
             turnkeydir_debug_log('Fresh install: full current schema created; turnkeydir_db_version set to ' . self::DB_VERSION);
+            // No listings yet, so every stored image tier is current: the
+            // one-time update of 3.1.4 has nothing to do.
+            if (class_exists('TURNKEYDIR_Listing_Image') && TURNKEYDIR_Listing_Image::has_tier_column()) {
+                update_option(TURNKEYDIR_Listing_Image::READY_OPTION, '1', true);
+            }
         }
 
         // Check for database upgrades (including new claiming/sponsorship columns).
@@ -93,7 +132,7 @@ class TURNKEYDIR_Activator {
         // Set default settings. turnkeydir_flush_rewrite is the single one-shot
         // flush flag, consumed on the next init by turnkeydir_manage_rewrite_rules().
         update_option('turnkeydir_flush_rewrite', '1');
-        update_option('turnkeydir_sitemap_flush_rules', true);
+        self::add_default_options();
         
         // Set default color options if not already set
         // CRITICAL: Text color must default to dark (#1a1a1a) for visibility on light backgrounds
@@ -107,21 +146,11 @@ class TURNKEYDIR_Activator {
             update_option('turnkeydir_main_background_color', '#f8f9fa');
         }
         
-        // Make sure the required classes are loaded
-        if (!class_exists('TURNKEYDIR_Public')) {
-            require_once TURNKEYDIR_PLUGIN_DIR . 'public/class-turnkeydir-public.php';
-        }
-        
-        // Explicitly register rewrite rules right now
-        $public = new TURNKEYDIR_Public();
-        $public->register_rewrite_rules();
-        
-        // Force an immediate flush of rewrite rules
-        flush_rewrite_rules(true);
-        
-        // Set flag for dynamic routing system to flush rewrite rules
-        update_option('turnkeydir_flush_rewrite_rules', true);
-        
+        // Directory URLs are claimed at request time by TURNKEYDIR_Router (no
+        // directory rewrite rules exist); the turnkeydir_flush_rewrite flag set
+        // above refreshes the stored rules once (sitemap rules, and removal
+        // of the catch-all rules older versions stored).
+
         // Create analytics tables for GSC + GA4 data
         self::create_analytics_tables();
         
@@ -154,7 +183,8 @@ class TURNKEYDIR_Activator {
         
         // Define TurnkeyDir transient prefixes based on actual usage in codebase
         $prefixes = array(
-            // Core caching
+            // Core caching (turnkeydir_c<generation>_ is the 3.1.4+ cache)
+            'turnkeydir_c',
             'turnkeydir_cache_',
             'turnkeydir_listings_',
             'turnkeydir_featured_',
@@ -204,12 +234,7 @@ class TURNKEYDIR_Activator {
             ));
         }
         
-        // Log the cleanup for debugging
-        if (function_exists('turnkeydir_debug_log')) {
-            turnkeydir_debug_log("Transient cleanup: Deleted {$deleted} transient entries");
-        } else {
-            error_log("TurnkeyDir: Cleaned up {$deleted} transient entries"); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- diagnostic only
-        }
+        turnkeydir_debug_log("Transient cleanup: Deleted {$deleted} transient entries");
         
         return $deleted;
     }
@@ -243,16 +268,17 @@ class TURNKEYDIR_Activator {
             'fields'         => 'ids',
             'no_found_rows'  => true,
         ) );
+        $current_landing = (int) get_option( 'turnkeydir_niche_page_id' );
         foreach ( (array) $business_directory_query->posts as $page_id ) {
-            if ( get_post_meta( $page_id, '_turnkeydir_is_niche_page', true ) ) {
-                wp_delete_post( $page_id, false ); // trash, don't force-delete
+            if ( (int) $page_id !== $current_landing && get_post_meta( $page_id, '_turnkeydir_is_niche_page', true ) ) {
+                wp_trash_post( $page_id );
             }
         }
 
         // Also check by slug in case the title was edited
         $business_directory_by_slug = get_page_by_path('business-directory');
-        if ( $business_directory_by_slug && get_post_meta( $business_directory_by_slug->ID, '_turnkeydir_is_niche_page', true ) ) {
-            wp_delete_post( $business_directory_by_slug->ID, false );
+        if ( $business_directory_by_slug && (int) $business_directory_by_slug->ID !== $current_landing && get_post_meta( $business_directory_by_slug->ID, '_turnkeydir_is_niche_page', true ) ) {
+            wp_trash_post( $business_directory_by_slug->ID );
         }
     }
 
@@ -315,6 +341,14 @@ class TURNKEYDIR_Activator {
             }
         }
 
+        // Internal column (not an importable field): the Mapillary image ID
+        // behind the stored street-view photo, used to renew its link.
+        $sql .= "\n            mapillary_image_key varchar(32) DEFAULT NULL,";
+        // Internal column: the listing's image tier, the sort key of
+        // directory pages (0 own image, 1 street view, 2 imported photo,
+        // 3 none, 9 not worked out yet; see TURNKEYDIR_Listing_Image).
+        $sql .= "\n            image_tier tinyint(3) unsigned NOT NULL DEFAULT 9,";
+
         // Add primary key and indexes (dbDelta requires two spaces after PRIMARY KEY)
         $sql .= "\n            PRIMARY KEY  (id),
             KEY business_niche (business_niche),
@@ -329,11 +363,18 @@ class TURNKEYDIR_Activator {
 
         // Required for dbDelta
         require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
-        
+
         // Create/update the table
         dbDelta($sql);
+
+        if (class_exists('TURNKEYDIR_Mapillary_API')) {
+            TURNKEYDIR_Mapillary_API::detect_key_column();
+        }
+        if (class_exists('TURNKEYDIR_Listing_Image')) {
+            TURNKEYDIR_Listing_Image::detect_tier_column();
+        }
     }
-    
+
     /**
      * Create the overrides table for storing custom edits to listings
      */
@@ -624,7 +665,7 @@ class TURNKEYDIR_Activator {
                 'label' => __('Featured Image URL', 'turnkey-directories'),
                 'type' => 'TEXT',
                 'null' => true,
-                'description' => __('Featured image URL', 'turnkey-directories'),
+                'description' => __('Street-view photo (Mapillary, found automatically)', 'turnkey-directories'),
                 'group' => 'content',
                 // Mapillary-SPECIFIC names only. The generic image synonyms
                 // (photo/image/image_url/…) moved to the `photo` column below:
@@ -643,7 +684,7 @@ class TURNKEYDIR_Activator {
                 'label' => __('Photo URL', 'turnkey-directories'),
                 'type' => 'TEXT',
                 'null' => true,
-                'description' => __('Uploaded photo URL (preferred over the Mapillary image when set)', 'turnkey-directories'),
+                'description' => __('Photo from imported data (used when there is no owner image and no street-view photo)', 'turnkey-directories'),
                 'group' => 'content',
                 // Owns every GENERIC image column name (moved off
                 // mapillary_image_url, which only accepts Mapillary URLs).
@@ -654,7 +695,7 @@ class TURNKEYDIR_Activator {
                 'label' => __('Custom Featured Image', 'turnkey-directories'),
                 'type' => 'TEXT',
                 'null' => true,
-                'description' => __('Owner-supplied featured image override', 'turnkey-directories'),
+                'description' => __('Featured image chosen by the directory owner or business owner (always first)', 'turnkey-directories'),
                 'group' => 'content',
                 'synonyms' => []
             ],
@@ -681,7 +722,9 @@ class TURNKEYDIR_Activator {
             [
                 'name' => 'reviews',
                 'label' => __('Reviews Count', 'turnkey-directories'),
-                'type' => 'INT',
+                // INT(11), not INT: MariaDB reports int(11), and dbDelta()
+                // re-ALTERed (rebuilt) the table on every run over that.
+                'type' => 'INT(11)',
                 'null' => true,
                 'description' => __('Number of reviews', 'turnkey-directories'),
                 'group' => 'ratings',
@@ -947,9 +990,110 @@ class TURNKEYDIR_Activator {
     }
 
     /**
-     * Add necessary database column upgrades for older versions
+     * Run pending schema upgrades — only from wp-admin (not AJAX), cron or
+     * WP-CLI, and only in one process at a time.
+     *
+     * Hooked on plugins_loaded. Some steps are heavy (table snapshot, index
+     * builds); up to 3.1.3 they ran on whichever request came first after an
+     * update — typically a visitor — with no lock, so concurrent requests
+     * repeated them and a timeout restarted the snapshot on the next request.
+     * Once the schema is current this is a single option read.
      */
     public static function check_database_upgrades() {
+        $current = get_option('turnkeydir_db_version', '1.0');
+        if (version_compare((string) $current, self::DB_VERSION, '>=')) {
+            return;
+        }
+
+        $allowed = (is_admin() && !wp_doing_ajax())
+            || wp_doing_cron()
+            || (defined('WP_CLI') && WP_CLI)
+            || doing_action('activate_' . plugin_basename(TURNKEYDIR_PLUGIN_DIR . 'turnkey-directories.php'));
+        if (!$allowed) {
+            return;
+        }
+
+        // Atomic lock (add_option fails if it exists); stale after 10 minutes.
+        $lock = 'turnkeydir_db_upgrade_lock';
+        if (!add_option($lock, time(), '', false)) {
+            if ((int) get_option($lock) > time() - 10 * MINUTE_IN_SECONDS) {
+                return;
+            }
+            update_option($lock, time(), false);
+        }
+
+        try {
+            self::run_database_upgrades();
+        } finally {
+            delete_option($lock);
+        }
+    }
+
+    /**
+     * Bring an in-place update up to date (admin_init).
+     *
+     * WordPress does not fire the activation hook when a plugin is updated,
+     * so tables, upload directories and cron events added in newer versions
+     * were only created on a manual deactivate/activate. Runs once per
+     * version for an administrator.
+     */
+    public static function maybe_upgrade_install() {
+        if (get_option('turnkeydir_plugin_version') === TURNKEYDIR_VERSION || !current_user_can('manage_options')) {
+            return;
+        }
+
+        $lock = 'turnkeydir_install_upgrade_lock';
+        if (!add_option($lock, time(), '', false)) {
+            if ((int) get_option($lock) > time() - 10 * MINUTE_IN_SECONDS) {
+                return;
+            }
+            update_option($lock, time(), false);
+        }
+
+        self::create_directories();
+        self::create_overrides_table();
+        self::create_migration_log_table();
+        self::create_analytics_tables();
+        self::setup_performance_monitoring();
+        self::cleanup_transients();
+
+        // Options older versions wrote but nothing reads any more.
+        // 3.1.3 stored the whole XML sitemap in one (autoloaded) option.
+        $sitemap_generated = (int) get_option('turnkeydir_sitemap_last_generated', 0);
+        if ($sitemap_generated && !get_option('turnkeydir_sitemap_modified')) {
+            add_option('turnkeydir_sitemap_modified', $sitemap_generated, '', false);
+        }
+        foreach (array(
+            'turnkeydir_mapillary_api_stats', 'turnkeydir_typography_cache_buster', 'turnkeydir_mapillary_cache_buster',
+            'turnkeydir_flush_rewrite_rules', 'turnkeydir_sitemap_cache', 'turnkeydir_sitemap_total_urls',
+            'turnkeydir_sitemap_last_generated', 'turnkeydir_sitemap_flush_rules', 'turnkeydir_sitemap_auto_regenerate',
+            'turnkeydir_mapillary_batch_status', 'turnkeydir_mapillary_last_batch_run',
+        ) as $obsolete_option) {
+            delete_option($obsolete_option);
+        }
+        self::add_default_options();
+
+        if (class_exists('TURNKEYDIR_Cache')) {
+            TURNKEYDIR_Cache::flush();
+        }
+        update_option('turnkeydir_flush_rewrite', '1');
+        update_option('turnkeydir_plugin_version', TURNKEYDIR_VERSION);
+
+        delete_option($lock);
+    }
+
+    /**
+     * Options read on every directory page: store them (autoloaded) so a
+     * missing option doesn't cost a database query per request.
+     */
+    private static function add_default_options() {
+        add_option('turnkeydir_blocked_ips', array());
+    }
+
+    /**
+     * The versioned upgrade ladder (see check_database_upgrades()).
+     */
+    private static function run_database_upgrades() {
         global $wpdb;
         $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
 
@@ -1023,7 +1167,6 @@ class TURNKEYDIR_Activator {
 
                 // Clean non-Mapillary URLs from mapillary_image_url field
                 if (class_exists('TURNKEYDIR_Admin')) {
-                    require_once TURNKEYDIR_PLUGIN_DIR . 'admin/class-turnkeydir-admin.php';
                     $admin = new TURNKEYDIR_Admin();
                     $cleaned = $admin->fix_mapillary_urls();
                     turnkeydir_debug_log("Cleaned {$cleaned} non-Mapillary URLs from mapillary_image_url field");
@@ -1031,7 +1174,6 @@ class TURNKEYDIR_Activator {
 
                 // Clear all caches
                 if (class_exists('TURNKEYDIR_Directory')) {
-                    require_once TURNKEYDIR_PLUGIN_DIR . 'public/class-turnkeydir-directory.php';
                     TURNKEYDIR_Directory::clear_cache();
                 }
             } else {
@@ -1078,7 +1220,6 @@ class TURNKEYDIR_Activator {
             
             // Clear all caches after migration
             if (class_exists('TURNKEYDIR_Directory')) {
-                require_once TURNKEYDIR_PLUGIN_DIR . 'public/class-turnkeydir-directory.php';
                 TURNKEYDIR_Directory::clear_cache();
             }
         }
@@ -1133,7 +1274,6 @@ class TURNKEYDIR_Activator {
             
             // Clear all caches after migration
             if (class_exists('TURNKEYDIR_Directory')) {
-                require_once TURNKEYDIR_PLUGIN_DIR . 'public/class-turnkeydir-directory.php';
                 TURNKEYDIR_Directory::clear_cache();
             }
         }
@@ -1156,7 +1296,8 @@ class TURNKEYDIR_Activator {
                 turnkeydir_debug_log('Widened mapillary_image_url column from varchar(255) to TEXT');
             }
             
-            // Clear any truncated URLs so they can be re-fetched
+            // Clear any truncated URLs so they can be re-fetched.
+            // image-tier: runs before step 3.0, which works out every tier.
             $truncated = $wpdb->query("
                 UPDATE $table_name 
                 SET mapillary_image_url = '' 
@@ -1171,11 +1312,6 @@ class TURNKEYDIR_Activator {
             
             update_option('turnkeydir_db_version', '1.5');
             turnkeydir_debug_log('Successfully upgraded database to version 1.5');
-        }
-        
-        // Update to current version if we're behind
-        if (version_compare($current_db_version, '1.5', '<')) {
-            update_option('turnkeydir_db_version', '1.5');
         }
         
         
@@ -1374,7 +1510,8 @@ class TURNKEYDIR_Activator {
         // the legacy reviews_count backfill for any site that still carries
         // that column, and (b) detect the symptom and tell the operator, instead
         // of leaving them to wonder why every listing says "0 reviews".
-        if (version_compare($current_db_version, self::DB_VERSION, '<')) {
+        // Pinned to the literal '2.8' (it was self::DB_VERSION when written).
+        if (version_compare($current_db_version, '2.8', '<')) {
             turnkeydir_debug_log('Upgrading database to version 2.8 - reviews backfill + import-loss detection');
 
             $columns          = $wpdb->get_results("SHOW COLUMNS FROM {$table_name}");
@@ -1409,6 +1546,9 @@ class TURNKEYDIR_Activator {
                 );
 
                 if ($with_data < max(1, (int) ($total * 0.02)) && class_exists('TURNKEYDIR_Admin_Notice')) {
+                    // Translate after `init` (upgrades run on plugins_loaded; WP 6.7+
+                    // warns when translations load that early).
+                    $turnkeydir_queue_notice = static function () use ($total) {
                     TURNKEYDIR_Admin_Notice::queue(
                         'import_field_loss_3_1_2',
                         sprintf(
@@ -1419,12 +1559,153 @@ class TURNKEYDIR_Activator {
                         'warning',
                         true
                     );
+                    };
+                    if (did_action('init')) {
+                        $turnkeydir_queue_notice();
+                    } else {
+                        add_action('init', $turnkeydir_queue_notice);
+                    }
                     turnkeydir_debug_log("Import-loss symptom detected: {$with_data}/{$total} listings carry any enrichment field");
                 }
             }
 
-            update_option('turnkeydir_db_version', self::DB_VERSION);
-            turnkeydir_debug_log('Successfully upgraded database to version ' . self::DB_VERSION);
+            update_option('turnkeydir_db_version', '2.8');
+            turnkeydir_debug_log('Successfully upgraded database to version 2.8');
+            $current_db_version = '2.8';
+        }
+
+        // Version 2.9: street-view photo links stored up to 3.1.3 are signed
+        // Facebook-CDN URLs that stop working ~30 days after they were
+        // fetched, and nothing renewed them. Add the image-ID column the
+        // renewal job uses, take the IDs already present in stored embed
+        // URLs, drop editor overrides that pinned a signed link, and start
+        // the renewal job. Pages cached by 3.1.3 can hold dead links, so
+        // page caches are purged once.
+        if (version_compare($current_db_version, '2.9', '<')) {
+            turnkeydir_debug_log('Upgrading database to version 2.9 - Mapillary image IDs and link renewal');
+
+            $has_key = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$table_name} LIKE %s", 'mapillary_image_key'));
+            if (!$has_key && (int) get_option('turnkeydir_mapillary_key_column_failures', 0) < 3) {
+                // No AFTER clause: lets MySQL 8.0.12+ / MariaDB 10.3+ add it instantly.
+                $wpdb->query("ALTER TABLE {$table_name} ADD COLUMN mapillary_image_key varchar(32) DEFAULT NULL");
+                $alter_error = $wpdb->last_error;
+                $has_key     = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$table_name} LIKE %s", 'mapillary_image_key'));
+                if (!$has_key) {
+                    update_option('turnkeydir_mapillary_key_column_failures', (int) get_option('turnkeydir_mapillary_key_column_failures', 0) + 1, false);
+                    turnkeydir_debug_log('mapillary_image_key column ALTER failed', $alter_error);
+                }
+            }
+            if (class_exists('TURNKEYDIR_Mapillary_API')) {
+                TURNKEYDIR_Mapillary_API::detect_key_column();
+            }
+
+            if ($has_key) {
+                $wpdb->query(
+                    "UPDATE {$table_name}
+                        SET mapillary_image_key = SUBSTRING_INDEX(SUBSTRING_INDEX(mapillary_image_url, 'image_key=', -1), '&', 1)
+                      WHERE mapillary_image_key IS NULL
+                        AND mapillary_image_url LIKE '%mapillary.com%image\\_key=%'
+                        AND SUBSTRING_INDEX(SUBSTRING_INDEX(mapillary_image_url, 'image_key=', -1), '&', 1) REGEXP '^[0-9]+$'"
+                );
+            }
+
+            // Editor overrides holding an already-expired photo link.
+            $overrides_table = $wpdb->prefix . 'turnkeydir_listing_overrides';
+            if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $overrides_table)) === $overrides_table) {
+                $wpdb->query(
+                    "DELETE FROM {$overrides_table}
+                      WHERE field_name IN ('mapillary_image_url', 'photo')
+                        AND field_value LIKE '%fbcdn.net%oe=%'
+                        AND CAST(CONV(SUBSTRING_INDEX(SUBSTRING_INDEX(field_value, 'oe=', -1), '&', 1), 16, 10) AS UNSIGNED) < " . (int) time()
+                );
+            }
+
+            // The renewal job works without the ID column too (it searches
+            // by location each time), so only retry a failing ALTER a few times.
+            if ($has_key || (int) get_option('turnkeydir_mapillary_key_column_failures', 0) >= 3) {
+                if (class_exists('TURNKEYDIR_Mapillary_API')) {
+                    // Scheduling reads cron schedules, which other plugins
+                    // translate: wait for init (upgrades run on plugins_loaded).
+                    if (did_action('init')) {
+                        TURNKEYDIR_Mapillary_API::schedule_refresh(true);
+                    } else {
+                        add_action('init', static function () {
+                            TURNKEYDIR_Mapillary_API::schedule_refresh(true);
+                        }, 20);
+                    }
+                }
+                if (class_exists('TURNKEYDIR_Cache')) {
+                    TURNKEYDIR_Cache::flush();
+                    TURNKEYDIR_Cache::queue_purge();
+                }
+                update_option('turnkeydir_db_version', '2.9');
+                turnkeydir_debug_log('Successfully upgraded database to version 2.9');
+            }
+        }
+
+        // Version 3.0: the listing's image tier as a stored sort key.
+        // Directory pages list listings with an own image first, then street
+        // view, then the imported photo, then the placeholder
+        // (TURNKEYDIR_Listing_Image tiers 0-3); at 50k listings they can only
+        // sort on a stored value. New column image_tier (9 = not worked out
+        // yet), then a one-time background update moves images that older
+        // versions kept in the street-view column or in editor overrides to
+        // their own columns and works out every listing's tier
+        // (TURNKEYDIR_Image_Migration: 5 s at init in this request, then
+        // WP-Cron every minute). Until it has finished
+        // (turnkeydir_image_tier_ready = 1) nothing reads the stored tier.
+        // Runs only after step 2.9 has completed.
+        // Pinned to the literal '3.0' (it was self::DB_VERSION when written).
+        if (version_compare($current_db_version, '3.0', '<')
+            && version_compare((string) get_option('turnkeydir_db_version', '1.0'), '2.9', '>=')) {
+            turnkeydir_debug_log('Upgrading database to version 3.0 - listing image tier');
+
+            $has_tier   = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$table_name} LIKE %s", 'image_tier'));
+            $tier_added = false;
+            if (!$has_tier && (int) get_option('turnkeydir_image_tier_column_failures', 0) < 3) {
+                // No AFTER clause: lets MySQL 8.0.12+ / MariaDB 10.3+ add it instantly.
+                $wpdb->query("ALTER TABLE {$table_name} ADD COLUMN image_tier TINYINT UNSIGNED NOT NULL DEFAULT 9");
+                $alter_error = $wpdb->last_error;
+                $has_tier    = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$table_name} LIKE %s", 'image_tier'));
+                $tier_added  = $has_tier;
+                if (!$has_tier) {
+                    $turnkeydir_tier_failures = (int) get_option('turnkeydir_image_tier_column_failures', 0) + 1;
+                    update_option('turnkeydir_image_tier_column_failures', $turnkeydir_tier_failures, false);
+                    turnkeydir_debug_log("image_tier column ALTER failed (attempt {$turnkeydir_tier_failures}/3)", $alter_error);
+                    if (class_exists('TURNKEYDIR_Migrator')) {
+                        TURNKEYDIR_Migrator::log('2.9', '3.0', 'failure', "image_tier column ALTER failed (attempt {$turnkeydir_tier_failures}/3): " . substr((string) $alter_error, 0, 200));
+                    }
+                }
+            }
+            if (class_exists('TURNKEYDIR_Listing_Image')) {
+                TURNKEYDIR_Listing_Image::detect_tier_column();
+            }
+
+            // Without the column (the ALTER failed three times) directory
+            // pages keep sorting by an expression over the image columns;
+            // the images are still moved to their own columns.
+            if ($has_tier || (int) get_option('turnkeydir_image_tier_column_failures', 0) >= 3) {
+                update_option('turnkeydir_db_version', '3.0');
+                turnkeydir_debug_log('Successfully upgraded database to version 3.0');
+                // A run already under way (an earlier 3.0 step was cut short)
+                // continues; otherwise a new one starts (logged first: the
+                // update can finish within this request and log its counts).
+                $update_runs = class_exists('TURNKEYDIR_Image_Migration') && TURNKEYDIR_Image_Migration::pending();
+                if (class_exists('TURNKEYDIR_Migrator')) {
+                    if ($tier_added) {
+                        $column_note = 'Added the image_tier column';
+                    } elseif ($has_tier) {
+                        $column_note = 'The image_tier column was already there';
+                    } else {
+                        $column_note = 'The image_tier column could not be added';
+                    }
+                    TURNKEYDIR_Migrator::log('2.9', '3.0', 'success', $column_note . '; the one-time listing image update '
+                        . ($update_runs ? 'continues' : 'started') . ($has_tier ? '.' : ' without it.'));
+                }
+                if (class_exists('TURNKEYDIR_Image_Migration')) {
+                    TURNKEYDIR_Image_Migration::start();
+                }
+            }
         }
 
         // PR-12 (audit §10 Medium): log a single summary audit row
@@ -1521,7 +1802,8 @@ class TURNKEYDIR_Activator {
             KEY period (period),
             KEY listing_id (listing_id),
             KEY gsc_clicks (gsc_clicks),
-            KEY synced_at (synced_at)
+            KEY synced_at (synced_at),
+            KEY page_url_period (page_url(191),period)
         ) $charset_collate;";
         dbDelta( $sql_pages );
 
@@ -1583,7 +1865,7 @@ class TURNKEYDIR_Activator {
     public static function setup_performance_monitoring() {
         // Schedule cache preloading for low-traffic periods (daily at 3 AM)
         if (!wp_next_scheduled('turnkeydir_preload_caches')) {
-            wp_schedule_event(strtotime('tomorrow 3:00 AM'), 'daily', 'turnkeydir_preload_caches');
+            wp_schedule_event(self::next_local_time('03:00'), 'daily', 'turnkeydir_preload_caches');
         }
         
         // Schedule cache cleanup for old transients (weekly)
@@ -1593,10 +1875,39 @@ class TURNKEYDIR_Activator {
         
         // Schedule daily analytics sync at 4:00 AM (offset from 3 AM cache preload)
         if (!wp_next_scheduled('turnkeydir_sync_analytics')) {
-            wp_schedule_event(strtotime('tomorrow 4:00 AM'), 'daily', 'turnkeydir_sync_analytics');
+            wp_schedule_event(self::next_local_time('04:00'), 'daily', 'turnkeydir_sync_analytics');
         }
-        
+
+        // Hourly renewal of street-view photo links (they expire ~30 days
+        // after Mapillary hands them out).
+        if (class_exists('TURNKEYDIR_Mapillary_API')) {
+            TURNKEYDIR_Mapillary_API::schedule_refresh();
+        }
+
+        // Work left for the listing image worker (a delayed page-cache
+        // purge, the one-time update of 3.1.4) whose event was removed when
+        // the plugin was deactivated.
+        if (class_exists('TURNKEYDIR_Listing_Image')) {
+            TURNKEYDIR_Listing_Image::resume_worker();
+        }
+
         turnkeydir_debug_log('Performance monitoring and optimization settings configured');
     }
 
+
+    /**
+     * Timestamp of the next occurrence of a wall-clock time in the site's
+     * timezone (strtotime('tomorrow 3:00 AM') is UTC on WordPress).
+     *
+     * @param string $time H:i.
+     * @return int
+     */
+    private static function next_local_time($time) {
+        try {
+            $when = new DateTime('tomorrow ' . $time, wp_timezone());
+            return $when->getTimestamp();
+        } catch (Exception $e) {
+            return time() + DAY_IN_SECONDS;
+        }
+    }
 }

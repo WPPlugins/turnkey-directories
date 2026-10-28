@@ -25,230 +25,36 @@ if ( ! defined( 'ABSPATH' ) ) {
 class TURNKEYDIR_Listing {
 
     /**
-     * Display a single business listing
+     * Display a single business listing.
+     *
+     * The listing was resolved by TURNKEYDIR_Router (exact slug, or a legacy
+     * URL that was 301-redirected to the canonical permalink). Nothing here
+     * guesses listings by name or writes to the database: up to 3.1.3 a
+     * fuzzy name match rewrote the matched listing's stored slug from the
+     * requested URL, so any visitor could change a listing's address.
+     *
+     * @param string $template Template WordPress chose.
+     * @return string
      */
     public static function display_listing($template) {
-        global $wp_query, $wpdb;
-        
-        // Get query variables
-        $business_niche = get_query_var('turnkeydir_business_niche');
-        $country = get_query_var('turnkeydir_country');
-        $state = get_query_var('turnkeydir_state');
-        $city = get_query_var('turnkeydir_city');
-        $business_name = get_query_var('turnkeydir_business_name');
-        
-        // Get listing from database
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        // Build slug from URL components - this is the expected slug format
-        $slug = implode('/', array(
-            sanitize_title($business_niche),
-            sanitize_title($country),
-            sanitize_title($state),
-            sanitize_title($city),
-            sanitize_title($business_name)
-        ));
-        
-        // 1. First try looking up by exact slug - most efficient method
-        $listing = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM $table_name WHERE slug = %s LIMIT 1",
-            $slug
-        ));
-        
-        // 2. If not found by exact slug, the stored slug is empty or stale.
-        //    The URL segments are slug-form ("nebraska"), while the DB stores
-        //    display-form ("Nebraska"), so the columns can't be matched
-        //    directly in SQL (this was the BUGFIX v2.16.31 root cause: a row
-        //    whose slug column didn't match its rebuilt permalink 404'd because
-        //    every fallback compared slug-form against display-form). Instead
-        //    pull a bounded candidate set by the business-name text, then
-        //    confirm in PHP that each URL segment equals sanitize_title() of the
-        //    stored column. A hit self-heals the slug below (fast path next time).
-        if (!$listing) {
-            turnkeydir_debug_log("No listing found with exact slug: $slug, trying sanitized component matching");
+        global $wp_query;
 
-            $name_search = trim(str_replace('-', ' ', (string) $business_name));
-            if ($name_search !== '') {
-                $candidates = $wpdb->get_results($wpdb->prepare(
-                    "SELECT * FROM $table_name WHERE business_name LIKE %s LIMIT 50",
-                    '%' . $wpdb->esc_like($name_search) . '%'
-                ));
-                foreach ((array) $candidates as $cand) {
-                    if (sanitize_title($cand->business_name) === $business_name
-                        && (empty($business_niche) || sanitize_title($cand->business_niche) === $business_niche)
-                        && (empty($country)        || sanitize_title($cand->country)        === $country)
-                        && (empty($state)          || sanitize_title($cand->state)          === $state)
-                        && (empty($city)           || sanitize_title($cand->city)           === $city)) {
-                        $listing = $cand;
-                        break;
-                    }
-                }
-            }
-        }
+        $listing = class_exists('TURNKEYDIR_Router') ? TURNKEYDIR_Router::current_listing() : null;
 
-        // 3. Still nothing: relax to name + city (handles a stored niche/state
-        //    that differs from the URL) so a real listing isn't 404'd.
-        if (!$listing) {
-            turnkeydir_debug_log("No listing found with full components, trying name + city");
-
-            $name_search = trim(str_replace('-', ' ', (string) $business_name));
-            if ($name_search !== '') {
-                $candidates = $wpdb->get_results($wpdb->prepare(
-                    "SELECT * FROM $table_name WHERE business_name LIKE %s LIMIT 50",
-                    '%' . $wpdb->esc_like($name_search) . '%'
-                ));
-                foreach ((array) $candidates as $cand) {
-                    if (sanitize_title($cand->business_name) === $business_name
-                        && (empty($city) || sanitize_title($cand->city) === $city)) {
-                        $listing = $cand;
-                        break;
-                    }
-                }
-            }
-        }
-
-        // 4. Last resort: fuzzy match on business_name. PR-27 (v2.16.11):
-        // prefer MATCH ... AGAINST against the FULLTEXT index added in the
-        // 2.5 -> 2.6 migration when the index is available. At 50,000 rows
-        // this drops the tail latency on slug-mismatch lookups from
-        // ~120 ms (full table scan with LIKE '%X%') to single-digit ms.
-        // Falls back to the original LIKE query when the index doesn't
-        // exist — i.e. on sites that haven't yet run the migration, or
-        // where it failed (logged in wp_turnkeydir_migration_log).
-        if (!$listing) {
-            turnkeydir_debug_log("No listing found with exact business name, trying fuzzy matching");
-
-            $has_ft = self::has_business_name_fulltext_index($wpdb, $table_name);
-            if ($has_ft) {
-                $listing = $wpdb->get_row($wpdb->prepare(
-                    "SELECT * FROM $table_name
-                     WHERE MATCH(business_name) AGAINST (%s IN NATURAL LANGUAGE MODE)
-                     LIMIT 1",
-                    $business_name
-                ));
-            }
-            if (!$listing) {
-                $listing = $wpdb->get_row($wpdb->prepare(
-                    "SELECT * FROM $table_name
-                     WHERE business_name LIKE %s
-                     LIMIT 1",
-                    '%' . $wpdb->esc_like($business_name) . '%'
-                ));
-            }
-        }
-        
-        if ($listing) {
-            // If the listing was found but slug doesn't match the URL, update the slug
-            if ($listing->slug !== $slug) {
-                turnkeydir_debug_log("Updating slug from '{$listing->slug}' to '$slug'");
-                
-                $wpdb->update(
-                    $table_name,
-                    ['slug' => $slug],
-                    ['id' => $listing->id]
-                );
-                
-                // Update the listing object as well
-                $listing->slug = $slug;
-            }
-        } else {
-            turnkeydir_debug_log("No listing found with any method");
-            
-            // For debugging, show a sample of listings in the database
-            if (TURNKEYDIR_DEBUG) {
-                // Use prepared statement even for debug queries
-                $sample_listings = $wpdb->get_results($wpdb->prepare(
-                    "SELECT id, business_name, business_niche, country, state, city, slug FROM $table_name LIMIT %d",
-                    5
-                ));
-                if ($sample_listings) {
-                    turnkeydir_debug_log("Sample listings in DB:");
-                    foreach ($sample_listings as $sample) {
-                        turnkeydir_debug_log("ID: {$sample->id}, Name: {$sample->business_name}, Niche: {$sample->business_niche}, Location: {$sample->city}, {$sample->state}, {$sample->country}, Slug: {$sample->slug}");
-                    }
-                }
-            }
-        }
-        
-        // If listing not found, return 404 template
         if (!$listing) {
             $wp_query->set_404();
             status_header(404);
             return get_404_template();
         }
-        
+
         // Apply any overrides
         $listing = self::apply_overrides($listing);
 
         // Store listing data in query for template use
         $wp_query->turnkeydir_listing = $listing;
         
-        // Set page title
-        add_filter('document_title_parts', function($title_parts) use ($listing) {
-            $title_parts['title'] = $listing->business_name;
-            return $title_parts;
-        });
-        
-        // Add meta tags for SEO
-        add_action('wp_head', function() use ($listing) {
-            $description = !empty($listing->description) 
-                ? wp_trim_words($listing->description, 30, '...') 
-                : $listing->business_niche . ' in ' . $listing->city . ', ' . $listing->state . ', ' . $listing->country;
-            
-            $listing_url = self::get_listing_permalink($listing);
-            $site_name = get_bloginfo('name');
-            
-            // Get featured image (custom override takes highest priority)
-            $image_url = '';
-            if (!empty($listing->custom_featured_image)) {
-                $image_url = esc_url($listing->custom_featured_image);
-            } elseif (!empty($listing->photo)) {
-                $image_url = esc_url($listing->photo);
-            } elseif (!empty($listing->mapillary_image_url)) {
-                $image_url = esc_url($listing->mapillary_image_url);
-            } elseif (!empty($listing->street_view)) {
-                $image_url = esc_url($listing->street_view);
-            }
-            
-            // Basic meta description
-            echo '<meta name="description" content="' . esc_attr($description) . '">' . "\n";
-            
-            // Open Graph meta tags
-            echo '<meta property="og:type" content="business.business">' . "\n";
-            echo '<meta property="og:title" content="' . esc_attr($listing->business_name) . '">' . "\n";
-            echo '<meta property="og:description" content="' . esc_attr($description) . '">' . "\n";
-            echo '<meta property="og:url" content="' . esc_url($listing_url) . '">' . "\n";
-            if (!empty($image_url)) {
-                echo '<meta property="og:image" content="' . esc_url( $image_url ) . '">' . "\n";
-            }
-            echo '<meta property="og:site_name" content="' . esc_attr($site_name) . '">' . "\n";
-            echo '<meta property="og:locale" content="en_US">' . "\n";
-            
-            // Business-specific Open Graph tags
-            if (!empty($listing->address) || !empty($listing->street)) {
-                $address = !empty($listing->address) ? $listing->address : $listing->street;
-                $full_address = $address . ', ' . $listing->city . ', ' . $listing->state . ' ' . (!empty($listing->postal_code) ? $listing->postal_code : '');
-                echo '<meta property="business:contact_data:street_address" content="' . esc_attr($full_address) . '">' . "\n";
-            }
-            if (!empty($listing->phone)) {
-                echo '<meta property="business:contact_data:phone_number" content="' . esc_attr($listing->phone) . '">' . "\n";
-            }
-            if (!empty($listing->email_1)) {
-                echo '<meta property="business:contact_data:email" content="' . esc_attr($listing->email_1) . '">' . "\n";
-            }
-            if (!empty($listing->website)) {
-                echo '<meta property="business:contact_data:website" content="' . esc_url($listing->website) . '">' . "\n";
-            }
-            
-            // Twitter Card meta tags
-            echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
-            echo '<meta name="twitter:title" content="' . esc_attr($listing->business_name) . '">' . "\n";
-            echo '<meta name="twitter:description" content="' . esc_attr($description) . '">' . "\n";
-            if (!empty($image_url)) {
-                echo '<meta name="twitter:image" content="' . esc_url( $image_url ) . '">' . "\n";
-            }
-        });
-        
+        // Title, description and social tags: TURNKEYDIR_SEO.
+
         // Load template
         $template_file = 'single-listing.php';
         $template_path = locate_template($template_file);
@@ -266,70 +72,28 @@ class TURNKEYDIR_Listing {
     }
 
     /**
-     * Whether a FULLTEXT index exists on the business_name column.
+     * Get a listing by its stored slug (overrides applied).
      *
-     * Cached in a static property for the lifetime of the request AND in a
-     * 24-hour transient so the slug-fallback path doesn't run SHOW INDEX
-     * on every request. The cache is invalidated by the 2.5 -> 2.6
-     * migration (which adds the index then flushes via delete_transient).
+     * Public API (used by the Pro add-on). Cached per request / in the
+     * persistent object cache only — one entry per listing would otherwise
+     * add two rows per viewed listing to the options table.
      *
-     * @param object $wpdb       WordPress database object.
-     * @param string $table_name Fully prefixed listings table name.
-     * @return bool True when MATCH ... AGAINST is safe to use.
-     *
-     * @since 2.16.11 (PR-27, Phase 5)
-     */
-    private static $has_ft_cache = null;
-    private static function has_business_name_fulltext_index($wpdb, $table_name) {
-        if (self::$has_ft_cache !== null) {
-            return self::$has_ft_cache;
-        }
-        $cached = get_transient('turnkeydir_has_business_name_ft');
-        if ($cached === '1' || $cached === '0') {
-            self::$has_ft_cache = ($cached === '1');
-            return self::$has_ft_cache;
-        }
-        // $table_name comes from $wpdb->prefix + the TURNKEYDIR_TABLE_NAME constant,
-        // both internal; no user input flows here. The file-level phpcs:disable
-        // at the top of this file already covers the relevant sniffs; this
-        // line just relies on that block (no nested enable/disable so we don't
-        // accidentally re-enable everything for the rest of the file).
-        $rows = $wpdb->get_results("SHOW INDEX FROM {$table_name} WHERE Key_name = 'idx_business_name_ft'");
-        self::$has_ft_cache = !empty($rows);
-        set_transient('turnkeydir_has_business_name_ft', self::$has_ft_cache ? '1' : '0', DAY_IN_SECONDS);
-        return self::$has_ft_cache;
-    }
-
-    /**
-     * Get a listing by slug
+     * @param string $slug Stored slug.
+     * @return object|null
      */
     public static function get_listing_by_slug($slug) {
-        // Check transient cache first
-        $cache_key = 'turnkeydir_listing_' . md5($slug);
-        $cached_listing = get_transient($cache_key);
-        
-        if ($cached_listing !== false) {
-            return $cached_listing;
-        }
-        
-        // If not in cache, get from database
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        $listing = $wpdb->get_row($wpdb->prepare(
-            "SELECT * FROM $table_name WHERE slug = %s LIMIT 1",
-            $slug
-        ));
-        
-        // Apply any overrides
-        if ($listing) {
-            $listing = self::apply_overrides($listing);
-            
-            // Cache the result for 1 hour
-            set_transient($cache_key, $listing, HOUR_IN_SECONDS);
-        }
-        
-        return $listing;
+        $slug = (string) $slug;
+        return TURNKEYDIR_Cache::remember('listing_slug_' . md5($slug), function () use ($slug) {
+            global $wpdb;
+            $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+            $listing = $wpdb->get_row($wpdb->prepare(
+                "SELECT * FROM $table_name WHERE slug = %s LIMIT 1",
+                $slug
+            ));
+
+            return $listing ? self::apply_overrides($listing) : null;
+        }, HOUR_IN_SECONDS, false);
     }
 
     /**
@@ -368,6 +132,14 @@ class TURNKEYDIR_Listing {
         // Apply overrides to the listing data
         if (!empty($overrides)) {
             foreach ($overrides as $field => $override) {
+                // A saved copy of a signed street-view/Facebook photo link
+                // stops working when the link expires; the stored value is
+                // renewed in the background, so let it show instead.
+                if (('mapillary_image_url' === $field || 'photo' === $field)
+                    && TURNKEYDIR_Mapillary_API::is_signed_cdn_url($override->field_value)
+                    && '' === TURNKEYDIR_Mapillary_API::displayable_url($override->field_value)) {
+                    continue;
+                }
                 // Always set the property, even if it doesn't exist yet
                 $listing->$field = $override->field_value;
             }
@@ -377,40 +149,27 @@ class TURNKEYDIR_Listing {
     }
 
     /**
-     * Generate a permalink URL for a listing
+     * Permalink of a listing.
      *
-     * @param object $listing The listing object
-     * @return string The full permalink URL
+     * Uses the stored slug, which is unique (de-duplicated with -2, -3 …)
+     * and honours the turnkeydir_listing_slug filter. Rebuilding the path
+     * from the name/location instead (as up to 3.1.3) pointed every
+     * same-named business in a city at the first one's page.
+     *
+     * @param object $listing Listing row.
+     * @return string
      */
     public static function get_listing_permalink($listing) {
         if (!$listing) {
             return '';
         }
-        
-        // Format each component to create a clean URL
-        $business_niche = sanitize_title($listing->business_niche);
-        $country = sanitize_title($listing->country);
-        $state = sanitize_title($listing->state);
-        $city = sanitize_title($listing->city);
-        $business_name = sanitize_title($listing->business_name);
-        
-        // Add fallbacks for empty values
-        if (empty($business_niche)) $business_niche = 'uncategorized';
-        if (empty($country)) $country = 'unknown-country';
-        if (empty($state)) $state = 'unknown-state';
-        if (empty($city)) $city = 'unknown-city';
-        
-        // Build path with all components in the correct order
-        $path = sprintf(
-            '%s/%s/%s/%s/%s/',
-            $business_niche,
-            $country,
-            $state,
-            $city,
-            $business_name
-        );
-        
-        return home_url($path);
+
+        $slug = isset($listing->slug) ? trim((string) $listing->slug, '/') : '';
+        if ('' === $slug) {
+            $slug = TURNKEYDIR_Listing_Core::generate_slug($listing);
+        }
+
+        return home_url(user_trailingslashit($slug));
     }
 
     /**
@@ -423,39 +182,6 @@ class TURNKEYDIR_Listing {
         return self::get_listing_permalink($listing);
     }
 
-    /**
-     * Generate LocalBusiness schema markup for a listing
-     *
-     * @param object $listing The listing object
-     * @return string JSON-LD schema markup
-     */
-    public static function generate_schema_markup($listing) {
-        $schema = self::generate_schema_array($listing);
-        if (empty($schema)) {
-            return '';
-        }
-        // Encode with proper flags. The JSON_HEX_* flags hex-escape <, >, &, '
-        // and " inside string values so a literal </script> (or similar) in any
-        // listing field can never break out of the <script type="application/ld+json">
-        // block this payload is printed into.
-        $json = wp_json_encode($schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-
-        // Verify JSON is valid before returning
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                error_log('TurnkeyDir Schema JSON encoding error: ' . json_last_error_msg()); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- diagnostic only
-            }
-            // Return basic schema as fallback
-            return wp_json_encode([
-                '@context' => 'https://schema.org',
-                '@type' => 'LocalBusiness',
-                'name' => isset($schema['name']) ? $schema['name'] : '',
-                'url' => isset($schema['url']) ? $schema['url'] : ''
-            ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
-        }
-
-        return $json;
-    }
 
     /**
      * Build the LocalBusiness schema for a listing as a plain PHP array.
@@ -509,18 +235,11 @@ class TURNKEYDIR_Listing {
             $schema['description'] = $description;
         }
 
-        // Add business image if available
-        $image_sources = [
-            $get_field('photo'),
-            $get_field('street_view'),
-            $get_field('mapillary_image_url')
-        ];
-
-        foreach ($image_sources as $image) {
-            if (!empty($image)) {
-                $schema['image'] = $image;
-                break;
-            }
+        // Business image: the one the listing page shows (never a marker,
+        // an expired photo link or a street-view viewer page).
+        $image = TURNKEYDIR_Listing_Image::resolve($listing, 'schema');
+        if ('' !== $image['url']) {
+            $schema['image'] = $image['url'];
         }
 
         // Add telephone
@@ -598,7 +317,8 @@ class TURNKEYDIR_Listing {
         } else {
             $rating       = floatval($get_field('rating'));
             $review_count = intval($get_field('reviews'));
-            if ($rating > 0 && $review_count > 0) {
+            // Imported rating (e.g. from Google): optional, see Settings.
+            if ($rating > 0 && $review_count > 0 && TURNKEYDIR_SEO::include_imported_rating($listing)) {
                 $schema['aggregateRating'] = array(
                     '@type'       => 'AggregateRating',
                     'ratingValue' => $rating,

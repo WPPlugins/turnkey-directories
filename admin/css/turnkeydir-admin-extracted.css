@@ -11,7 +11,7 @@
  *   - admin/partials/security-logs.php
  *   - admin/partials/tabs/upgrade.php
  *   - admin/partials/tabs/compatibility.php
- *   - admin/partials/tabs/setup-wizard.php
+ *   - admin/partials/tabs/setup-wizard.php (+ wizard-section-cards.php)
  *   - admin/partials/wizard-mapillary.php
  *   - admin/partials/tabs/listings.php
  *   - admin/partials/tabs/settings.php
@@ -20,15 +20,19 @@
 
 /* ==========================================================================
    security-logs.php
+   Every rule is scoped to the page's wrap (.tkd-security-logs-page): this
+   file loads on every TurnkeyDir screen, and the generic names here
+   (.tkd-card, .tkd-status, .tkd-modal…) used to restyle other screens'
+   modals, such as the setup wizard's.
    ========================================================================== */
-    .tkd-security-dashboard {
+    .tkd-security-logs-page .tkd-security-dashboard {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 20px;
         margin-bottom: 20px;
     }
 
-    .tkd-card {
+    .tkd-security-logs-page .tkd-card {
         background: white;
         border-radius: 3px;
         box-shadow: 0 1px 3px rgba(0,0,0,0.1);
@@ -36,49 +40,49 @@
         margin-bottom: 20px;
     }
 
-    .tkd-card h2 {
+    .tkd-security-logs-page .tkd-card h2 {
         margin-top: 0;
         border-bottom: 1px solid #eee;
         padding-bottom: 10px;
     }
 
-    .tkd-metrics-grid {
+    .tkd-security-logs-page .tkd-metrics-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         gap: 15px;
         margin-bottom: 20px;
     }
 
-    .tkd-metric {
+    .tkd-security-logs-page .tkd-metric {
         background-color: #f9f9f9;
         border-radius: 3px;
         padding: 15px;
         text-align: center;
     }
 
-    .tkd-metric-value {
+    .tkd-security-logs-page .tkd-metric-value {
         font-size: 32px;
         font-weight: bold;
         color: #0073aa;
     }
 
-    .tkd-metric-label {
+    .tkd-security-logs-page .tkd-metric-label {
         margin-top: 5px;
         color: #666;
     }
 
-    .tkd-security-actions {
+    .tkd-security-logs-page .tkd-security-actions {
         display: flex;
         gap: 10px;
         margin-top: 15px;
     }
 
-    .tkd-block-ip-form {
+    .tkd-security-logs-page .tkd-block-ip-form {
         display: flex;
         gap: 5px;
     }
 
-    .tkd-status {
+    .tkd-security-logs-page .tkd-status {
         display: inline-block;
         padding: 3px 8px;
         border-radius: 3px;
@@ -86,18 +90,34 @@
         font-weight: bold;
     }
 
-    .tkd-blocked {
+    .tkd-security-logs-page .tkd-blocked {
         background-color: #f44336;
         color: white;
     }
 
-    .tkd-active {
+    .tkd-security-logs-page .tkd-active {
         background-color: #4CAF50;
         color: white;
     }
 
+    /* Phones and small tablets: one column, nothing wider than the screen. */
+    @media (max-width: 782px) {
+        .tkd-security-logs-page .tkd-security-dashboard {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .tkd-security-logs-page .tkd-security-dashboard > .tkd-card {
+            min-width: 0;
+        }
+
+        .tkd-security-logs-page .tkd-security-actions,
+        .tkd-security-logs-page .tkd-block-ip-form {
+            flex-wrap: wrap;
+        }
+    }
+
     /* Modal styles */
-    .tkd-modal {
+    .tkd-security-logs-page .tkd-modal {
         display: none;
         position: fixed;
         z-index: 1000;
@@ -109,7 +129,7 @@
         background-color: rgba(0,0,0,0.4);
     }
 
-    .tkd-modal-content {
+    .tkd-security-logs-page .tkd-modal-content {
         background-color: #fefefe;
         margin: 10% auto;
         padding: 20px;
@@ -119,7 +139,7 @@
         border-radius: 4px;
     }
 
-    .tkd-modal-close {
+    .tkd-security-logs-page .tkd-modal-close {
         color: #aaa;
         float: right;
         font-size: 28px;
@@ -127,13 +147,13 @@
         cursor: pointer;
     }
 
-    .tkd-modal-close:hover,
-    .tkd-modal-close:focus {
+    .tkd-security-logs-page .tkd-modal-close:hover,
+    .tkd-security-logs-page .tkd-modal-close:focus {
         color: black;
         text-decoration: none;
     }
 
-    #tkd-details-content {
+    .tkd-security-logs-page #tkd-details-content {
         background: #f9f9f9;
         padding: 10px;
         border-radius: 3px;
@@ -242,74 +262,158 @@
 .tkd-compat-toggle { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ==========================================================================
-   tabs/setup-wizard.php
+   tabs/setup-wizard.php (dashboard Setup tab) and the section cards it
+   shares with the wizard's welcome step (wizard-section-cards.php). This
+   file loads on both screens.
    ========================================================================== */
 .tkd-setup-wizard-tab {
-    max-width: 100%;
+    max-width: 960px;
     margin: 0 auto;
 }
 
-.tkd-wizard-completed-card,
-.tkd-wizard-cta-card {
-    background: #fff;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
-    padding: 28px 32px;
-    margin: 16px auto 0;
-    max-width: 900px;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-}
-
-.tkd-status-header {
+.tkd-setup-wizard-tab .tkd-setup-header {
     display: flex;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 30px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid #dcdcde;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0 0 16px;
 }
 
-.tkd-status-icon.success {
-    width: 60px;
-    height: 60px;
-    background: linear-gradient(135deg, #00a32a, #008a20);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.tkd-status-icon.success .dashicons {
-    font-size: 30px;
-    width: 30px;
-    height: 30px;
-    color: #fff;
-}
-
-.tkd-status-header h3 {
-    margin: 0 0 5px 0;
+.tkd-setup-wizard-tab .tkd-setup-title {
+    margin: 0 0 4px;
+    font-family: 'Montserrat', sans-serif;
     font-size: 20px;
+    font-weight: 700;
     color: #1d2327;
 }
 
-.tkd-status-header p {
+.tkd-setup-wizard-tab .tkd-setup-desc {
     margin: 0;
+    font-size: 13px;
     color: #646970;
 }
 
-.tkd-config-status h4 {
-    margin: 0 0 15px 0;
+.tkd-setup-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.tkd-setup-status .dashicons { font-size: 16px; width: 16px; height: 16px; }
+.tkd-setup-status.is-complete { background: #edfaef; color: #00752a; }
+.tkd-setup-status.is-incomplete { background: #fcf9e8; color: #8a5d00; }
+
+.tkd-setup-wizard-tab .tkd-setup-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+.tkd-setup-wizard-tab .tkd-setup-footer-note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 12px;
+    color: #646970;
+}
+
+/* Section cards: Google / Mapillary / Listings. */
+.tkd-section-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+}
+
+.tkd-section-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+    min-width: 0;
+}
+.tkd-section-card.is-done { border-color: #b8e6c0; }
+.tkd-section-card.is-attention { border-color: #f0c33c; }
+.tkd-section-card.is-running { border-color: #a8c4fd; }
+
+.tkd-section-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tkd-section-card .tkd-section-card-icon {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #EFF7FB;
+    color: #1A5BFA;
+    font-size: 18px;
+    line-height: 32px;
+    text-align: center;
+}
+
+.tkd-section-card .tkd-section-card-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
     font-size: 15px;
+    font-weight: 600;
     color: #1d2327;
 }
 
-.tkd-status-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 15px;
-    margin-bottom: 25px;
+.tkd-section-state {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f0f0f1;
+    color: #50575e;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.tkd-section-state-done { background: #edfaef; color: #00752a; }
+.tkd-section-state-partial { background: #fcf9e8; color: #8a5d00; }
+.tkd-section-state-running { background: #eef4ff; color: #1A5BFA; }
+.tkd-section-state-attention { background: #fcf9e8; color: #8a5d00; }
+
+.tkd-section-card .tkd-section-card-desc,
+.tkd-section-card .tkd-section-card-summary {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #50575e;
+    overflow-wrap: anywhere;
+}
+.tkd-section-card .tkd-section-card-summary { color: #1d2327; font-weight: 500; }
+
+/* The card's button sits at the bottom, so buttons in a row line up. */
+.tkd-section-card > .tkd-btn-compact {
+    align-self: flex-start;
+    margin-top: auto;
 }
 
+/* Spinner used by the tab's buttons (was injected by turnkeydir-setup-wizard-tab.js). */
+@keyframes tkd-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+.tkd-spin {
+    animation: tkd-spin 1s linear infinite;
+    display: inline-block;
+}
+
+/* Kept for the Pro add-on (its Monetization tab uses .tkd-status-item). */
 .tkd-status-item {
     display: flex;
     gap: 12px;
@@ -324,17 +428,6 @@
     border-color: #00a32a;
 }
 
-.tkd-status-icon-small {
-    flex-shrink: 0;
-}
-
-.tkd-status-icon-small .dashicons {
-    font-size: 24px;
-    width: 24px;
-    height: 24px;
-    color: #8c8f94;
-}
-
 .tkd-status-item.connected .dashicons {
     color: #00a32a;
 }
@@ -343,139 +436,16 @@
     color: #dba617;
 }
 
-.tkd-status-details {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.tkd-status-details strong {
-    font-size: 13px;
-    color: #1d2327;
-}
-
-.tkd-status-value {
-    font-size: 12px;
-    color: #646970;
-    word-break: break-all;
-}
-
-.tkd-status-value.connected {
-    color: #00a32a;
-    font-weight: 500;
-}
-
-.tkd-status-action {
-    font-size: 12px;
-    color: #1A5BFA;
-    text-decoration: none;
-}
-
-.tkd-status-action:hover {
-    text-decoration: underline;
-}
-
-/* CTA Card Styles */
-.tkd-cta-icon {
-    width: 56px;
-    height: 56px;
-    margin: 0 auto 12px;
-    background: linear-gradient(135deg, #1A5BFA, #1448C8);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.tkd-cta-icon .dashicons {
-    font-size: 28px;
-    width: 28px;
-    height: 28px;
-    color: #fff;
-}
-
-.tkd-wizard-cta-card h3 {
-    text-align: center;
-    margin: 0 0 6px;
-    font-size: 18px;
-    color: #1d2327;
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 700;
-}
-
-.tkd-wizard-cta-card > p {
-    text-align: center;
-    margin: 0 0 16px;
-    color: #646970;
-    font-size: 13px;
-}
-
-.tkd-wizard-steps-preview {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-bottom: 16px;
-}
-
-.tkd-step-preview {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 14px 12px;
-    background: #EFF7FB;
-    border: 1px solid #d6e8f5;
-    border-radius: 8px;
-}
-
-.tkd-step-preview .dashicons {
-    font-size: 24px;
-    width: 24px;
-    height: 24px;
-    color: #1A5BFA;
-    margin-bottom: 6px;
-}
-
-.tkd-step-preview strong {
-    font-size: 12px;
-    margin-bottom: 2px;
-    color: #1d2327;
-}
-
-.tkd-step-preview > span:last-child {
-    font-size: 11px;
-    color: #646970;
-}
-
-.tkd-wizard-progress-info {
-    background: #f6f7f7;
-    padding: 8px 14px;
-    border-radius: 6px;
-    margin-bottom: 14px;
-}
-
-.tkd-wizard-progress-info p {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #646970;
-    font-size: 13px;
-}
-
-.tkd-wizard-progress-info .dashicons {
-    color: #1A5BFA;
-}
-
-.tkd-wizard-actions {
+/* Scoped to this tab: the setup wizard's own steps use .tkd-wizard-actions
+   too and lay it out in turnkeydir-wizard.css. */
+.tkd-setup-wizard-tab .tkd-wizard-actions {
     display: flex;
     gap: 10px;
     justify-content: center;
     flex-wrap: wrap;
 }
 
-.tkd-wizard-actions .button .dashicons {
+.tkd-setup-wizard-tab .tkd-wizard-actions .button .dashicons {
     vertical-align: middle;
     margin-right: 5px;
     font-size: 16px;
@@ -484,19 +454,26 @@
 }
 
 @media screen and (max-width: 782px) {
-    .tkd-status-grid,
-    .tkd-wizard-steps-preview {
+    .tkd-section-cards {
         grid-template-columns: 1fr;
     }
 
-    .tkd-wizard-actions {
+    .tkd-setup-wizard-tab .tkd-wizard-actions,
+    .tkd-setup-wizard-tab .tkd-setup-footer {
         flex-direction: column;
+        align-items: stretch;
     }
 
-    .tkd-wizard-actions .button {
+    .tkd-setup-wizard-tab .tkd-wizard-actions .button,
+    .tkd-setup-wizard-tab .tkd-setup-footer .tkd-btn-compact {
         width: 100%;
+        justify-content: center;
         text-align: center;
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tkd-spin { animation: none; }
 }
 
 /* ==========================================================================
@@ -616,14 +593,16 @@
 /* Mapping Panel */
 .tkd-mapping-panel {
     display: none;
-    animation: fadeIn 0.3s ease;
+    animation: tkdMapFadeIn 0.3s ease;
 }
 
 .tkd-mapping-panel.active {
     display: block;
 }
 
-@keyframes fadeIn {
+/* Prefixed keyframe names: a generic "fadeIn" from another plugin's admin
+   CSS would replace this one. */
+@keyframes tkdMapFadeIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
 }
@@ -676,10 +655,10 @@
 
 .tkd-url-example span.updated {
     background: #d4edda;
-    animation: urlHighlight 0.5s ease;
+    animation: tkdUrlHighlight 0.5s ease;
 }
 
-@keyframes urlHighlight {
+@keyframes tkdUrlHighlight {
     0% { background: #28a745; color: #fff; }
     100% { background: #d4edda; color: #1d2327; }
 }
@@ -1062,7 +1041,10 @@
     background: #d63638;
 }
 
-.tkd-mini-step > div {
+/* Only the text column after a step number: other .tkd-mini-step lists
+   (e.g. Pro's scrape window, whose number badge is a div) keep their own
+   sizing. */
+.tkd-mini-step > .tkd-mini-step-num + div {
     flex: 1;
     min-width: 0;
 }

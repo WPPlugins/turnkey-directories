@@ -48,16 +48,13 @@ if (isset($_POST['action']) && isset($_POST['_wpnonce'])) {
             case 'block_ip':
                 if (isset($_POST['manual_ip']) && !empty($_POST['manual_ip'])) {
                     $ip = sanitize_text_field( wp_unslash( $_POST['manual_ip'] ) );
-                    if (filter_var($ip, FILTER_VALIDATE_IP)) {
-                        if (TURNKEYDIR_Security::block_ip($ip, 'Manually blocked by admin')) {
-                            /* translators: %s: dynamic value */
-                            echo '<div class="notice notice-success"><p>' . sprintf( esc_html__('IP %s has been blocked.', 'turnkey-directories'), esc_html( $ip ) ) . '</p></div>';
-                            $blocked_ips = get_option('turnkeydir_blocked_ips', array()); // Refresh local copy
-                        } else {
-                            echo '<div class="notice notice-error"><p>' . esc_html__('IP could not be blocked or is already blocked.', 'turnkey-directories') . '</p></div>';
-                        }
+                    $turnkeydir_block_error = TURNKEYDIR_Security::block_ip_error($ip);
+                    if ('' === $turnkeydir_block_error && TURNKEYDIR_Security::block_ip($ip, 'Manually blocked by admin')) {
+                        /* translators: %s: IP address */
+                        echo '<div class="notice notice-success"><p>' . sprintf( esc_html__('IP %s has been blocked.', 'turnkey-directories'), esc_html( $ip ) ) . '</p></div>';
+                        $blocked_ips = get_option('turnkeydir_blocked_ips', array()); // Refresh local copy
                     } else {
-                        echo '<div class="notice notice-error"><p>' . esc_html__('Invalid IP address format.', 'turnkey-directories') . '</p></div>';
+                        echo '<div class="notice notice-error"><p>' . esc_html__('IP could not be blocked:', 'turnkey-directories') . ' ' . esc_html($turnkeydir_block_error) . '</p></div>';
                     }
                 }
                 break;
@@ -103,7 +100,7 @@ arsort($ip_count);
 $most_active_ips = array_slice($ip_count, 0, 5, true);
 ?>
 
-<div class="wrap">
+<div class="wrap tkd-security-logs-page">
     <h1><?php esc_html_e('Security Logs', 'turnkey-directories'); ?></h1>
     
     <div class="notice notice-info">
@@ -313,5 +310,5 @@ $most_active_ips = array_slice($ip_count, 0, 5, true);
 // wp.org Plugin Check (NoInlineStyles): the security-dashboard / modal CSS that
 // used to live in an inline style here now ships in admin/css/turnkeydir-admin-extracted.css,
 // enqueued on all TurnkeyDir admin pages by TURNKEYDIR_Admin::enqueue_styles().
-wp_enqueue_script( 'turnkeydir-security-logs', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-security-logs.js', array( 'jquery' ), TURNKEYDIR_VERSION, true );
+wp_enqueue_script( 'turnkeydir-security-logs', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-security-logs.js', array( 'jquery' ), turnkeydir_asset_version( 'admin/js/turnkeydir-security-logs.js' ), true );
 ?>

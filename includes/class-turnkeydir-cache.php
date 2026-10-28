@@ -1,311 +1,374 @@
 <?php
 /**
- * WordPress Object Cache Wrapper
- * 
- * Provides a clean API for caching with WordPress object cache
- * Falls back to transients if persistent object cache is not available
- * 
+ * Plugin cache API.
+ *
+ * One small wrapper used by every directory query cache in the plugin.
+ *
+ * - Keys carry a generation number (option `turnkeydir_cache_gen`). Clearing
+ *   the whole directory cache is a single counter bump, which works the same
+ *   on plain database transients and on persistent object caches
+ *   (Redis/Memcached) — the previous `DELETE … LIKE '_transient_…'` approach
+ *   silently did nothing on object-cache hosts, so edits stayed invisible
+ *   until the entries expired. Stale generations simply expire on their TTL
+ *   (WordPress removes expired transients daily).
+ * - Values are stored wrapped, so a legitimately cached `false`/empty result
+ *   is a hit, not a miss.
+ * - Without a persistent object cache, only "bounded" keys (a fixed set per
+ *   site: niche/location lists, route aggregates) are persisted as
+ *   transients. Keys derived from visitor input (search terms, coordinates,
+ *   filters, per-listing lookups) are kept for the current request only, so
+ *   anonymous traffic can't grow the options table.
+ * - Full-page cache purges (LiteSpeed, WP Rocket, W3TC, WP Super Cache) are
+ *   queued and run once, at shutdown, instead of once per changed listing.
+ *
  * @since 2.0.0
+ * @since 3.1.4 Generation-based invalidation, bounded persistence, debounced purges.
  */
-// Exit if accessed directly (PR-19, audit Section 6 — WordPress.org Plugin Check requirement).
+// Exit if accessed directly (PR-19, audit Section 6 - WordPress.org Plugin Check requirement).
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
-// PR-22 (audit §6 — WP.org Plugin Check pass): the queries in this
-// file interpolate WordPress's ${wpdb}->prefix . 'turnkeydir_x' table
-// names directly into the SQL string. PCP cannot trace that
-// interpolation back to a constant safe value, so it raises false
-// positives for several rules. The actual user-supplied parameters
-// in every query are passed through ${wpdb}->prepare() with %s/%d
-// placeholders, so the queries are safe from injection.
-//
-// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
-// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-// phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter
-// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery
-// phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching
 
 class TURNKEYDIR_Cache {
 
     /**
-     * Cache group for all TurnkeyDir cache entries
+     * Object-cache group for all plugin entries.
      */
     const CACHE_GROUP = 'turnkeydir';
 
     /**
-     * Default cache expiration (1 hour)
+     * Default cache expiration (1 hour).
      */
     const DEFAULT_EXPIRATION = HOUR_IN_SECONDS;
 
     /**
-     * Remember a value in cache, or execute callback if not found
-     * 
-     * This is the primary method for caching. It follows the "remember" pattern
-     * popularized by Laravel and other modern frameworks.
-     * 
-     * @param string   $key        Cache key
-     * @param callable $callback   Function to execute if cache miss
-     * @param int      $expiration Cache expiration in seconds (default: 1 hour)
-     * @return mixed               Cached or freshly computed value
-     * 
-     * @example
-     * $listings = TURNKEYDIR_Cache::remember('listings_page_1', function() use ($wpdb) {
-     *     return $wpdb->get_results("SELECT * FROM listings LIMIT 50");
-     * });
+     * Option holding the current cache generation.
      */
-    public static function remember($key, $callback, $expiration = self::DEFAULT_EXPIRATION) {
-        // Try to get from cache
-        $value = self::get($key);
-        
-        if ($value !== false) {
+    const GEN_OPTION = 'turnkeydir_cache_gen';
+
+    /**
+     * Current generation (per-request memo).
+     *
+     * @var int|null
+     */
+    private static $generation = null;
+
+    /**
+     * URLs queued for a full-page-cache purge at shutdown.
+     *
+     * @var string[]
+     */
+    private static $purge_urls = array();
+
+    /**
+     * Whether a site-wide full-page-cache purge is queued.
+     *
+     * @var bool
+     */
+    private static $purge_all = false;
+
+    /**
+     * Whether the shutdown purge handler is registered.
+     *
+     * @var bool
+     */
+    private static $purge_hooked = false;
+
+    /**
+     * Open defer_flush() calls; flush() only notes that one is due meanwhile.
+     *
+     * @var int
+     */
+    private static $defer_depth = 0;
+
+    /**
+     * Whether flush() was asked for while deferred.
+     *
+     * @var bool
+     */
+    private static $flush_due = false;
+
+    /**
+     * Remember a value: return the cached copy or compute, store and return it.
+     *
+     * @param string   $key        Cache key (plugin-scoped, no prefix needed).
+     * @param callable $callback   Computes the value on a miss.
+     * @param int      $expiration TTL in seconds.
+     * @param bool     $bounded    True when the key space is small and fixed
+     *                             (safe to persist in the options table).
+     *                             Pass false for keys built from visitor input.
+     * @return mixed
+     */
+    public static function remember($key, $callback, $expiration = self::DEFAULT_EXPIRATION, $bounded = true) {
+        $found = false;
+        $value = self::fetch($key, $bounded, $found);
+        if ($found) {
             return $value;
         }
-        
-        // Cache miss - execute callback
-        $value = $callback();
-        
-        // Store in cache
-        self::set($key, $value, $expiration);
-        
+
+        $value = call_user_func($callback);
+        self::set($key, $value, $expiration, $bounded);
+
         return $value;
     }
 
     /**
-     * Get value from cache
-     * 
-     * @param string $key Cache key
-     * @return mixed      Cached value or false if not found
+     * Get a value. Returns false on a miss (use remember() when a cached
+     * false must be distinguishable from a miss).
+     *
+     * @param string $key     Cache key.
+     * @param bool   $bounded See remember().
+     * @return mixed
      */
-    public static function get($key) {
-        // Try WordPress object cache first
-        $value = wp_cache_get($key, self::CACHE_GROUP);
-        
-        // If object cache failed, try transient
-        if ($value === false) {
-            $value = get_transient(self::get_transient_key($key));
+    public static function get($key, $bounded = true) {
+        $found = false;
+        $value = self::fetch($key, $bounded, $found);
+        return $found ? $value : false;
+    }
+
+    /**
+     * Store a value.
+     *
+     * @param string $key        Cache key.
+     * @param mixed  $value      Value.
+     * @param int    $expiration TTL in seconds.
+     * @param bool   $bounded    See remember().
+     * @return bool
+     */
+    public static function set($key, $value, $expiration = self::DEFAULT_EXPIRATION, $bounded = true) {
+        $storage_key = self::storage_key($key);
+        $wrapped     = array('v' => $value);
+
+        wp_cache_set($storage_key, $wrapped, self::CACHE_GROUP, (int) $expiration);
+
+        if ($bounded && !wp_using_ext_object_cache()) {
+            set_transient($storage_key, $wrapped, (int) $expiration);
         }
-        
-        return $value;
-    }
 
-    /**
-     * Set value in cache
-     * 
-     * @param string $key        Cache key
-     * @param mixed  $value      Value to cache
-     * @param int    $expiration Expiration in seconds
-     * @return bool              Success status
-     */
-    public static function set($key, $value, $expiration = self::DEFAULT_EXPIRATION) {
-        // Store in WordPress object cache
-        wp_cache_set($key, $value, self::CACHE_GROUP, $expiration);
-        
-        // Also store in transient as fallback
-        set_transient(self::get_transient_key($key), $value, $expiration);
-        
         return true;
     }
 
     /**
-     * Delete value from cache
-     * 
-     * @param string $key Cache key
-     * @return bool       Success status
+     * Delete a value.
+     *
+     * @param string $key Cache key.
+     * @return bool
      */
     public static function delete($key) {
-        // Delete from object cache
-        wp_cache_delete($key, self::CACHE_GROUP);
-        
-        // Delete from transients
-        delete_transient(self::get_transient_key($key));
-        
+        $storage_key = self::storage_key($key);
+        wp_cache_delete($storage_key, self::CACHE_GROUP);
+        delete_transient($storage_key);
         return true;
     }
 
     /**
-     * Flush all cache for the plugin
-     * 
-     * @return bool Success status
+     * Invalidate every plugin cache entry (bumps the generation).
+     *
+     * @return bool
      */
     public static function flush() {
-        // WordPress doesn't provide a way to flush by group, so we use transients
-        global $wpdb;
-        
-        // Delete all transients starting with our prefix
-        $prefix = self::get_transient_key('');
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_' . $prefix) . '%'
-        ));
-        
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_timeout_' . $prefix) . '%'
-        ));
-        
+        if (self::$defer_depth > 0) {
+            // Bulk work: once, at end_deferred_flush().
+            self::$flush_due = true;
+            return true;
+        }
+        $next = self::generation() + 1;
+        update_option(self::GEN_OPTION, $next, true);
+        self::$generation = $next;
+
+        /**
+         * Fires after the plugin's directory cache was invalidated.
+         *
+         * @since 3.1.4
+         * @param int $generation The new cache generation.
+         */
+        do_action('turnkeydir_cache_flushed', $next);
+
         return true;
     }
 
     /**
-     * Clear cache for a specific listing
-     * 
-     * @param int    $listing_id  Listing ID
-     * @param string $slug        Listing slug (optional)
-     * @param string $listing_url Full permalink to the listing (optional, for targeted purge)
-     * @return bool               Success status
+     * Bulk work (many listings changed in one request, each change asking
+     * for a flush): until end_deferred_flush(), flush() only notes that one
+     * is due, so the autoloaded generation option is written once instead
+     * of once or twice per listing. Every call must be paired with
+     * end_deferred_flush(), also when the work fails.
+     *
+     * @since 3.1.4
+     */
+    public static function defer_flush() {
+        self::$defer_depth++;
+    }
+
+    /**
+     * End a defer_flush() and flush once if a flush was asked for meanwhile.
+     *
+     * @since 3.1.4
+     */
+    public static function end_deferred_flush() {
+        self::$defer_depth = max(0, self::$defer_depth - 1);
+        if (0 === self::$defer_depth && self::$flush_due) {
+            self::$flush_due = false;
+            self::flush();
+        }
+    }
+
+    /**
+     * Current cache generation.
+     *
+     * @return int
+     */
+    public static function generation() {
+        if (null === self::$generation) {
+            $stored = get_option(self::GEN_OPTION, false);
+            if (false === $stored) {
+                // Store it (autoloaded) so reading it never costs a query.
+                add_option(self::GEN_OPTION, 1, '', true);
+                $stored = 1;
+            }
+            self::$generation = max(1, (int) $stored);
+        }
+        return self::$generation;
+    }
+
+    /**
+     * Clear caches after a single listing changed.
+     *
+     * Directory aggregates (counts, ratings, location lists) all depend on
+     * the listing set, so the whole directory cache is invalidated; the
+     * listing's own URL is purged from full-page caches.
+     *
+     * @param int    $listing_id  Listing ID.
+     * @param string $slug        Listing slug (optional, kept for back-compat).
+     * @param string $listing_url Listing permalink (optional).
+     * @return bool
      */
     public static function clear_listing($listing_id, $slug = null, $listing_url = '') {
-        // Clear TURNKEYDIR_Cache-managed keys
-        self::delete('listing_' . $listing_id);
-        
-        if ($slug) {
-            self::delete('listing_slug_' . $slug);
-            
-            // Also clear the transient used by TURNKEYDIR_Listing::get_listing_by_slug()
-            // which uses a different key format: turnkeydir_listing_ + md5(slug)
-            delete_transient('turnkeydir_listing_' . md5($slug));
-        }
-        
-        // Clear AJAX business detail transients (used by quick-view)
-        delete_transient('turnkeydir_business_' . md5($listing_id));
-        if ($slug) {
-            delete_transient('turnkeydir_business_' . md5($slug));
-        }
-        
-        // Brute-force clear all listing transients for this ID
-        global $wpdb;
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_listing_') . '%'
-        ));
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_timeout_turnkeydir_listing_') . '%'
-        ));
-        
-        // Clear any page caches that might include this listing
-        self::clear_page_caches($listing_url);
-        
+        self::flush();
+        self::queue_purge($listing_url ? array($listing_url) : array());
         return true;
     }
 
     /**
-     * Clear all page caches
-     * 
-     * @param string $listing_url Optional specific URL to purge from full-page caches
-     * @return bool Success status
+     * Clear all directory caches and queue a full-page-cache purge.
+     *
+     * Public API used by the Pro add-on.
+     *
+     * @param string $listing_url Optional URL; when given only that URL is
+     *                            purged from full-page caches.
+     * @return bool
      */
     public static function clear_page_caches($listing_url = '') {
-        global $wpdb;
-        
-        // Delete directory page caches
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_directory_page_') . '%'
-        ));
-        
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_timeout_turnkeydir_directory_page_') . '%'
-        ));
-        
-        // Delete city/state page caches
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_city_') . '%'
-        ));
-        
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_state_') . '%'
-        ));
-        
-        // Delete performance cache transients (category stats, businesses, etc.)
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_cat_') . '%'
-        ));
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_timeout_turnkeydir_cat_') . '%'
-        ));
-        
-        self::purge_third_party_caches($listing_url);
-        
+        self::flush();
+        self::queue_purge($listing_url ? array($listing_url) : array());
         return true;
     }
 
     /**
-     * Purge third-party full-page caches (LiteSpeed, WP Super Cache, W3TC, WP Rocket).
+     * Queue a full-page-cache purge; runs once at shutdown.
      *
-     * Uses action hooks instead of class/function checks so purges work
-     * reliably during wp_ajax requests where plugins may not fully load.
-     *
-     * @param string $listing_url Optional URL to purge specifically
+     * @param string[] $urls URLs to purge. Empty = purge everything.
      */
-    private static function purge_third_party_caches($listing_url = '') {
-        // LiteSpeed Cache - action hooks work during AJAX unlike class_exists()
-        do_action('litespeed_purge_all'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- invoking LiteSpeed Cache's own integration hook.
-        if (!empty($listing_url)) {
-            do_action('litespeed_purge_url', $listing_url); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- invoking LiteSpeed Cache's own integration hook.
+    public static function queue_purge($urls = array()) {
+        $urls = array_filter(array_map('strval', (array) $urls));
+        if (empty($urls)) {
+            self::$purge_all = true;
+        } else {
+            foreach ($urls as $url) {
+                self::$purge_urls[$url] = true;
+            }
         }
 
-        // Class-based fallbacks for environments where hooks aren't registered
-        if (class_exists('LiteSpeed_Cache_API')) {
-            LiteSpeed_Cache_API::purge_all();
-        }
-
-        // WP Super Cache
-        if (function_exists('wp_cache_clear_cache')) {
-            wp_cache_clear_cache();
-        }
-
-        // W3 Total Cache
-        if (function_exists('w3tc_flush_all')) {
-            w3tc_flush_all();
-        }
-
-        // WP Rocket
-        if (function_exists('rocket_clean_domain')) {
-            rocket_clean_domain();
-        }
-        if (!empty($listing_url) && function_exists('rocket_clean_files')) {
-            rocket_clean_files($listing_url);
+        if (!self::$purge_hooked) {
+            self::$purge_hooked = true;
+            add_action('shutdown', array(__CLASS__, 'run_queued_purge'), 5);
         }
     }
 
     /**
-     * Get transient key with plugin prefix
-     * 
-     * @param string $key Cache key
-     * @return string     Prefixed transient key
+     * Shutdown handler: purge third-party full-page caches once.
+     *
+     * Uses the cache plugins' own action hooks where they exist (they work
+     * during AJAX/cron requests, where class checks can fail).
      */
-    private static function get_transient_key($key) {
-        return 'turnkeydir_cache_' . $key;
+    public static function run_queued_purge() {
+        // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- invoking third-party cache plugins' own integration hooks.
+        if (self::$purge_all) {
+            do_action('litespeed_purge_all');
+            if (function_exists('wp_cache_clear_cache')) {
+                wp_cache_clear_cache();
+            }
+            if (function_exists('w3tc_flush_all')) {
+                w3tc_flush_all();
+            }
+            if (function_exists('rocket_clean_domain')) {
+                rocket_clean_domain();
+            }
+        } else {
+            foreach (array_keys(self::$purge_urls) as $url) {
+                do_action('litespeed_purge_url', $url);
+                if (function_exists('rocket_clean_files')) {
+                    rocket_clean_files(array($url));
+                }
+                if (function_exists('w3tc_flush_url')) {
+                    w3tc_flush_url($url);
+                }
+                if (function_exists('wpsc_delete_url_cache')) {
+                    wpsc_delete_url_cache($url);
+                }
+            }
+        }
+        // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+
+        self::$purge_all  = false;
+        self::$purge_urls = array();
     }
 
     /**
-     * Get cache statistics (for debugging)
-     * 
-     * @return array Cache statistics
+     * Read a wrapped value from the object cache, then (for bounded keys
+     * without a persistent object cache) from the transient store.
+     *
+     * @param string $key     Cache key.
+     * @param bool   $bounded Whether the key may live in a transient.
+     * @param bool   $found   Set to true on a hit.
+     * @return mixed
      */
-    public static function get_stats() {
-        global $wpdb;
-        
-        // Count transients
-        $transient_count = $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_cache_') . '%'
-        ));
-        
-        // Check if persistent object cache is available
-        $has_persistent_cache = wp_using_ext_object_cache();
-        
-        return array(
-            'transient_count' => $transient_count,
-            'has_persistent_cache' => $has_persistent_cache,
-            'cache_type' => $has_persistent_cache ? 'Persistent Object Cache (Redis/Memcached)' : 'WordPress Transients',
-        );
+    private static function fetch($key, $bounded, &$found) {
+        $storage_key = self::storage_key($key);
+
+        $hit     = false;
+        $wrapped = wp_cache_get($storage_key, self::CACHE_GROUP, false, $hit);
+        if ($hit && is_array($wrapped) && array_key_exists('v', $wrapped)) {
+            $found = true;
+            return $wrapped['v'];
+        }
+
+        if ($bounded && !wp_using_ext_object_cache()) {
+            $wrapped = get_transient($storage_key);
+            if (is_array($wrapped) && array_key_exists('v', $wrapped)) {
+                // Memoize for the rest of the request.
+                wp_cache_set($storage_key, $wrapped, self::CACHE_GROUP, MINUTE_IN_SECONDS);
+                $found = true;
+                return $wrapped['v'];
+            }
+        }
+
+        $found = false;
+        return null;
+    }
+
+    /**
+     * Generation-scoped storage key (also used as the transient name, so it
+     * stays well under the 172-character transient limit).
+     *
+     * @param string $key Cache key.
+     * @return string
+     */
+    private static function storage_key($key) {
+        $key = (string) $key;
+        if (strlen($key) > 100) {
+            $key = md5($key);
+        }
+        return 'turnkeydir_c' . self::generation() . '_' . $key;
     }
 }
-

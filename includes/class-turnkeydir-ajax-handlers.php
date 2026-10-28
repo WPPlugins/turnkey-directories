@@ -45,7 +45,7 @@ class TURNKEYDIR_Ajax_Handlers {
     private function verify_public_nonce() {
         if (is_user_logged_in()) {
             if (!isset($_POST['nonce']) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'turnkeydir_ajax_nonce')) {
-                wp_send_json_error('Security check failed');
+                wp_send_json_error(__('Security check failed', 'turnkey-directories'));
                 return false;
             }
         }
@@ -59,8 +59,7 @@ class TURNKEYDIR_Ajax_Handlers {
         
         add_action('wp_ajax_turnkeydir_load_more_businesses', array($this, 'handle_load_more_businesses'));
         add_action('wp_ajax_nopriv_turnkeydir_load_more_businesses', array($this, 'handle_load_more_businesses'));
-        
-        
+
         // Add missing search functionality handlers
         add_action('wp_ajax_turnkeydir_search_suggestions', array($this, 'handle_search_suggestions'));
         add_action('wp_ajax_nopriv_turnkeydir_search_suggestions', array($this, 'handle_search_suggestions'));
@@ -84,7 +83,7 @@ class TURNKEYDIR_Ajax_Handlers {
         
         // Rate limiting check
         if (!TURNKEYDIR_Security::check_rate_limit('ajax_business_details', 30, 60)) {
-            wp_send_json_error('Too many requests. Please wait a moment.');
+            wp_send_json_error(__('Too many requests. Please wait a moment.', 'turnkey-directories'));
             return;
         }
         
@@ -92,7 +91,7 @@ class TURNKEYDIR_Ajax_Handlers {
         $business_id = isset( $_POST['business_id'] ) ? sanitize_text_field( wp_unslash( $_POST['business_id'] ) ) : '';
         
         if (empty($business_id)) {
-            wp_send_json_error('Business ID is required');
+            wp_send_json_error(__('Business ID is required', 'turnkey-directories'));
             return;
         }
         
@@ -100,7 +99,7 @@ class TURNKEYDIR_Ajax_Handlers {
             $business = $this->get_business_by_id_or_slug($business_id);
 
             if (!$business) {
-                wp_send_json_error('Business not found');
+                wp_send_json_error(__('Business not found', 'turnkey-directories'));
                 return;
             }
 
@@ -112,7 +111,7 @@ class TURNKEYDIR_Ajax_Handlers {
             
         } catch (Exception $e) {
             turnkeydir_debug_log('AJAX Error - Business Details', $e->getMessage());
-            wp_send_json_error('Failed to load business details');
+            wp_send_json_error(__('Failed to load business details', 'turnkey-directories'));
         }
     }
     
@@ -124,12 +123,12 @@ class TURNKEYDIR_Ajax_Handlers {
         
         // Rate limiting check
         if (!TURNKEYDIR_Security::check_rate_limit('ajax_load_more', 20, 60)) {
-            wp_send_json_error('Too many requests. Please wait a moment.');
+            wp_send_json_error(__('Too many requests. Please wait a moment.', 'turnkey-directories'));
             return;
         }
         
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- public read-only endpoint (registered wp_ajax_nopriv; a nonce cannot gate anonymous visitors); logged-in requests are nonce-checked in verify_public_nonce(); every value is sanitized/validated here.
-        $page = isset( $_POST['page'] ) ? ( intval( wp_unslash( $_POST['page'] ) ) ?: 1 ) : 1;
+        $page = isset( $_POST['page'] ) ? max( 1, min( 500, absint( wp_unslash( $_POST['page'] ) ) ) ) : 1;
         $per_page = 20;
         $offset = ($page - 1) * $per_page;
         
@@ -140,14 +139,16 @@ class TURNKEYDIR_Ajax_Handlers {
         $category = $this->get_current_category($filters);
         
         if (empty($category)) {
-            wp_send_json_error('Category is required');
+            wp_send_json_error(__('Category is required', 'turnkey-directories'));
             return;
         }
         
         try {
-            // Use proper pagination instead of loading ALL businesses
-            // The database query in get_category_businesses() already handles image-priority sorting
-            // via the ORDER BY clause, so we don't need to load everything into PHP memory
+            // Use proper pagination instead of loading ALL businesses.
+            // get_category_businesses() sorts in the database exactly like the
+            // niche page (paid placement, image tier, chosen sort, listing ID:
+            // TURNKEYDIR_Listing_Image::order_by()), so page N continues page
+            // N-1 without repeating or skipping a listing.
             $businesses = TURNKEYDIR_Dynamic_Routing::get_category_businesses($category, $per_page, $offset, $filters);
             
             // Format businesses for frontend
@@ -164,7 +165,7 @@ class TURNKEYDIR_Ajax_Handlers {
             if (defined('TURNKEYDIR_DEBUG') && TURNKEYDIR_DEBUG) {
                 turnkeydir_debug_log('AJAX Error - Load More', $e->getMessage());
             }
-            wp_send_json_error('Failed to load more businesses');
+            wp_send_json_error(__('Failed to load more businesses', 'turnkey-directories'));
         }
     }
     
@@ -176,8 +177,8 @@ class TURNKEYDIR_Ajax_Handlers {
         $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
         
         // Check cache first
-        $cache_key = 'turnkeydir_business_' . md5($identifier);
-        $cached_business = get_transient($cache_key);
+        $cache_key = 'business_' . md5((string) $identifier);
+        $cached_business = TURNKEYDIR_Cache::get($cache_key);
         
         if ($cached_business !== false) {
             return $cached_business;
@@ -202,8 +203,9 @@ class TURNKEYDIR_Ajax_Handlers {
                 $business = TURNKEYDIR_Listing::apply_overrides($business);
             }
 
-            // Cache for 30 minutes
-            set_transient($cache_key, $business, 1800);
+            // Cache for 30 minutes (only rows that exist, so the key space is
+            // bounded by the listing count).
+            TURNKEYDIR_Cache::set($cache_key, $business, 30 * MINUTE_IN_SECONDS);
         }
         
         return $business;
@@ -254,7 +256,9 @@ class TURNKEYDIR_Ajax_Handlers {
         // Sort by
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- public read-only endpoint (registered wp_ajax_nopriv; a nonce cannot gate anonymous visitors); logged-in requests are nonce-checked in verify_public_nonce(); every value is sanitized/validated here.
         if (!empty($_POST['sort'])) {
-            $allowed_sorts = array('sponsored', 'rating', 'reviews', 'name', 'newest', 'distance');
+            // The niche page sends 'featured' (its default); city, state and
+            // country pages call it 'sponsored'. Both are the default order.
+            $allowed_sorts = array('featured', 'sponsored', 'rating', 'reviews', 'name', 'newest', 'distance');
             // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- public read-only endpoint (registered wp_ajax_nopriv; a nonce cannot gate anonymous visitors); logged-in requests are nonce-checked in verify_public_nonce(); every value is sanitized/validated here.
             $sort = sanitize_text_field( wp_unslash( $_POST['sort'] ) );
             if (in_array($sort, $allowed_sorts)) {
@@ -351,29 +355,13 @@ class TURNKEYDIR_Ajax_Handlers {
             return null;
         }
         
-        // Use the pre-stored mapillary_image_url from the database directly
-        // instead of calling the Mapillary API at runtime for every card
-        $custom_featured = isset($business->custom_featured_image) ? trim($business->custom_featured_image) : '';
-        $image_url = '';
+        // Image: the same choice as the page's cards (TURNKEYDIR_Listing_Image),
+        // from stored values only - no API call during a visitor's request.
+        // image_url is always a picture, never a viewer page; embed_url is
+        // the street-view viewer; mapillary_image_url is set only for a
+        // street-view picture. Expired photo links and markers are never sent.
+        $image = TURNKEYDIR_Listing_Image::resolve($business, 'json');
 
-        if (!empty($custom_featured)) {
-            $image_url = $custom_featured;
-        } elseif (!empty($business->mapillary_image_url) && $business->mapillary_image_url !== '0') {
-            $image_url = $business->mapillary_image_url;
-            
-            if (strpos($image_url, 'mapillary.com/embed') !== false && preg_match('/image_key=([^&]+)/', $image_url, $matches)) {
-                $image_key = $matches[1];
-                if (class_exists('TURNKEYDIR_Mapillary_API')) {
-                    $direct_url = TURNKEYDIR_Mapillary_API::get_image_thumbnail_url($image_key, 1024);
-                    if (!empty($direct_url)) {
-                        $image_url = $direct_url;
-                    }
-                }
-            }
-        } elseif (!empty($business->photo) && $business->photo !== '0') {
-            $image_url = $business->photo;
-        }
-        
         return array(
             'id' => $business->id,
             'business_name' => $business->business_name,
@@ -394,87 +382,15 @@ class TURNKEYDIR_Ajax_Handlers {
             'working_hours' => $business->working_hours ?? '',
             'latitude' => $business->latitude ?? '',
             'longitude' => $business->longitude ?? '',
-            'photo' => $business->photo ?? '',
-            'mapillary_image_url' => $image_url,
-            'image_url' => $image_url
+            'photo' => TURNKEYDIR_Listing_Image::imported_photo_url($business),
+            'mapillary_image_url' => 'mapillary' === $image['source'] ? $image['url'] : '',
+            'image_url' => $image['url'],
+            'image_source' => $image['source'],
+            'image_tier' => $image['tier'],
+            'embed_url' => $image['embed_url'],
         );
     }
-    
-    /**
-     * Get states for a specific country with caching
-     */
-    private function get_states_for_country($country) {
-        $cache_key = 'turnkeydir_states_' . md5($country);
-        $cached_states = get_transient($cache_key);
-        
-        if ($cached_states !== false) {
-            return $cached_states;
-        }
-        
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        $country_normalized = TURNKEYDIR_Dynamic_Routing::normalize_country_name($country);
-        
-        $states = $wpdb->get_results($wpdb->prepare(
-            "SELECT DISTINCT state 
-             FROM {$table_name} 
-             WHERE country = %s 
-             AND state IS NOT NULL 
-             AND state != '' 
-             ORDER BY state ASC",
-            $country_normalized
-        ));
-        
-        $state_list = array_map(function($state) {
-            return $state->state;
-        }, $states);
-        
-        // Cache for 2 hours
-        set_transient($cache_key, $state_list, 7200);
-        
-        return $state_list;
-    }
-    
-    /**
-     * Get cities for a specific state and country with caching
-     */
-    private function get_cities_for_state($country, $state) {
-        $cache_key = 'turnkeydir_cities_' . md5($country . '_' . $state);
-        $cached_cities = get_transient($cache_key);
-        
-        if ($cached_cities !== false) {
-            return $cached_cities;
-        }
-        
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        $country_normalized = TURNKEYDIR_Dynamic_Routing::normalize_country_name($country);
-        $state_clean = str_replace('-', ' ', $state);
-        
-        $cities = $wpdb->get_results($wpdb->prepare(
-            "SELECT DISTINCT city 
-             FROM {$table_name} 
-             WHERE country = %s 
-             AND state = %s 
-             AND city IS NOT NULL 
-             AND city != '' 
-             ORDER BY city ASC",
-            $country_normalized,
-            $state_clean
-        ));
-        
-        $city_list = array_map(function($city) {
-            return $city->city;
-        }, $cities);
-        
-        // Cache for 2 hours
-        set_transient($cache_key, $city_list, 7200);
-        
-        return $city_list;
-    }
-    
+
     /**
      * Handle search suggestions AJAX request
      */
@@ -483,7 +399,7 @@ class TURNKEYDIR_Ajax_Handlers {
 
         // Rate limiting check
         if (!TURNKEYDIR_Security::check_rate_limit('ajax_search_suggestions', 30, 60)) {
-            wp_send_json_error('Too many requests. Please wait a moment.');
+            wp_send_json_error(__('Too many requests. Please wait a moment.', 'turnkey-directories'));
             return;
         }
 
@@ -493,7 +409,7 @@ class TURNKEYDIR_Ajax_Handlers {
         $category = isset( $_POST['category'] ) ? sanitize_text_field( wp_unslash( $_POST['category'] ) ) : '';
         
         if (empty($query) || strlen($query) < 2) {
-            wp_send_json_error('Query too short');
+            wp_send_json_error(__('Query too short', 'turnkey-directories'));
             return;
         }
         
@@ -509,7 +425,7 @@ class TURNKEYDIR_Ajax_Handlers {
                  AND business_name LIKE %s 
                  ORDER BY business_name ASC 
                  LIMIT 5",
-                str_replace('-', ' ', $category),
+                TURNKEYDIR_Route_Registry::value('niche', $category),
                 '%' . $wpdb->esc_like($query) . '%'
             ));
             
@@ -532,7 +448,7 @@ class TURNKEYDIR_Ajax_Handlers {
             
         } catch (Exception $e) {
             turnkeydir_debug_log('AJAX Error - Search Suggestions', $e->getMessage());
-            wp_send_json_error('Failed to get suggestions');
+            wp_send_json_error(__('Failed to get suggestions', 'turnkey-directories'));
         }
     }
     
@@ -544,7 +460,7 @@ class TURNKEYDIR_Ajax_Handlers {
 
         // Rate limiting check
         if (!TURNKEYDIR_Security::check_rate_limit('ajax_get_states', 30, 60)) {
-            wp_send_json_error('Too many requests. Please wait a moment.');
+            wp_send_json_error(__('Too many requests. Please wait a moment.', 'turnkey-directories'));
             return;
         }
 
@@ -554,7 +470,7 @@ class TURNKEYDIR_Ajax_Handlers {
         $category = isset( $_POST['category'] ) ? sanitize_text_field( wp_unslash( $_POST['category'] ) ) : '';
         
         if (empty($country)) {
-            wp_send_json_error('Country is required');
+            wp_send_json_error(__('Country is required', 'turnkey-directories'));
             return;
         }
         
@@ -572,14 +488,14 @@ class TURNKEYDIR_Ajax_Handlers {
                  GROUP BY state 
                  ORDER BY state ASC",
                 $country,
-                str_replace('-', ' ', $category)
+                TURNKEYDIR_Route_Registry::value('niche', $category)
             ));
             
             wp_send_json_success($states);
             
         } catch (Exception $e) {
             turnkeydir_debug_log('AJAX Error - Get States', $e->getMessage());
-            wp_send_json_error('Failed to load states');
+            wp_send_json_error(__('Failed to load states', 'turnkey-directories'));
         }
     }
     
@@ -591,7 +507,7 @@ class TURNKEYDIR_Ajax_Handlers {
 
         // Rate limiting check
         if (!TURNKEYDIR_Security::check_rate_limit('ajax_get_cities', 30, 60)) {
-            wp_send_json_error('Too many requests. Please wait a moment.');
+            wp_send_json_error(__('Too many requests. Please wait a moment.', 'turnkey-directories'));
             return;
         }
 
@@ -603,7 +519,7 @@ class TURNKEYDIR_Ajax_Handlers {
         $category = isset( $_POST['category'] ) ? sanitize_text_field( wp_unslash( $_POST['category'] ) ) : '';
         
         if (empty($country) || empty($state)) {
-            wp_send_json_error('Country and state are required');
+            wp_send_json_error(__('Country and state are required', 'turnkey-directories'));
             return;
         }
         
@@ -623,49 +539,22 @@ class TURNKEYDIR_Ajax_Handlers {
                  ORDER BY city ASC",
                 $country,
                 $state,
-                str_replace('-', ' ', $category)
+                TURNKEYDIR_Route_Registry::value('niche', $category)
             ));
             
             wp_send_json_success($cities);
             
         } catch (Exception $e) {
             turnkeydir_debug_log('AJAX Error - Get Cities', $e->getMessage());
-            wp_send_json_error('Failed to load cities');
+            wp_send_json_error(__('Failed to load cities', 'turnkey-directories'));
         }
     }
     
     /**
-     * Clear location caches when data is updated
+     * Clear cached location / business data after a bulk import.
      */
     public static function clear_location_caches() {
-        global $wpdb;
-        
-        // Clear all location-related transients
-        // SECURITY: Using esc_like() and prepare() for LIKE pattern matching
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_states_') . '%'
-        ));
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_timeout_turnkeydir_states_') . '%'
-        ));
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_cities_') . '%'
-        ));
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_timeout_turnkeydir_cities_') . '%'
-        ));
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_business_') . '%'
-        ));
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-            $wpdb->esc_like('_transient_timeout_turnkeydir_business_') . '%'
-        ));
+        TURNKEYDIR_Cache::flush();
     }
 }
 

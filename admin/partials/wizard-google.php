@@ -13,11 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 
 
-$wizard        = new TURNKEYDIR_Installation_Wizard();
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$current_step  = isset( $_GET['step'] ) ? absint( $_GET['step'] ) : 2;
-$current_step  = min( max( 1, $current_step ), $wizard->get_total_steps() );
+// $wizard / $current_step are set by render_wizard_page().
+if ( ! isset( $wizard ) || ! ( $wizard instanceof TURNKEYDIR_Installation_Wizard ) ) {
+    $wizard = TURNKEYDIR_Installation_Wizard::instance();
+}
+$current_step  = $wizard->get_current_step();
 $progress      = $wizard->get_progress();
+$prev_url      = $wizard->prev_url();
+$next_url      = $wizard->next_url();
+$from_dashboard = $wizard->is_return_dashboard();
 
 $google_oauth      = new TURNKEYDIR_Google_OAuth();
 // VERIFIED check: dead tokens (recreated Google Cloud client) auto-disconnect
@@ -345,7 +349,7 @@ if ( $turnkeydir_creds_notice ) {
                                             // handle_wizard_actions() and still saves — instead of the
                                             // browser doing a bare reload that stores nothing.
                                             ?>
-                                            <form id="tkd-google-credentials-form" class="tkd-credentials-form" method="post" action="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=turnkeydir-wizard&step=2' ), 'turnkeydir_wizard_step' ) ); ?>">
+                                            <form id="tkd-google-credentials-form" class="tkd-credentials-form" method="post" action="<?php echo esc_url( $wizard->get_step_url( 'google', $wizard->get_return_args() ) ); ?>">
                                                 <?php wp_nonce_field( 'turnkeydir_wizard_google_creds' ); ?>
                                                 <input type="hidden" name="turnkeydir_google_creds_fallback" value="1" />
                                                 <?php
@@ -368,7 +372,7 @@ if ( $turnkeydir_creds_notice ) {
                                                         id="turnkeydir_google_client_id"
                                                         name="client_id"
                                                         value="<?php echo esc_attr( $client_id ); ?>"
-                                                        placeholder="123456789.apps.googleusercontent.com"
+                                                        placeholder="<?php echo esc_attr( '123456789.apps.googleusercontent.com' ); // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- example Google Client ID; nothing is loaded from this host. ?>"
                                                         class="widefat"
                                                         <?php echo $credentials_in_config ? 'disabled' : ''; ?>
                                                     />
@@ -538,19 +542,29 @@ if ( $turnkeydir_creds_notice ) {
             <?php endif; ?>
 
             <div class="tkd-wizard-navigation">
-                <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=turnkeydir-wizard&step=' . ( $current_step - 1 ) ), 'turnkeydir_wizard_step' ) ); ?>" class="tkd-btn-compact">
-                    <?php esc_html_e( '← Previous', 'turnkey-directories' ); ?>
-                </a>
+                <?php if ( '' !== $prev_url ) : ?>
+                    <a href="<?php echo esc_url( $prev_url ); ?>" class="tkd-btn-compact">
+                        <?php esc_html_e( '← Previous', 'turnkey-directories' ); ?>
+                    </a>
+                <?php else : ?>
+                    <span></span>
+                <?php endif; ?>
 
                 <div class="tkd-nav-right">
-                    <button type="button" class="tkd-btn-compact tkd-wizard-skip-step">
-                        <?php esc_html_e( 'Skip This Step', 'turnkey-directories' ); ?>
-                    </button>
-
-                    <?php if ( $google_connected ) : ?>
-                        <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=turnkeydir-wizard&step=' . ( $current_step + 1 ) ), 'turnkeydir_wizard_step' ) ); ?>" class="tkd-btn-compact tkd-btn-primary">
-                            <?php esc_html_e( 'Continue →', 'turnkey-directories' ); ?>
+                    <?php if ( $from_dashboard ) : ?>
+                        <a href="<?php echo esc_url( $next_url ); ?>" class="tkd-btn-compact tkd-btn-primary">
+                            <?php esc_html_e( 'Back to dashboard', 'turnkey-directories' ); ?>
                         </a>
+                    <?php else : ?>
+                        <a href="<?php echo esc_url( $next_url ); ?>" class="tkd-btn-compact tkd-wizard-skip-step">
+                            <?php esc_html_e( 'Skip This Step', 'turnkey-directories' ); ?>
+                        </a>
+
+                        <?php if ( $google_connected ) : ?>
+                            <a href="<?php echo esc_url( $next_url ); ?>" class="tkd-btn-compact tkd-btn-primary">
+                                <?php esc_html_e( 'Continue →', 'turnkey-directories' ); ?>
+                            </a>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </div>
             </div>
@@ -566,12 +580,12 @@ if ( $turnkeydir_creds_notice ) {
 ?>
 
 <?php
-wp_enqueue_script( 'turnkeydir-wizard-google', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-wizard-google.js', array( 'jquery' ), TURNKEYDIR_VERSION, true );
+wp_enqueue_script( 'turnkeydir-wizard-google', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-wizard-google.js', array( 'jquery' ), turnkeydir_asset_version( 'admin/js/turnkeydir-wizard-google.js' ), true );
 wp_add_inline_script( 'turnkeydir-wizard-google', 'window.turnkeydirWizardGoogle = ' . wp_json_encode( array(
     'copied'            => __( 'Copied!', 'turnkey-directories' ),
     'manualCopy'        => __( 'Please manually copy: ', 'turnkey-directories' ),
     'enterBoth'         => __( 'Please enter both Client ID and Client Secret.', 'turnkey-directories' ),
-    'clientIdSuffix'    => __( 'Client ID should end with .apps.googleusercontent.com', 'turnkey-directories' ),
+    'clientIdSuffix'    => __( 'Client ID should end with .apps.googleusercontent.com', 'turnkey-directories' ), // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- Google Client ID format hint; nothing is loaded from this host.
     'saving'            => __( 'Saving...', 'turnkey-directories' ),
     'credSaved'         => __( 'Credentials saved! The page will reload.', 'turnkey-directories' ),
     'errorPrefix'       => __( 'Error: ', 'turnkey-directories' ),

@@ -3,7 +3,7 @@
  * Plugin Name: TurnKey Directories
  * Plugin URI: https://turnkeydirectories.com/getting-started/
  * Description: Build a high-performance business directory: create listings manually, dynamic directory pages, LocalBusiness schema, and XML + HTML sitemaps.
- * Version: 3.1.3
+ * Version: 3.1.6
  * Author: turnkey.directories
  * Author URI: https://turnkeydirectories.com/
  * Text Domain: turnkey-directories
@@ -26,7 +26,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('TURNKEYDIR_VERSION', '3.1.3');
+define('TURNKEYDIR_VERSION', '3.1.6');
 define('TURNKEYDIR_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('TURNKEYDIR_PLUGIN_URL', plugin_dir_url(__FILE__));
 // wp_upload_dir() with $create_dir = false: resolving the paths must not
@@ -38,9 +38,13 @@ define('TURNKEYDIR_UPLOADS_URL', $turnkeydir_upload_paths['baseurl'] . '/turnkey
 unset($turnkeydir_upload_paths);
 define('TURNKEYDIR_TABLE_NAME', 'turnkeydir_listings');
 
-// Debug mode - only enable if WP_DEBUG is true
-// When enabled, debug messages will be logged to debug.log
-define('TURNKEYDIR_DEBUG', defined('WP_DEBUG') && WP_DEBUG);
+// Plugin debug logging is opt-in: add define('TURNKEYDIR_DEBUG', true); to
+// wp-config.php to write the plugin's diagnostic messages to debug.log.
+// (Up to 3.1.3 it followed WP_DEBUG, flooding debug.log on every site that
+// was debugging something else.)
+if (!defined('TURNKEYDIR_DEBUG')) {
+    define('TURNKEYDIR_DEBUG', false);
+}
 
 // Include debug helper functions (must load early)
 require_once plugin_dir_path(__FILE__) . 'includes/class-turnkeydir-debug.php';
@@ -55,6 +59,13 @@ require_once plugin_dir_path(__FILE__) . 'includes/turnkeydir-page-detection.php
 // Shared helper functions (sanitized request URI + outbound pricing links).
 // Must load before any admin partial or template that uses them.
 require_once plugin_dir_path(__FILE__) . 'includes/turnkeydir-helpers.php';
+
+// Route-aware helpers for the directory templates (stored names for the
+// current niche / country / state / city, pagination).
+require_once plugin_dir_path(__FILE__) . 'includes/turnkeydir-template-functions.php';
+
+// Translatable text for the plugin's JavaScript.
+require_once plugin_dir_path(__FILE__) . 'includes/turnkeydir-js-i18n.php';
 
 // Encryption + secret-helper functions (must load before any class that
 // reads/writes third-party API credentials via turnkeydir_get_secret /
@@ -71,11 +82,14 @@ require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-admin-notice.php
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-activator.php';
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-deactivator.php';
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-utils.php';
+require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-hours.php';
 
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-core.php';
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-theme-compatibility.php';
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-ajax-handlers.php';
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-seo-content-generator.php';
+require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-seo.php';
+require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-style-bundles.php';
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-niche-page-manager.php';
 require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-directory-block.php';
 
@@ -96,10 +110,17 @@ if (is_admin()) {
 // for TURNKEYDIR_Indexing_Cron::unschedule was removed in PR-2 to avoid two
 // independent cleanup paths drifting apart.
 register_activation_hook(__FILE__, array('TURNKEYDIR_Activator', 'activate'));
+// Sites added to a network where the plugin is network-activated.
+add_action('wp_initialize_site', array('TURNKEYDIR_Activator', 'setup_new_site'), 20);
 register_deactivation_hook(__FILE__, array('TURNKEYDIR_Deactivator', 'deactivate'));
 
-// Run database upgrades when needed (adds missing columns, etc.)
+// Run database upgrades when needed (adds missing columns, etc.). Heavy
+// steps run only from wp-admin / cron / WP-CLI, behind a lock.
 add_action('plugins_loaded', array('TURNKEYDIR_Activator', 'check_database_upgrades'));
+
+// In-place updates don't fire the activation hook: create any tables,
+// directories and cron events a new version needs, once per version.
+add_action('admin_init', array('TURNKEYDIR_Activator', 'maybe_upgrade_install'), 5);
 
 // Migration framework + admin-notice queue (PR-12). Initialized
 // early so the daily snapshot-prune cron is scheduled and any
@@ -124,20 +145,53 @@ TURNKEYDIR_Niche_Page_Manager::init();
 // Register the turnkeydir/directory anchor block (editable directory page)
 TURNKEYDIR_Directory_Block::init();
 
+// One title / description / canonical per directory page (or hand them to
+// the active SEO plugin).
+TURNKEYDIR_SEO::init();
+
+// Combined stylesheets on directory pages (see public/css/dist/).
+TURNKEYDIR_Style_Bundles::init();
+
 // Register widget
 add_action('widgets_init', array('TURNKEYDIR_Niche_Page_Manager', 'register_widget'));
 
-// Unified rewrite rules management: consume the one-shot flush flag that
-// activation / settings changes set. Rules themselves are registered on
-// every init by TURNKEYDIR_Public::register_rewrite_rules(); flushing is a
-// one-time event, never a per-request loop.
+// Front-end requests read ~20 display options, most of which a site never
+// saves; each missing option costs a database query. Load them in one.
+function turnkeydir_prime_frontend_options() {
+    if (is_admin() || !function_exists('wp_prime_option_caches') || !turnkeydir_is_plugin_page()) {
+        return;
+    }
+    $names = array(
+        'turnkeydir_font_family', 'turnkeydir_font_italic', 'turnkeydir_line_height',
+        'turnkeydir_letter_spacing', 'turnkeydir_letter_spacing_unit', 'turnkeydir_text_transform',
+        'turnkeydir_p_size', 'turnkeydir_p_size_unit', 'turnkeydir_p_weight',
+        'turnkeydir_compat_force_stylesheet', 'turnkeydir_show_powered_by', 'turnkeydir_mapillary_enable',
+        'turnkeydir_glass_background_color', 'turnkeydir_directory_slug',
+        'turnkeydir_facebook_url', 'turnkeydir_twitter_url', 'turnkeydir_instagram_url',
+        'turnkeydir_linkedin_url', 'turnkeydir_contact_phone',
+    );
+    foreach (array('h1', 'h2', 'h3', 'h4') as $level) {
+        $names[] = "turnkeydir_{$level}_size";
+        $names[] = "turnkeydir_{$level}_size_unit";
+        $names[] = "turnkeydir_{$level}_weight";
+    }
+    wp_prime_option_caches($names);
+}
+add_action('wp', 'turnkeydir_prime_frontend_options', 0);
+
+// One-shot rewrite flush: consume the flag that activation / upgrades /
+// sitemap settings set. Directory URLs need no rewrite rules (see
+// TURNKEYDIR_Router); this refreshes the sitemap rules and clears rules
+// stored by older versions. Soft flush — never rewrites .htaccess from a
+// front-end request. The flag is cleared (not deleted) so it stays in the
+// autoloaded options and checking it costs no query.
 function turnkeydir_manage_rewrite_rules() {
     if (get_option('turnkeydir_flush_rewrite')) {
-        flush_rewrite_rules();
-        delete_option('turnkeydir_flush_rewrite');
+        update_option('turnkeydir_flush_rewrite', '', true);
+        flush_rewrite_rules(false);
     }
 }
-add_action('init', 'turnkeydir_manage_rewrite_rules', 5);
+add_action('init', 'turnkeydir_manage_rewrite_rules', 99);
 
 /**
  * Helper function to get the permalink for a listing
@@ -153,13 +207,6 @@ function turnkeydir_get_listing_permalink($listing) {
     
     return TURNKEYDIR_Listing::get_listing_permalink($listing);
 }
-
-// Note on frontend caching headers: CDN-friendly headers for the plugin's
-// static assets are emitted by TURNKEYDIR_Performance_Optimizer::send_headers(),
-// scoped to the plugin's asset path + known file extensions only (dynamic
-// HTML routes are never long-cached). The plugin does not remove or alter
-// any site-wide WordPress head output — that belongs to optimization
-// plugins the site owner chooses.
 
 // Initialize the plugin
 function turnkeydir_run() {

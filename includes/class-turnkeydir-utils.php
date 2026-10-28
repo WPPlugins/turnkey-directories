@@ -225,21 +225,44 @@ if (!function_exists('turnkeydir_generic_specialties')) {
 if (!function_exists('turnkeydir_blocked_image_hosts')) {
 
     /**
-     * Hosts the plugin refuses to render listing images from.
+     * Hosts the plugin refuses to show listing images from (sub-domains
+     * included).
      *
      * This is a BLOCKLIST, not a loader: imported data sometimes carries
-     * image URLs hosted on Google's servers, and hot-linking those is
-     * unreliable (expiring URLs) and undesirable (loading files from a
-     * remote service the site owner doesn't control). Every image-render
-     * path and image-coverage query skips URLs on these hosts, so the
-     * plugin never loads a listing image from them. The host names below
-     * are never fetched — no request of any kind is ever made to them;
-     * they exist only so URLs pointing at them can be REFUSED.
+     * Google API image links (Street View and Maps images on google.com /
+     * googleapis.com, e.g. streetviewpixels-pa.googleapis.com). Those can
+     * carry API keys and stop working without notice, so every image-render
+     * path skips them (TURNKEYDIR_Listing_Image::host_allowed()). The host
+     * names below are never fetched — no request of any kind is ever made
+     * to them; they exist only so URLs pointing at them can be REFUSED.
      *
-     * @return string[] Host substrings that disqualify an image URL.
+     * Photos from imported data hosted on googleusercontent.com (the
+     * "Image URL" of Google Maps exports) are allowed since 3.1.4.
+     *
+     * @return string[] Host names that disqualify an image URL.
      */
     function turnkeydir_blocked_image_hosts() {
-        return array('googleusercontent.com', 'google.com');
+        $defaults = array('google.com', 'googleapis.com'); // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- hosts whose image URLs are refused, never loaded.
+
+        /**
+         * Filters the hosts whose listing images are never shown (a host
+         * also blocks its sub-domains).
+         *
+         * @since 3.1.4
+         * @param string[] $hosts Host names, e.g. 'google.com'.
+         */
+        $hosts = apply_filters('turnkeydir_blocked_image_hosts', $defaults);
+        if (!is_array($hosts)) {
+            return $defaults;
+        }
+        $clean = array();
+        foreach ($hosts as $host) {
+            $host = is_string($host) ? strtolower(trim($host, " \t\n\r\0\x0B.")) : '';
+            if ('' !== $host) {
+                $clean[] = $host;
+            }
+        }
+        return array_values(array_unique($clean));
     }
 }
 
@@ -357,6 +380,60 @@ if (!function_exists('turnkeydir_sanitize_css_font_family')) {
 class TURNKEYDIR_Utils {
 
     /**
+     * The listing-export folder (uploads/turnkeydir-exports), created and
+     * locked against direct web access: exports are only served through
+     * the nonce- and capability-checked admin-ajax download.
+     *
+     * @return string Absolute path, or '' if it can't be created.
+     */
+    public static function export_dir() {
+        $upload_dir = wp_upload_dir(null, false);
+        $dir        = $upload_dir['basedir'] . '/turnkeydir-exports';
+        if (!is_dir($dir) && !wp_mkdir_p($dir)) {
+            return '';
+        }
+
+        $files = array(
+            '.htaccess'  => "Options -Indexes\n<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Order allow,deny\n    Deny from all\n</IfModule>\n",
+            'index.php'  => "<?php\n// Silence is golden.\n",
+            'web.config' => "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<configuration><system.webServer><authorization><deny users=\"*\" /></authorization></system.webServer></configuration>\n",
+        );
+        foreach ($files as $name => $contents) {
+            $path = $dir . '/' . $name;
+            $current = file_exists($path) ? (string) file_get_contents($path) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
+            if ($current !== $contents) {
+                file_put_contents($path, $contents); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- protection files for our own folder.
+            }
+        }
+        return $dir;
+    }
+
+    /**
+     * Delete export files older than $max_age seconds (downloads that were
+     * never collected stay otherwise forever).
+     *
+     * @param int $max_age Seconds.
+     * @return int Files deleted.
+     */
+    public static function cleanup_exports($max_age = HOUR_IN_SECONDS) {
+        // do_action() passes '' when the cron hook has no arguments.
+        $max_age    = (int) $max_age > 0 ? (int) $max_age : HOUR_IN_SECONDS;
+        $upload_dir = wp_upload_dir(null, false);
+        $dir        = $upload_dir['basedir'] . '/turnkeydir-exports';
+        if (!is_dir($dir)) {
+            return 0;
+        }
+        $deleted = 0;
+        foreach ((array) glob($dir . '/*.csv') as $file) {
+            if (is_file($file) && filemtime($file) < time() - $max_age) {
+                wp_delete_file($file);
+                ++$deleted;
+            }
+        }
+        return $deleted;
+    }
+
+    /**
      * Check if a URL is a Mapillary image URL
      * 
      * @since 2.0.2
@@ -371,13 +448,9 @@ class TURNKEYDIR_Utils {
      * Whether a stored `mapillary_image_url` value would actually render as a
      * featured image on the front end.
      *
-     * The single-listing template renders that column for any non-empty value
-     * EXCEPT Google URLs, which it explicitly discards (legacy installs
-     * sometimes stored a Google Maps / Static URL in this column — see
-     * turnkeydir_is_google_image_url() in public/templates/single-listing.php). The
-     * admin "Manage Listings" green/red image indicator MUST use the same
-     * rule, otherwise a listing whose column holds a Google/blank/`0` value
-     * shows green in the dashboard but renders no image on the page.
+     * Uses the same rules as the pages (TURNKEYDIR_Listing_Image): markers
+     * ('0', 'err'), expired photo links, viewer links without an image ID
+     * and images on blocked hosts don't count.
      *
      * @since 2.16.16
      * @param string $url Stored mapillary_image_url value.
@@ -387,12 +460,16 @@ class TURNKEYDIR_Utils {
         if (!is_string($url)) {
             return false;
         }
-        $url = trim($url);
-        if ($url === '' || $url === '0') {
+        if (class_exists('TURNKEYDIR_Listing_Image')) {
+            return TURNKEYDIR_Listing_Image::tier_for_row(array('mapillary_image_url' => $url)) < TURNKEYDIR_Listing_Image::TIER_NONE;
+        }
+        // Markers ('0', 'err', 'err2') and expired photo links are not
+        // printed by the front end either.
+        if ('' === TURNKEYDIR_Mapillary_API::displayable_url($url)) {
             return false;
         }
         // URLs on blocked hosts are discarded by the front-end renderer.
-        if (turnkeydir_is_blocked_image_host($url)) {
+        if (turnkeydir_is_blocked_image_host(trim($url))) {
             return false;
         }
         return true;
@@ -438,45 +515,6 @@ class TURNKEYDIR_Utils {
         return round($distance, 1);
     }
 
-    /**
-     * Calculate center coordinates from array of businesses
-     * 
-     * Takes an array of business objects and calculates the average
-     * (center) coordinates from all valid lat/lon values.
-     * 
-     * Note: This is different from the single-listing version which
-     * queries the database by city name.
-     * 
-     * @since 2.0.2
-     * @param array $businesses Array of business objects with latitude/longitude properties
-     * @return array|null Array with 'lat' and 'lon' keys, or null if no valid coordinates
-     */
-    public static function get_center_coordinates_from_businesses($businesses) {
-        $valid_coords = [];
-        
-        foreach ($businesses as $business) {
-            $lat = floatval($business->latitude ?? 0);
-            $lon = floatval($business->longitude ?? 0);
-            
-            if ($lat != 0 && $lon != 0) {
-                $valid_coords[] = ['lat' => $lat, 'lon' => $lon];
-            }
-        }
-        
-        if (empty($valid_coords)) {
-            return null;
-        }
-        
-        // Calculate average (center) coordinates
-        $total_lat = array_sum(array_column($valid_coords, 'lat'));
-        $total_lon = array_sum(array_column($valid_coords, 'lon'));
-        $count = count($valid_coords);
-        
-        return [
-            'lat' => $total_lat / $count,
-            'lon' => $total_lon / $count
-        ];
-    }
 
     /**
      * Get specific business type for schema.org markup

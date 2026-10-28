@@ -1,6 +1,6 @@
 /**
- * TurnKey Directories - single-listing interactions (about toggle, map, share,
- * clipboard, animations) + font-loading hint.
+ * TurnKey Directories - single-listing interactions (hours dropdown, map,
+ * share button, action-button animations).
  *
  * Extracted from inline script blocks formerly in single-listing.php. Per-page
  * data (AJAX/Leaflet) arrives via wp_add_inline_script as window.turnkeydirSingleListing.
@@ -9,21 +9,23 @@
  */
 (function () {
 'use strict';
-// Auto font loading optimization (folded in from the former inline block).
-if('fonts' in document) {
-    document.fonts.load('400 16px "Plus Jakarta Sans"').then(() => {
-        document.documentElement.classList.add('fonts-loaded');
-    });
-}
+
+// Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+var tkdT = function (text) {
+    var dict = window.turnkeydirI18n;
+    var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+    var args = Array.prototype.slice.call(arguments, 1), i = 0;
+    return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+        var v = n ? args[n - 1] : args[i++];
+        return v === undefined ? m : String(v);
+    }) : out;
+};
 
 // v3.0.5: the no-arg toggleAboutText() that lived here was removed — its only
 // caller was an inline onclick attribute (now gone); the read-more button is
 // handled by turnkeydir-bundle.js's delegated '.glass-read-more-btn' click handler.
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize animations and performance optimizations
-    initializeAnimations();
-    
     // Hours dropdown functionality
     const hoursToggle = document.getElementById('glass-hours-toggle');
     const hoursDropdown = document.getElementById('glass-hours-dropdown');
@@ -81,53 +83,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// Image control functions (prefixed global — turnkeydir-bundle.js reassigns
-// window.turnkeydirShareLocation with its jQuery-toast variant at DOM-ready)
-function turnkeydirShareLocation() {
-    if (navigator.share) {
-        navigator.share({
-            title: document.title,
-            text: 'Check out this business location',
-            url: window.location.href
-        });
-    } else {
-        // Fallback for browsers that don't support Web Share API
-        if (navigator.clipboard) {
-            navigator.clipboard.writeText(window.location.href).then(() => {
-                alert('Link copied to clipboard!');
-            }).catch(err => {
-                fallbackCopyTextToClipboard(window.location.href);
-            });
-        } else {
-            fallbackCopyTextToClipboard(window.location.href);
-        }
-    }
-}
-
-function fallbackCopyTextToClipboard(text) {
-    const textArea = document.createElement("textarea");
-    textArea.value = text;
-    textArea.style.position = "fixed";
-    textArea.style.left = "-999999px";
-    textArea.style.top = "-999999px";
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-    
-    try {
-        const successful = document.execCommand('copy');
-        if (successful) {
-            alert('Link copied to clipboard!');
-        } else {
-            alert('Unable to copy link. Please copy manually: ' + text);
-        }
-    } catch (err) {
-        alert('Unable to copy link. Please copy manually: ' + text);
-    }
-    
-    document.body.removeChild(textArea);
-}
-
 // Optimized Animation Initialization - Reduced JS Size
 function initializeAnimations() {
     setTimeout(() => document.body.classList.add('animations-loaded'), 2000);
@@ -137,11 +92,24 @@ function initializeAnimations() {
         btn.addEventListener('click', e => {
             if (!btn.classList.contains('disabled')) {
                 createRippleEffect(e, btn);
-                if (btn.href && !btn.href.startsWith('tel:')) {
+                // Spinner only when this tab navigates away; links that open a
+                // new tab (Website, Directions, Book) leave this page as is.
+                if (btn.href && !btn.href.startsWith('tel:') && btn.target !== '_blank' && !btn.classList.contains('loading')) {
+                    const label = btn.querySelector('span');
+                    btn.dataset.tkdLabel = btn.innerHTML;
                     btn.classList.add('loading');
-                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + btn.querySelector('span').textContent;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (label ? label.textContent : btn.textContent.trim());
                 }
             }
+        });
+    });
+
+    // Restore buttons when the page comes back from the browser's back/forward cache.
+    window.addEventListener('pageshow', e => {
+        if (!e.persisted) return;
+        document.querySelectorAll('.glass-action-btn.loading').forEach(btn => {
+            btn.classList.remove('loading');
+            if (btn.dataset.tkdLabel) btn.innerHTML = btn.dataset.tkdLabel;
         });
     });
     
@@ -202,7 +170,7 @@ function initOpenStreetMap() {
     const title = mapElement.dataset.title || '';
 
     if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
-        mapElement.innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.7);">Invalid location coordinates</div>';
+        mapElement.innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.7);">' + tkdT('Invalid location coordinates') + '</div>';
         return;
     }
 
@@ -213,7 +181,7 @@ function initOpenStreetMap() {
 
     // Show loading state
     mapElement.classList.add('loading');
-    mapElement.innerHTML = '<div style="padding: 60px 20px; text-align: center; color: rgba(255,255,255,0.7);"><div style="font-size: 14px; margin-bottom: 8px;">Loading Map...</div><div style="width: 30px; height: 30px; border: 2px solid rgba(255,255,255,0.3); border-top: 2px solid ' + ((window.turnkeydirSingleListing && window.turnkeydirSingleListing.accentColor) || '#1448C8') + '; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div></div>';
+    mapElement.innerHTML = '<div style="padding: 60px 20px; text-align: center; color: rgba(255,255,255,0.7);"><div style="font-size: 14px; margin-bottom: 8px;">' + tkdT('Loading Map...') + '</div><div style="width: 30px; height: 30px; border: 2px solid rgba(255,255,255,0.3); border-top: 2px solid ' + ((window.turnkeydirSingleListing && window.turnkeydirSingleListing.accentColor) || '#1448C8') + '; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto;"></div></div>';
     
     // AUTO PERFORMANCE OPTIMIZATION - Lazy load Leaflet (HTTP request optimization)
     const loadLeafletResources = () => {
@@ -237,7 +205,7 @@ function initOpenStreetMap() {
             };
             script.onerror = function() {
                 mapElement.classList.remove('loading');
-                mapElement.innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.7);">Map failed to load</div>';
+                mapElement.innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.7);">' + tkdT('Map failed to load') + '</div>';
             };
             document.head.appendChild(script);
         } else {
@@ -273,7 +241,7 @@ function createLeafletMap(lat, lng, title) {
         mapElement.innerHTML = '';
         
         if (typeof L === 'undefined') {
-            mapElement.innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.7);">Map library not loaded</div>';
+            mapElement.innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.7);">' + tkdT('Map library not loaded') + '</div>';
             return;
         }
         
@@ -292,9 +260,10 @@ function createLeafletMap(lat, lng, title) {
         });
         
         // Add optimized tile layer
-        const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>',
-            maxZoom: 19,
+        const tiles = (window.turnkeydirMapTiles || { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19 });
+        const tileLayer = L.tileLayer(tiles.url, {
+            attribution: tiles.attribution,
+            maxZoom: tiles.maxZoom,
             tileSize: 256,
             zoomOffset: 0,
             updateWhenIdle: true, // Performance optimization
@@ -319,7 +288,7 @@ function createLeafletMap(lat, lng, title) {
             popupLink.target = '_blank';
             popupLink.rel = 'noopener noreferrer';
             popupLink.style.cssText = 'color: #007cba; text-decoration: none;';
-            popupLink.textContent = 'Get Directions';
+            popupLink.textContent = tkdT('Get Directions');
             popupContent.appendChild(popupTitle);
             popupContent.appendChild(document.createElement('br'));
             popupContent.appendChild(popupLink);
@@ -335,7 +304,7 @@ function createLeafletMap(lat, lng, title) {
         });
         
     } catch (error) {
-        mapElement.innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.7);">Map failed to load</div>';
+        mapElement.innerHTML = '<div style="padding: 20px; text-align: center; color: rgba(255,255,255,0.7);">' + tkdT('Map failed to load') + '</div>';
     }
 }
 
@@ -345,7 +314,9 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeAnimations();
     
     // Defer non-critical functions for better performance
-    requestIdleCallback ? requestIdleCallback(() => {
+    // window.: a bare requestIdleCallback is a ReferenceError in Safari,
+    // which stopped the map from ever loading there.
+    window.requestIdleCallback ? window.requestIdleCallback(() => {
         initOpenStreetMap();
         if (typeof initializeReviewForm === 'function') initializeReviewForm(); // review form moved to Pro - step 8b
         loadNonCriticalStyles();
@@ -367,11 +338,9 @@ function loadNonCriticalStyles() {
 }
 
 // Customer reviews + image-modal JS moved to Pro (listing-reviews-card.php) - Phase 3 step 8b.
-// Delegated binding for the image-overlay Share button (wp.org enqueue
-// compliance). Deliberately late-bound through window.*: turnkeydir-bundle.js
-// reassigns window.turnkeydirShareLocation at DOM-ready, which is what the
-// old inline handler resolved to at click time. Falls back to this file's
-// top-level turnkeydirShareLocation definition if the bundle hasn't run.
+// Delegated binding for the image-overlay Share button. turnkeydir-bundle.js
+// defines window.turnkeydirShareLocation at DOM-ready; it is looked up at
+// click time.
 document.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('[data-tkd-action]') : null;
     if (!el) {
@@ -382,10 +351,5 @@ document.addEventListener('click', function (e) {
         window.turnkeydirShareLocation();
     }
 });
-
-// Export the share handler; turnkeydir-bundle.js replaces it with its
-// jQuery-toast variant at DOM-ready (late binding preserved by the delegated
-// click handler above resolving window.* at click time).
-window.turnkeydirShareLocation = turnkeydirShareLocation;
 
 })();

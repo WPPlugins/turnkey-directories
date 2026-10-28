@@ -10,6 +10,7 @@
  *
  * Variables passed from TURNKEYDIR_Admin::render_add_listing_page():
  *   $editable_fields - Array of field definitions (TURNKEYDIR_Listing_Editor::get_editable_fields())
+ *   $wizard_context  - Wizard mode (?from=wizard): active, back_url, continue_url
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -47,6 +48,11 @@ $fields_by_name = array();
 foreach ($editable_fields as $f) {
     $fields_by_name[$f['name']] = $f;
 }
+
+// Opened from the setup wizard: the breadcrumb and Cancel lead back to the
+// wizard's data step instead of Manage Listings.
+$from_wizard = isset($wizard_context['active']) && $wizard_context['active'] && !empty($wizard_context['back_url']);
+$back_url    = $from_wizard ? $wizard_context['back_url'] : admin_url('admin.php?page=turnkeydir-dashboard&tab=listings');
 
 // ─── Inline SVG Icons (theme-proof) ─────────────────────────────
 
@@ -104,8 +110,8 @@ if ( ! function_exists( 'turnkeydir_al_svg' ) ) {
 
     <!-- Breadcrumb -->
     <div class="tkd-el-breadcrumb">
-        <a href="<?php echo esc_url(admin_url('admin.php?page=turnkeydir-dashboard&tab=listings')); ?>">
-            <?php esc_html_e('Manage Listings', 'turnkey-directories'); ?>
+        <a href="<?php echo esc_url($back_url); ?>">
+            <?php echo $from_wizard ? esc_html__('Setup wizard', 'turnkey-directories') : esc_html__('Manage Listings', 'turnkey-directories'); ?>
         </a>
         <span class="tkd-el-breadcrumb-sep">/</span>
         <span class="tkd-el-breadcrumb-current"><?php esc_html_e('Add New Listing', 'turnkey-directories'); ?></span>
@@ -240,7 +246,7 @@ if ( ! function_exists( 'turnkeydir_al_svg' ) ) {
         <div class="tkd-el-sticky-bar">
             <div class="tkd-el-sticky-bar-left"></div>
             <div class="tkd-el-sticky-bar-right">
-                <a href="<?php echo esc_url(admin_url('admin.php?page=turnkeydir-dashboard&tab=listings')); ?>"
+                <a href="<?php echo esc_url($back_url); ?>"
                    class="tkd-el-btn">
                     <?php esc_html_e('Cancel', 'turnkey-directories'); ?>
                 </a>

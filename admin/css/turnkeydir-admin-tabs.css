@@ -25,7 +25,7 @@
     --tkd-shadow-sm: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.03);
     --tkd-shadow-md: 0 4px 16px rgba(0,0,0,0.08);
     --tkd-shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
-    --tkd-shadow: rgba(0, 0, 0, 0.1);
+    --tkd-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); /* a full box-shadow value (was a bare colour, invalid in box-shadow) */
     --tkd-shadow-subtle: rgba(0, 0, 0, 0.05);
     --tkd-radius-sm: 8px;
     --tkd-radius-md: 12px;

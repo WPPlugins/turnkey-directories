@@ -188,11 +188,33 @@
     font-size: 12px;
 }
 
+/* "Next run" on one line: long task descriptions wrap instead. */
+@media (min-width: 783px) {
+    .tkd-health-cron-table th:nth-child(3),
+    .tkd-health-cron-table td:nth-child(3) {
+        white-space: nowrap;
+    }
+}
+
 @media (max-width: 600px) {
     .tkd-health-kv {
         grid-template-columns: 1fr;
     }
     .tkd-health-kv dt {
         margin-top: 6px;
+    }
+    /* Phones: the tables fit (narrower padding); one still wider than the
+       screen scrolls inside its card instead of making the whole tab
+       scroll sideways. */
+    .tkd-health-card {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    .tkd-health-card-wide {
+        overflow-x: auto;
+    }
+    .tkd-health-card-wide .widefat th,
+    .tkd-health-card-wide .widefat td {
+        padding: 6px 3px;
     }
 }

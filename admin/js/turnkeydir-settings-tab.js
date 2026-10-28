@@ -4,6 +4,17 @@
  * Localized values are provided via window.turnkeydirSettingsTab (wp_add_inline_script).
  */
 jQuery(document).ready(function($) {
+    // Translated UI text (keys are the English strings; see turnkeydir_admin_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirAdminI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     var L = window.turnkeydirSettingsTab || {};
 
     /* ---- Sub-tab switching ---- */
@@ -17,8 +28,29 @@ jQuery(document).ready(function($) {
         $panels.filter('[data-subtab="' + key + '"]').addClass('active');
     }
 
+    // Keep the open sub-tab in the address bar (tab=settings&subtab=<key>,
+    // other arguments kept) so a refresh returns to it — settings.php reads
+    // ?subtab= on load. replaceState, not pushState: the Back button is
+    // unaffected.
+    function rememberSubtab(key) {
+        if (!key || !window.history || typeof window.history.replaceState !== 'function' || typeof window.URL !== 'function') {
+            return;
+        }
+        try {
+            var url = new URL(window.location.href);
+            url.searchParams.set('tab', 'settings');
+            url.searchParams.set('subtab', key);
+            window.history.replaceState(window.history.state, '', url.toString());
+        } catch (err) {
+            // Old browser or an unusual URL: switching still works, the
+            // sub-tab just isn't remembered on refresh.
+        }
+    }
+
     $btns.on('click', function() {
-        activateSubtab($(this).data('subtab'));
+        var key = String($(this).attr('data-subtab') || '');
+        activateSubtab(key);
+        rememberSubtab(key);
     });
 
     /* Prevent native form submission — we handle save via AJAX */
@@ -56,11 +88,11 @@ jQuery(document).ready(function($) {
                     // dismiss itself and re-snapshot baseline values.
                     $(document).trigger('turnkeydir:settings-saved');
                 } else {
-                    alert('Error: ' + ((r && r.data) || 'Unknown'));
+                    alert(tkdT('Error: %s', (r && r.data) || tkdT('Unknown')));
                 }
             },
             error: function(xhr, status, err) {
-                alert('Save failed: ' + (err || status));
+                alert(tkdT('Save failed: %s', err || status));
             },
             complete: function() {
                 $btn.prop('disabled', false).text(origText).data('saving', false);
@@ -105,11 +137,11 @@ jQuery(document).ready(function($) {
         $(e.target).closest('.tkd-color-picker-group').find('.tkd-color-native').trigger('click');
     });
 
-    /* ---- Mapillary processing ---- */
-    var turnkeydirNonce = L.nonce;
-    var active = false;
-    var statsTimer = null;
-    var processXhr = null;
+    /* ---- Street-view photos (Settings > Integrations) ----
+     * Refresh Images starts a recheck; progress and Pause/Resume live in
+     * this card through window.TKDMapillaryProgress.
+     */
+    var M = window.TKDMapillaryProgress;
 
     function setStats(s) {
         if (!s) return;
@@ -118,122 +150,34 @@ jQuery(document).ready(function($) {
         $('#tkd-stat-no-coverage').text(Number(s.no_coverage).toLocaleString());
     }
 
-    function notice(msg, type) {
-        var $n = $('#tkd-mapillary-notice');
-        if (!msg) { $n.slideUp(150); return; }
-        var colors = {
-            info:    { bg: '#EFF7FB', border: '#3a82e4', text: '#1d4ed8' },
-            success: { bg: '#f0fdf4', border: '#22c55e', text: '#15803d' },
-            warning: { bg: '#fffbeb', border: '#f59e0b', text: '#b45309' },
-            error:   { bg: '#fef2f2', border: '#ef4444', text: '#b91c1c' }
-        };
-        var c = colors[type] || colors.info;
-        $n.html(msg)
-          .css({ background: c.bg, borderLeft: '3px solid ' + c.border, color: c.text })
-          .slideDown(150);
+    function setRefreshBusy(on) {
+        $('#tkd-refresh-mapillary').prop('disabled', on)
+            .find('.dashicons').toggleClass('dashicons-update-spin', on);
     }
 
-    function setRunningUI(on) {
-        var $btn = $('#tkd-refresh-mapillary');
-        var $stop = $('#tkd-stop-mapillary');
-        if (on) {
-            $btn.prop('disabled', true).find('.dashicons').addClass('dashicons-update-spin');
-            $stop.show();
-        } else {
-            $btn.prop('disabled', false).find('.dashicons').removeClass('dashicons-update-spin');
-            $stop.hide();
+    var wasRunning = false;
+    function follow(s) {
+        if (!s) return;
+        setRefreshBusy(s.status === 'running');
+        if (s.stats) setStats(s.stats);
+        if (wasRunning && s.status === 'done') {
+            M.wantStats(true);
         }
+        wasRunning = s.status === 'running' || s.status === 'paused';
     }
 
-    function startStatsPoller() { stopStatsPoller(); refreshStats(); statsTimer = setInterval(refreshStats, 2000); }
-    function stopStatsPoller() { if (statsTimer) { clearInterval(statsTimer); statsTimer = null; } }
-
-    function refreshStats() {
-        $.ajax({
-            url: ajaxurl, type: 'POST', timeout: 5000,
-            data: { action: 'turnkeydir_mapillary_status', nonce: turnkeydirNonce },
-            success: function(r) {
-                if (!r.success) return;
-                setStats(r.data.stats);
-                var s = r.data.stats;
-                var checked = s.with_images + s.no_coverage + s.errors;
-                var total = s.total_with_coords;
-                var pct = total > 0 ? Math.round((checked / total) * 100) : 0;
-                if (active) { notice('Processing images&hellip; ' + pct + '%', 'info'); }
-                if (!r.data.running && active) {
-                    stop();
-                    notice('Complete &mdash; ' + s.with_images + ' images found across ' + total + ' listings.', 'success');
-                }
-            }
-        });
+    if (M && $('#tkd-mapillary-stats').length) {
+        $(document).on('turnkeydir:mapillary-fast', function(e, s) { follow(s); });
+        follow(M.state());
+        M.wantStats(true);
     }
-
-    function startProcessing() { active = true; processNext(); }
-
-    function processNext() {
-        if (!active) return;
-        if (processXhr) { processXhr.abort(); processXhr = null; }
-        processXhr = $.ajax({
-            url: ajaxurl, type: 'POST', timeout: 15000,
-            data: { action: 'turnkeydir_process_mapillary_one', nonce: turnkeydirNonce },
-            success: function(r) {
-                processXhr = null;
-                if (!active) return;
-                setTimeout(processNext, (r.data && r.data.retrying) ? 1500 : 300);
-            },
-            error: function() {
-                processXhr = null;
-                if (!active) return;
-                setTimeout(processNext, 1000);
-            }
-        });
-    }
-
-    function stop() {
-        active = false;
-        stopStatsPoller();
-        if (processXhr) { processXhr.abort(); processXhr = null; }
-        setRunningUI(false);
-    }
-
-    $.ajax({
-        url: ajaxurl, type: 'POST', timeout: 5000,
-        data: { action: 'turnkeydir_mapillary_status', nonce: turnkeydirNonce },
-        success: function(r) {
-            if (r.success && r.data.running) {
-                setStats(r.data.stats);
-                setRunningUI(true);
-                startStatsPoller();
-                startProcessing();
-            }
-        }
-    });
 
     $('#tkd-refresh-mapillary').on('click', function() {
-        if (active) return;
-        if (!confirm('This will reset all Mapillary images and re-fetch them.\nKeep this tab open while processing.\nContinue?')) return;
-        setRunningUI(true);
-        notice('Resetting&hellip;', 'info');
-        $.ajax({
-            url: ajaxurl, type: 'POST', timeout: 30000,
-            data: { action: 'turnkeydir_refresh_mapillary', nonce: turnkeydirNonce, mode: 'reset' },
-            success: function(r) {
-                if (!r.success) { setRunningUI(false); notice('Error: ' + (r.data || 'Unknown'), 'error'); return; }
-                setStats(r.data.stats);
-                if (!r.data.total) { setRunningUI(false); notice('No listings with coordinates.', 'warning'); return; }
-                startStatsPoller();
-                startProcessing();
-            },
-            error: function(x, s, e) { setRunningUI(false); notice('Network error: ' + e, 'error'); }
-        });
-    });
-
-    $('#tkd-stop-mapillary').on('click', function() {
-        stop();
-        $.ajax({
-            url: ajaxurl, type: 'POST', timeout: 5000,
-            data: { action: 'turnkeydir_stop_mapillary', nonce: turnkeydirNonce },
-            success: function(r) { if (r.data) setStats(r.data.stats); notice('Processing paused.', 'warning'); }
+        if (!M) return;
+        if (!confirm(tkdT('Look for street-view photos again for every listing with a map location? The photos shown now stay until a newer one is found. This runs in the background, so you can leave this page.'))) return;
+        setRefreshBusy(true);
+        M.start('recheck').always(function() {
+            follow(M.state());
         });
     });
 

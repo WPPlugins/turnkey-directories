@@ -41,6 +41,7 @@ class TURNKEYDIR_Cron_Registry {
         'turnkeydir_preload_caches'               => 'Performance cache preload (daily)',
         'turnkeydir_cleanup_old_caches'           => 'Performance cache cleanup (weekly)',
         'turnkeydir_sync_analytics'               => 'GSC + GA4 analytics sync (daily)',
+        'turnkeydir_mapillary_refresh'            => 'Street-view photo link renewal (hourly)',
     );
 
     /**
@@ -49,7 +50,10 @@ class TURNKEYDIR_Cron_Registry {
      */
     const SINGLE_EVENT_HOOKS = array(
         'turnkeydir_fetch_mapillary_image'    => 'Per-listing Mapillary image fetch (one-shot)',
-        'turnkeydir_process_mapillary_batch'  => 'Mapillary batch processor tick (one-shot)',
+        'turnkeydir_mapillary_warm'           => 'Mapillary background lookups for directory pages (one-shot)',
+        'turnkeydir_mapillary_refresh_more'   => 'Street-view photo link renewal, follow-up run (one-shot)',
+        'turnkeydir_image_tiers'              => 'Listing image sort keys: one-time 3.1.4 update, catch-up runs, delayed page-cache purge (one-shot)',
+        'turnkeydir_mapillary_fast_watchdog'  => 'Fast street-view search after an import: keeps it going when background requests are blocked (one-shot, every minute while it runs)',
     );
 
     /**
@@ -58,9 +62,12 @@ class TURNKEYDIR_Cron_Registry {
      * simply clears them so a site upgraded in place from an older build does
      * not leave an orphaned recurring event behind.
      *   - turnkeydir_cleanup_sessions: removed in v3.0.8 with the unused session subsystem.
+     *   - turnkeydir_process_mapillary_batch: removed in 3.1.4 (the batch
+     *     processor could never be started).
      */
     const LEGACY_HOOKS = array(
         'turnkeydir_cleanup_sessions',
+        'turnkeydir_process_mapillary_batch',
     );
 
     /**

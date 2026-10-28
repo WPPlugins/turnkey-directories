@@ -237,6 +237,21 @@ body.tkd-active .container, body.tkd-active .content-bg {
     overflow: visible;
 }
 
+/* The About card grows with its text: the preview is already cut to 300
+   characters, and the "Read more" button and expanded text must stay inside
+   the card instead of running under the next one. */
+.glass-card-wrapper.compact-card.glass-about-card .glass-section-content {
+    max-height: none;
+}
+
+/* Keep the text-style button transparent when themes style button:hover. */
+.glass-read-more-btn:hover,
+.glass-read-more-btn:focus,
+.glass-read-more-btn:active {
+    background: none;
+    box-shadow: none;
+}
+
 /* Non-critical styles */
 
 /* Two Column Layout - Symmetrical Design with better spacing */

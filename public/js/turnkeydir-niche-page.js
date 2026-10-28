@@ -11,6 +11,17 @@
  * @package TURNKEYDIR
  */
 (function () {
+// Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+var tkdT = function (text) {
+    var dict = window.turnkeydirI18n;
+    var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+    var args = Array.prototype.slice.call(arguments, 1), i = 0;
+    return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+        var v = n ? args[n - 1] : args[i++];
+        return v === undefined ? m : String(v);
+    }) : out;
+};
+
 try {
 
 
@@ -179,7 +190,7 @@ function addFavoriteButtons() {
             heartBtn = document.createElement('button');
             heartBtn.className = 'tkd-favorite-btn';
             heartBtn.setAttribute('data-business-id', businessId);
-            heartBtn.setAttribute('aria-label', 'Add to favorites');
+            heartBtn.setAttribute('aria-label', tkdT('Add to favorites'));
             heartBtn.innerHTML = '<i class="fas fa-heart"></i>';
             
             const cardImage = card.querySelector('.tkd-card-image');
@@ -225,7 +236,7 @@ function addFavoriteButtons() {
                 this.style.setProperty('color', 'white', 'important');
                 var icon = this.querySelector('i');
                 if (icon) icon.style.setProperty('color', 'white', 'important');
-                showFavoriteNotification('Added to favorites');
+                showFavoriteNotification(tkdT('Added to favorites'));
             } else {
                 this.classList.remove('active');
                 // V33: Remove inline styles
@@ -235,7 +246,7 @@ function addFavoriteButtons() {
                 this.style.removeProperty('color');
                 var icon = this.querySelector('i');
                 if (icon) icon.style.removeProperty('color');
-                showFavoriteNotification('Removed from favorites');
+                showFavoriteNotification(tkdT('Removed from favorites'));
             }
         });
     });
@@ -291,10 +302,10 @@ function createFilterPills() {
     const sort = urlParams.get('sort') || 'featured';
     
     const pills = [
-        { label: 'Top Rated (4.5+)', filter: 'rating', value: '4.5', active: parseFloat(rating) >= 4.5 },
-        { label: 'Open Now', filter: 'open_now', value: '1', active: openNow === '1' },
-        { label: 'Highest Rated', filter: 'sort', value: 'rating', active: sort === 'rating' },
-        { label: 'Most Reviews', filter: 'sort', value: 'reviews', active: sort === 'reviews' }
+        { label: tkdT('Top Rated (4.5+)'), filter: 'rating', value: '4.5', active: parseFloat(rating) >= 4.5 },
+        { label: tkdT('Open Now'), filter: 'open_now', value: '1', active: openNow === '1' },
+        { label: tkdT('Highest Rated'), filter: 'sort', value: 'rating', active: sort === 'rating' },
+        { label: tkdT('Most Reviews'), filter: 'sort', value: 'reviews', active: sort === 'reviews' }
     ];
     
     pills.forEach(function(pill) {
@@ -315,6 +326,7 @@ function createFilterPills() {
             } else {
                 url.searchParams.set(pill.filter, pill.value);
             }
+            url.searchParams.delete('tkd_page');
             url.searchParams.delete('page');
             window.location.href = url.toString();
         });
@@ -423,7 +435,7 @@ function updateToolbar() {
     
     if (count > 0) {
         toolbar.classList.add('show');
-        countEl.textContent = count + (count === 1 ? ' selected' : ' selected');
+        countEl.textContent = tkdT('%s selected', count);
         
         // Enable/disable buttons based on count
         if (count >= 2 && count <= 4) {
@@ -490,7 +502,7 @@ function initializeCompareCheckboxes() {
             if (this.checked && selectedIds.length > 4) {
                 this.checked = false;
                 turnkeydirPaintCompareBox(this);
-                alert('You can compare up to 4 businesses at once.');
+                alert(tkdT('You can compare up to 4 businesses at once.'));
                 return;
             }
 
@@ -509,13 +521,13 @@ function showCompareModal() {
     const selectedIds = getSelectedBusinessIds();
     
     if (selectedIds.length < 2 || selectedIds.length > 4) {
-        alert('Please select 2-4 businesses to compare.');
+        alert(tkdT('Please select 2-4 businesses to compare.'));
         return;
     }
     
     // Check if turnkeydirBusinessLocations is available
     if (typeof turnkeydirBusinessLocations === 'undefined' || !turnkeydirBusinessLocations || turnkeydirBusinessLocations.length === 0) {
-        alert('Business data not loaded. Please refresh the page and try again.');
+        alert(tkdT('Business data not loaded. Please refresh the page and try again.'));
         return;
     }
     
@@ -526,7 +538,7 @@ function showCompareModal() {
     }).filter(b => b !== null && b !== undefined);
     
     if (businesses.length < 2) {
-        alert('Could not find business data for selected businesses. Please try selecting different businesses.');
+        alert(tkdT('Could not find business data for selected businesses. Please try selecting different businesses.'));
         return;
     }
     
@@ -543,31 +555,31 @@ function showCompareModal() {
         // and the status value renders as a rounded pill rather than a coloured bullet.
         // Pure presentational change — data & field set unchanged.
         const statusPill = isOpen === null
-            ? '<span class="tkd-compare-status-pill unknown">Unknown</span>'
+            ? '<span class="tkd-compare-status-pill unknown">' + turnkeydirEscapeHtml(tkdT('Unknown')) + '</span>'
             : (isOpen
-                ? '<span class="tkd-compare-status-pill open"><i class="fas fa-circle"></i> Open' + (closesAt ? ' · closes ' + closesAt : '') + '</span>'
-                : '<span class="tkd-compare-status-pill closed"><i class="fas fa-circle"></i> Closed</span>');
+                ? '<span class="tkd-compare-status-pill open"><i class="fas fa-circle"></i> ' + turnkeydirEscapeHtml(tkdT('Open')) + (closesAt ? ' · ' + turnkeydirEscapeHtml(tkdT('closes %s', closesAt)) : '') + '</span>'
+                : '<span class="tkd-compare-status-pill closed"><i class="fas fa-circle"></i> ' + turnkeydirEscapeHtml(tkdT('Closed')) + '</span>');
 
         html += `
             <div class="tkd-compare-item">
                 <div class="tkd-compare-item-header">
-                    <h3 class="tkd-compare-item-name">${turnkeydirEscapeHtml(business.name || 'Unnamed Business')}</h3>
+                    <h3 class="tkd-compare-item-name">${turnkeydirEscapeHtml(business.name || tkdT('Unnamed Business'))}</h3>
                     <div class="tkd-compare-item-rating">
                         <i class="fas fa-star" style="color: #ffc107;"></i>
-                        <span>${business.rating ? business.rating : 'No rating'}${business.reviews ? ' · ' + business.reviews + ' reviews' : ''}</span>
+                        <span>${business.rating ? business.rating : turnkeydirEscapeHtml(tkdT('No rating'))}${business.reviews ? ' · ' + turnkeydirEscapeHtml(tkdT('%s reviews', business.reviews)) : ''}</span>
                     </div>
                 </div>
                 <div class="tkd-compare-item-detail">
-                    <div class="tkd-compare-item-label"><i class="fas fa-clock"></i> Status</div>
+                    <div class="tkd-compare-item-label"><i class="fas fa-clock"></i> ${turnkeydirEscapeHtml(tkdT('Status'))}</div>
                     <div class="tkd-compare-item-value">${statusPill}</div>
                 </div>
                 <div class="tkd-compare-item-detail">
-                    <div class="tkd-compare-item-label"><i class="fas fa-map-marker-alt"></i> Location</div>
-                    <div class="tkd-compare-item-value">${turnkeydirEscapeHtml(business.address || 'Not available')}</div>
+                    <div class="tkd-compare-item-label"><i class="fas fa-map-marker-alt"></i> ${turnkeydirEscapeHtml(tkdT('Location'))}</div>
+                    <div class="tkd-compare-item-value">${turnkeydirEscapeHtml(business.address || tkdT('Not available'))}</div>
                 </div>
                 ${business.phone ? `
                     <div class="tkd-compare-item-detail">
-                        <div class="tkd-compare-item-label"><i class="fas fa-phone"></i> Phone</div>
+                        <div class="tkd-compare-item-label"><i class="fas fa-phone"></i> ${turnkeydirEscapeHtml(tkdT('Phone'))}</div>
                         <div class="tkd-compare-item-value">
                             <a href="tel:${business.phone.replace(/[^0-9+]/g, '')}">${turnkeydirEscapeHtml(business.phone)}</a>
                         </div>
@@ -575,15 +587,15 @@ function showCompareModal() {
                 ` : ''}
                 ${business.url ? `
                     <div class="tkd-compare-item-detail">
-                        <div class="tkd-compare-item-label"><i class="fas fa-globe"></i> Website</div>
+                        <div class="tkd-compare-item-label"><i class="fas fa-globe"></i> ${turnkeydirEscapeHtml(tkdT('Website'))}</div>
                         <div class="tkd-compare-item-value">
-                            <a href="${turnkeydirSafeUrl(business.url)}" target="_blank" rel="noopener">View Details →</a>
+                            <a href="${turnkeydirSafeUrl(business.url)}" target="_blank" rel="noopener">${turnkeydirEscapeHtml(tkdT('View Details'))} →</a>
                         </div>
                     </div>
                 ` : ''}
                 ${business.about ? `
                     <div class="tkd-compare-item-detail">
-                        <div class="tkd-compare-item-label"><i class="fas fa-info-circle"></i> Description</div>
+                        <div class="tkd-compare-item-label"><i class="fas fa-info-circle"></i> ${turnkeydirEscapeHtml(tkdT('Description'))}</div>
                         <div class="tkd-compare-item-value">${turnkeydirEscapeHtml(business.about.length > 150 ? business.about.substring(0, 150) + '...' : business.about)}</div>
                     </div>
                 ` : ''}
@@ -619,14 +631,14 @@ function emailSelectedBusinesses() {
     if (businesses.length === 0) return;
     
     // Create email content
-    let subject = 'Business Comparison - ' + businesses.length + ' businesses';
-    let body = 'I found ' + businesses.length + ' businesses I\'d like to share:\n\n';
+    let subject = tkdT('Business Comparison - %s businesses', businesses.length);
+    let body = tkdT('I found %s businesses I\'d like to share:', businesses.length) + '\n\n';
     
     businesses.forEach(function(business, index) {
-        body += (index + 1) + '. ' + (business.name || 'Unnamed Business') + '\n';
-        if (business.address) body += '   Location: ' + business.address + '\n';
-        if (business.phone) body += '   Phone: ' + business.phone + '\n';
-        if (business.url) body += '   Link: ' + business.url + '\n';
+        body += (index + 1) + '. ' + (business.name || tkdT('Unnamed Business')) + '\n';
+        if (business.address) body += '   ' + tkdT('Location: %s', business.address) + '\n';
+        if (business.phone) body += '   ' + tkdT('Phone: %s', business.phone) + '\n';
+        if (business.url) body += '   ' + tkdT('Link: %s', business.url) + '\n';
         body += '\n';
     });
     
@@ -645,9 +657,9 @@ function shareSelectedBusinesses() {
     if (businesses.length === 0) return;
     
     // Create share text
-    let text = 'Check out these ' + businesses.length + ' businesses:\n\n';
+    let text = tkdT('Check out these %s businesses:', businesses.length) + '\n\n';
     businesses.forEach(function(business, index) {
-        text += (index + 1) + '. ' + (business.name || 'Unnamed Business');
+        text += (index + 1) + '. ' + (business.name || tkdT('Unnamed Business'));
         if (business.url) {
             text += ' - ' + business.url;
         }
@@ -657,7 +669,7 @@ function shareSelectedBusinesses() {
     // Use Web Share API if available
     if (navigator.share) {
         navigator.share({
-            title: 'Business Comparison',
+            title: tkdT('Business Comparison'),
             text: text,
             url: window.location.href
         }).catch(function(err) {
@@ -676,7 +688,7 @@ function shareSelectedBusinesses() {
 function copyToClipboard(text) {
     if (navigator.clipboard) {
         navigator.clipboard.writeText(text).then(function() {
-            showNotification('Copied to clipboard!');
+            showNotification(tkdT('Copied to clipboard!'));
         });
     } else {
         // Fallback for older browsers
@@ -688,9 +700,9 @@ function copyToClipboard(text) {
         textarea.select();
         try {
             document.execCommand('copy');
-            showNotification('Copied to clipboard!');
+            showNotification(tkdT('Copied to clipboard!'));
         } catch (err) {
-            alert('Could not copy to clipboard. Please copy manually:\n\n' + text);
+            alert(tkdT('Could not copy to clipboard. Please copy manually:') + '\n\n' + text);
         }
         document.body.removeChild(textarea);
     }
@@ -845,39 +857,14 @@ document.addEventListener('DOMContentLoaded', function() {
     
     grid.innerHTML = '';
     
-    // PRIORITY SORT: Mapillary images first, then any images, then by rating
-    // Use validBusinesses instead of businessesToProcess to ensure we only sort valid data
-    const sortedBusinesses = [...validBusinesses].sort((a, b) => {
-        // First priority: Mapillary images
-        const hasMapillaryA = a.mapillary_image_url ? 1 : 0;
-        const hasMapillaryB = b.mapillary_image_url ? 1 : 0;
-        
-        if (hasMapillaryA !== hasMapillaryB) {
-            return hasMapillaryB - hasMapillaryA; // Mapillary first
-        }
-        
-        // Second priority: Any image
-        const hasImageA = (a.image_url || a.photo) ? 1 : 0;
-        const hasImageB = (b.image_url || b.photo) ? 1 : 0;
-        
-        if (hasImageA !== hasImageB) {
-            return hasImageB - hasImageA; // Images first
-        }
-        
-        // Third priority: Rating
-        const ratingA = parseFloat(a.rating) || 0;
-        const ratingB = parseFloat(b.rating) || 0;
-        
-        if (ratingA !== ratingB) {
-            return ratingB - ratingA; // Higher rating first
-        }
-        
-        // Fourth priority: Review count
-        const reviewsA = parseInt(a.reviews) || 0;
-        const reviewsB = parseInt(b.reviews) || 0;
-        
-        return reviewsB - reviewsA; // More reviews first
-    });
+    // Keep the server's order. turnkeydirBusinessLocations is already sorted
+    // by the database exactly like every other page and "load more"
+    // (TURNKEYDIR_Listing_Image::order_by(): paid placement, then the image
+    // group - owner image, street view, imported photo, none - then the
+    // visitor's sort, e.g. A-Z or nearest first, then the listing ID).
+    // Sorting again here (for example by rating) would undo the visitor's
+    // choice and could disagree with the next page.
+    const sortedBusinesses = validBusinesses;
     
     // Create cards from the sorted business data
     let cardsCreated = 0;
@@ -1093,23 +1080,23 @@ function getSocialProofBadges(business) {
     const reviews = parseInt(business.reviews) || 0;
     
     if (business.sponsored == '1' || business.sponsored === true || business.sponsored === 1) {
-        badges.push({ type: 'sponsored', label: 'Sponsored', icon: 'fa-dollar-sign' });
+        badges.push({ type: 'sponsored', label: tkdT('Sponsored'), icon: 'fa-dollar-sign' });
     }
     
     if (business.verified == '1' || business.verified === true || business.verified === 1) {
-        badges.push({ type: 'verified', label: 'Verified', icon: 'fa-check-circle' });
+        badges.push({ type: 'verified', label: tkdT('Verified'), icon: 'fa-check-circle' });
     }
     
     if (business.claimed == '1' || business.claimed === true || business.claimed === 1) {
-        badges.push({ type: 'claimed', label: 'Claimed', icon: 'fa-shield-alt' });
+        badges.push({ type: 'claimed', label: tkdT('Claimed'), icon: 'fa-shield-alt' });
     }
     
     if (rating >= 4.5 && reviews >= 50) {
-        badges.push({ type: 'top-rated', label: 'Top Rated', icon: 'fa-star' });
+        badges.push({ type: 'top-rated', label: tkdT('Top Rated'), icon: 'fa-star' });
     }
     
     if (badges.length < 3 && reviews >= 100) {
-        badges.push({ type: 'popular', label: '100+ Reviews', icon: 'fa-users' });
+        badges.push({ type: 'popular', label: tkdT('100+ Reviews'), icon: 'fa-users' });
     }
     
     return badges.slice(0, 3);
@@ -1140,6 +1127,28 @@ function turnkeydirSafeUrl(url) {
     return turnkeydirEscapeHtml(url);
 }
 
+/**
+ * A card's image, as chosen on the server (TURNKEYDIR_Listing_Image):
+ * imageUrl is always a picture, embedUrl the Mapillary viewer shown while
+ * a street view has no picture yet, streetView whether to show the badge.
+ */
+function turnkeydirCardImage(business) {
+    let imageUrl = String(business.image_url || business.photo || '').trim();
+    let embedUrl = String(business.embed_url || '').trim();
+    // Older pages sent the viewer page as image_url.
+    if (imageUrl.indexOf('mapillary.com/embed') !== -1) {
+        embedUrl = embedUrl || imageUrl;
+        imageUrl = '';
+    }
+    if (imageUrl || !/^https:\/\/(www\.)?mapillary\.com\/embed\?/i.test(embedUrl)) {
+        embedUrl = '';
+    }
+    const streetView = typeof business.image_source === 'string'
+        ? business.image_source === 'mapillary'
+        : !!(business.mapillary_image_url && String(business.mapillary_image_url).trim());
+    return { imageUrl: imageUrl, embedUrl: embedUrl, streetView: streetView };
+}
+
 function createCardHTML(business) {
     // Validate business object
     if (!business || !business.name) {
@@ -1154,16 +1163,15 @@ function createCardHTML(business) {
     // PHASE 4: Get social proof badges
     const socialBadges = getSocialProofBadges(business);
     
-    // Check if we have image data in the business object
-    // Prioritize: mapillary_image_url > image_url > photo
-    const imageUrl = (business.mapillary_image_url && business.mapillary_image_url.trim()) || 
-                     (business.image_url && business.image_url.trim()) || 
-                     (business.photo && business.photo.trim()) || 
-                     '';
-    const hasMapillaryImage = !!(business.mapillary_image_url && business.mapillary_image_url.trim());
+    // Image chosen on the server: owner image, street view, imported photo.
+    const cardImage = turnkeydirCardImage(business);
+    const imageUrl = cardImage.imageUrl;
+    const embedUrl = cardImage.embedUrl;
+    const hasMapillaryImage = cardImage.streetView;
     
     // Ensure we have required fields
-    const businessName = turnkeydirEscapeHtml(business.name || 'Unnamed Business');
+    const businessNameRaw = business.name || tkdT('Unnamed Business');
+    const businessName = turnkeydirEscapeHtml(businessNameRaw);
     const businessUrl = turnkeydirSafeUrl(business.url) || '#';
     const addressParts = [business.address, business.city, business.state].filter(p => p && p.trim());
     const businessAddress = turnkeydirEscapeHtml(addressParts.length > 0 ? addressParts.join(', ') : '');
@@ -1189,16 +1197,16 @@ function createCardHTML(business) {
             <!-- Card Content -->
             <div class="glass-card-content">
                 <div class="tkd-card-image" style="width: 100%; height: 160px; background: ${turnkeydirColors.mainBackground || '#1a1a1a'}; position: relative; overflow: hidden; border-radius: 12px; margin-bottom: 10px;">
-                    ${imageUrl ? (imageUrl.indexOf('mapillary.com/embed') !== -1 ? `
-                        <iframe src="${turnkeydirSafeUrl(imageUrl)}"
+                    ${(imageUrl || embedUrl) ? (embedUrl ? `
+                        <iframe src="${turnkeydirSafeUrl(embedUrl)}"
                                 style="width: 100%; height: 100%; border: none;" 
                                 frameborder="0" 
                                 allowfullscreen
-                                title="Street view of ${businessName}">
+                                title="${turnkeydirEscapeHtml(tkdT('Street view of %s', businessNameRaw))}">
                         </iframe>
                         ${hasMapillaryImage ? `
                             <div style="position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.7); color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
-                                <i class="fas fa-street-view"></i> Street View
+                                <i class="fas fa-street-view"></i> ${turnkeydirEscapeHtml(tkdT('Street View'))}
                             </div>
                         ` : ''}
                     ` : `
@@ -1213,7 +1221,7 @@ function createCardHTML(business) {
                         </div>
                         ${hasMapillaryImage ? `
                             <div style="position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.7); color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
-                                <i class="fas fa-street-view"></i> Street View
+                                <i class="fas fa-street-view"></i> ${turnkeydirEscapeHtml(tkdT('Street View'))}
                             </div>
                         ` : ''}
                     `) : `
@@ -1225,11 +1233,11 @@ function createCardHTML(business) {
                         </div>
                     `}
                     <!-- PHASE 2: Favorite Heart Button -->
-                    <button class="tkd-favorite-btn" data-business-id="${business.id}" aria-label="Add to favorites">
+                    <button class="tkd-favorite-btn" data-business-id="${business.id}" aria-label="${turnkeydirEscapeHtml(tkdT('Add to favorites'))}">
                         <i class="fas fa-heart"></i>
                     </button>
                     <!-- PHASE 3: Compare Checkbox -->
-                    <input type="checkbox" class="tkd-compare-checkbox" data-business-id="${business.id}" data-accent="${accentColor}" aria-label="Select for comparison" style="position:absolute !important;top:10px !important;left:10px !important;width:20px !important;height:20px !important;min-width:0 !important;min-height:0 !important;max-width:20px !important;max-height:20px !important;padding:0 !important;margin:0 !important;-webkit-appearance:none !important;-moz-appearance:none !important;appearance:none !important;border-radius:4px !important;border:2px solid rgba(255,255,255,0.85) !important;background-color:rgba(0,0,0,0.45) !important;cursor:pointer !important;z-index:10 !important;box-sizing:border-box !important;display:block !important;">
+                    <input type="checkbox" class="tkd-compare-checkbox" data-business-id="${business.id}" data-accent="${accentColor}" aria-label="${turnkeydirEscapeHtml(tkdT('Select for comparison'))}" style="position:absolute !important;top:10px !important;left:10px !important;width:20px !important;height:20px !important;min-width:0 !important;min-height:0 !important;max-width:20px !important;max-height:20px !important;padding:0 !important;margin:0 !important;-webkit-appearance:none !important;-moz-appearance:none !important;appearance:none !important;border-radius:4px !important;border:2px solid rgba(255,255,255,0.85) !important;background-color:rgba(0,0,0,0.45) !important;cursor:pointer !important;z-index:10 !important;box-sizing:border-box !important;display:block !important;">
                 </div>
                 
                 <div class="tkd-card-header" style="padding: 0; margin-bottom: 6px;">
@@ -1240,7 +1248,7 @@ function createCardHTML(business) {
                         ${isOpen !== null ? `
                             <span class="tkd-status-badge-inline ${isOpen ? 'tkd-status-open' : 'tkd-status-closed'}" style="display: inline-flex !important; align-items: center !important; gap: 4px !important; padding: 2px 8px !important; border-radius: 4px !important; font-size: 11px !important; font-weight: 600 !important; margin-left: 8px !important; background: ${isOpen ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'} !important; color: ${isOpen ? '#22c55e' : '#ef4444'} !important; border: 1px solid ${isOpen ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'} !important;">
                                 <i class="fas fa-${isOpen ? 'check' : 'times'}-circle" style="color: inherit !important;"></i>
-                                ${isOpen ? 'Open' : 'Closed'}
+                                ${isOpen ? turnkeydirEscapeHtml(tkdT('Open')) : turnkeydirEscapeHtml(tkdT('Closed'))}
                             </span>
                         ` : ''}
                     </h3>
@@ -1249,7 +1257,7 @@ function createCardHTML(business) {
                             ${socialBadges.slice(0, 3).map(badge => `
                                 <span class="tkd-badge tkd-badge-${badge.type}" style="display: inline-flex !important; align-items: center !important; gap: 4px !important; padding: 4px 10px !important; border-radius: 12px !important; font-size: 11px !important; font-weight: 600 !important; background: ${badge.type === 'sponsored' ? `rgba(255, 152, 0, 0.15)` : badge.type === 'top-rated' ? `rgba(255, 193, 7, 0.2)` : badge.type === 'popular' ? `rgba(33, 150, 243, 0.2)` : badge.type === 'claimed' ? `rgba(33, 150, 243, 0.15)` : badge.type === 'verified' ? `rgba(76, 175, 80, 0.15)` : `rgba(156, 39, 176, 0.2)`} !important; color: ${badge.type === 'sponsored' ? `#f57c00` : badge.type === 'top-rated' ? `#ffc107` : badge.type === 'popular' ? `#2196f3` : badge.type === 'claimed' ? `#2196f3` : badge.type === 'verified' ? `#4caf50` : `#9c27b0`} !important; border: 1px solid ${badge.type === 'sponsored' ? `rgba(255, 152, 0, 0.4)` : badge.type === 'top-rated' ? `rgba(255, 193, 7, 0.4)` : badge.type === 'popular' ? `rgba(33, 150, 243, 0.4)` : badge.type === 'claimed' ? `rgba(33, 150, 243, 0.4)` : badge.type === 'verified' ? `rgba(76, 175, 80, 0.4)` : `rgba(156, 39, 176, 0.4)`} !important;">
                                     <i class="fas ${badge.icon}" style="font-size: 10px !important; color: inherit !important;"></i>
-                                    ${badge.label}
+                                    ${turnkeydirEscapeHtml(badge.label)}
                                 </span>
                             `).join('')}
                         </div>
@@ -1263,7 +1271,7 @@ function createCardHTML(business) {
                                 <span style="color: ${accentColor} !important; -webkit-text-fill-color: ${accentColor} !important;">${'★'.repeat(Math.floor(businessRating))}</span><span style="color: ${textColorLight} !important; -webkit-text-fill-color: ${textColorLight} !important;">${'☆'.repeat(5 - Math.floor(businessRating))}</span>
                             </div>
                             <span class="tkd-rating-text" style="font-size: 13px !important; font-weight: 500 !important; color: ${textColor} !important; -webkit-text-fill-color: ${textColor} !important;">${businessRating}</span>
-                            ${businessReviews > 0 ? `<span class="tkd-rating-text" style="font-size: 13px !important; font-weight: 500 !important; color: ${textColor} !important; -webkit-text-fill-color: ${textColor} !important;">(${businessReviews} reviews)</span>` : ''}
+                            ${businessReviews > 0 ? `<span class="tkd-rating-text" style="font-size: 13px !important; font-weight: 500 !important; color: ${textColor} !important; -webkit-text-fill-color: ${textColor} !important;">${turnkeydirEscapeHtml(tkdT('(%s reviews)', businessReviews))}</span>` : ''}
                         </div>
                     ` : ''}
                     
@@ -1292,7 +1300,7 @@ function createCardHTML(business) {
                            class="tkd-call-btn"
                            style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; background: rgba(${turnkeydirColors.accentR}, ${turnkeydirColors.accentG}, ${turnkeydirColors.accentB}, 0.15); color: ${accentColor}; padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; text-align: center; transition: all 0.3s ease; border: 1.5px solid ${accentColor}; min-height: 32px; max-height: 32px;"
                            >
-                            <i class="fas fa-phone" style="font-size: 11px;"></i> Call
+                            <i class="fas fa-phone" style="font-size: 11px;"></i> ${turnkeydirEscapeHtml(tkdT('Call'))}
                         </a>
                     ` : ''}
                     <a href="${businessUrl}" 
@@ -1300,7 +1308,7 @@ function createCardHTML(business) {
                        rel="noopener"
                        class="tkd-view-details"
                        style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; background: ${accentColor}; color: white; padding: 6px 10px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; text-align: center; transition: all 0.3s ease; min-height: 32px; max-height: 32px;">
-                        View Details <i class="fas fa-arrow-right" style="font-size: 11px;"></i>
+                        ${turnkeydirEscapeHtml(tkdT('View Details'))} <i class="fas fa-arrow-right" style="font-size: 11px;"></i>
                     </a>
                 </div>
             </div>
@@ -1316,7 +1324,7 @@ function initializeOpenStreetMap() {
         console.warn('TURNKEYDIR: Leaflet library not loaded, attempting to load...');
         var mapElement = document.getElementById('business-map');
         if (mapElement) {
-            mapElement.innerHTML = '<div style="padding: 40px 20px; text-align: center; color: #666;"><p style="margin: 0 0 10px;">Loading map...</p></div>';
+            mapElement.innerHTML = '<div style="padding: 40px 20px; text-align: center; color: #666;"><p style="margin: 0 0 10px;">' + turnkeydirEscapeHtml(tkdT('Loading map...')) + '</p></div>';
         }
         
         // Try to load Leaflet if not available. Bundled locally under
@@ -1333,7 +1341,7 @@ function initializeOpenStreetMap() {
             // Show fallback message if Leaflet fails to load
             var mapElement = document.getElementById('business-map');
             if (mapElement) {
-                mapElement.innerHTML = '<div style="padding: 40px 20px; text-align: center; color: #666;"><p style="margin: 0 0 10px;">Map unavailable</p><p style="margin: 0; font-size: 12px; color: #999;">Please check your connection or try refreshing the page</p></div>';
+                mapElement.innerHTML = '<div style="padding: 40px 20px; text-align: center; color: #666;"><p style="margin: 0 0 10px;">' + turnkeydirEscapeHtml(tkdT('Map unavailable')) + '</p><p style="margin: 0; font-size: 12px; color: #999;">' + turnkeydirEscapeHtml(tkdT('Please check your connection or try refreshing the page')) + '</p></div>';
             }
         };
         document.head.appendChild(leafletScript);
@@ -1354,8 +1362,10 @@ function initializeOpenStreetMap() {
         map = L.map('business-map').setView([centerLat, centerLng], 12);
         
         // Add OpenStreetMap tiles
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        var tiles = (window.turnkeydirMapTiles || { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19 });
+        L.tileLayer(tiles.url, {
+            attribution: tiles.attribution,
+            maxZoom: tiles.maxZoom
         }).addTo(map);
         
         // Add markers for businesses (limit initial markers to prevent slow loading)
@@ -1383,7 +1393,7 @@ function initializeOpenStreetMap() {
                             ${business.rating > 0 ? `
                                 <div style="color: ${turnkeydirColors.accentColor}; font-size: 12px;">
                                     ${'★'.repeat(Math.floor(business.rating))} ${turnkeydirEscapeHtml(business.rating)}
-                                    ${business.reviews > 0 ? `<span style="color: rgba(${turnkeydirColors.textR}, ${turnkeydirColors.textG}, ${turnkeydirColors.textB}, 0.6);">(${turnkeydirEscapeHtml(business.reviews)} reviews)</span>` : ''}
+                                    ${business.reviews > 0 ? `<span style="color: rgba(${turnkeydirColors.textR}, ${turnkeydirColors.textG}, ${turnkeydirColors.textB}, 0.6);">${turnkeydirEscapeHtml(tkdT('(%s reviews)', business.reviews))}</span>` : ''}
                                 </div>
                             ` : ''}
                         </div>
@@ -1404,7 +1414,7 @@ function initializeOpenStreetMap() {
         console.error('TURNKEYDIR: Error initializing map:', error);
         var mapElement = document.getElementById('business-map');
         if (mapElement) {
-            mapElement.innerHTML = '<div style="padding: 40px 20px; text-align: center; color: #666;"><p style="margin: 0 0 10px;">Map unavailable</p><p style="margin: 0; font-size: 12px; color: #999;">Please try refreshing the page</p></div>';
+            mapElement.innerHTML = '<div style="padding: 40px 20px; text-align: center; color: #666;"><p style="margin: 0 0 10px;">' + turnkeydirEscapeHtml(tkdT('Map unavailable')) + '</p><p style="margin: 0; font-size: 12px; color: #999;">' + turnkeydirEscapeHtml(tkdT('Please try refreshing the page')) + '</p></div>';
         }
     }
 }
@@ -1416,14 +1426,15 @@ function jumpToPage() {
     const maxPages = parseInt(pageInput.getAttribute('max'));
     
     if (isNaN(pageNumber) || pageNumber < 1 || pageNumber > maxPages) {
-        alert(`Please enter a valid page number between 1 and ${maxPages}`);
+        alert(tkdT('Please enter a valid page number between 1 and %s', maxPages));
         pageInput.focus();
         return;
     }
     
     // Get current URL and update page parameter
     const url = new URL(window.location);
-    url.searchParams.set('page', pageNumber);
+    url.searchParams.set('tkd_page', pageNumber);
+    url.searchParams.delete('page');
     window.location.href = url.toString();
 }
 
@@ -1534,7 +1545,8 @@ document.addEventListener('DOMContentLoaded', function() {
         perPageSelect.addEventListener('change', function() {
             const url = new URL(window.location);
             url.searchParams.set('per_page', this.value);
-            url.searchParams.set('page', 1); // Reset to first page
+            url.searchParams.delete('tkd_page'); // Reset to first page
+            url.searchParams.delete('page');
             window.location.href = url.toString();
         });
     }
@@ -1782,8 +1794,8 @@ document.addEventListener('DOMContentLoaded', function() {
     var searchForm = document.querySelector('.tkd-search-form');
     
     // Fix: Open Now Checkbox Interaction
-    // NOTE: Main event listener is defined later (after renderBusinessCards function)
-    // This ensures proper function declaration order
+    // NOTE: Its event listener is defined later (it reloads the page with
+    // the server-side filter).
 
     if (searchForm) {
         searchForm.addEventListener('submit', function(e) {
@@ -2068,7 +2080,7 @@ document.addEventListener('DOMContentLoaded', function() {
             selectedLocationText = '';
             
             // Clear input and text
-            locationText.textContent = 'Choose location';
+            locationText.textContent = tkdT('Choose location');
             locationInput.value = '';
             
             // Clear user location
@@ -2169,7 +2181,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     var applyBtn = document.querySelector('.tkd-apply-filters');
                     if (applyBtn) {
                         var originalText = applyBtn.textContent;
-                        applyBtn.textContent = 'Getting location...';
+                        applyBtn.textContent = tkdT('Getting location...');
                         applyBtn.disabled = true;
                     }
                     
@@ -2199,7 +2211,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             }
                             
                             // Show error message
-                            alert('Unable to get your location. Please enable location services or try again.');
+                            alert(tkdT('Unable to get your location. Please enable location services or try again.'));
                             
                             // Don't submit if we can't get location for distance filtering
                             // User can manually set location or disable distance filter
@@ -2216,7 +2228,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     return;
                 } else {
                     // Geolocation not supported
-                    alert('Geolocation is not supported by your browser. Distance filtering requires location access.');
+                    alert(tkdT('Geolocation is not supported by your browser. Distance filtering requires location access.'));
                     return;
                 }
             } else {
@@ -2235,13 +2247,13 @@ document.addEventListener('DOMContentLoaded', function() {
         
         var rating = ratingInput.value;
         if (rating > 0) {
-            activeFilters.push(rating + '+ stars');
+            activeFilters.push(tkdT('%s+ stars', rating));
         }
         
         // Claimed filter
         var verifiedChip = document.querySelector('.tkd-filter-chip[data-filter="claimed"]');
         if (verifiedChip && verifiedChip.classList.contains('active')) {
-            activeFilters.push('Claimed Only');
+            activeFilters.push(tkdT('Claimed Only'));
         }
         
         // Nearby filter
@@ -2249,7 +2261,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (nearbyChip && nearbyChip.classList.contains('active')) {
             var distanceValue = document.getElementById('distance-value');
             var distance = distanceValue ? distanceValue.textContent : '5';
-            activeFilters.push('Nearby (' + distance + 'mi)');
+            activeFilters.push(tkdT('Nearby (%smi)', distance));
         }
         
         // Min reviews filter
@@ -2257,7 +2269,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var reviewsValue = document.getElementById('reviews-value');
         if (reviewsRange && reviewsRange.value > 0) {
             var minReviews = reviewsValue ? reviewsValue.textContent : reviewsRange.value;
-            activeFilters.push('At least ' + minReviews + ' reviews');
+            activeFilters.push(tkdT('At least %s reviews', minReviews));
         }
         
         // Distance filter (if set separately from nearby and greater than 0)
@@ -2265,16 +2277,16 @@ document.addEventListener('DOMContentLoaded', function() {
         var distanceValue = document.getElementById('distance-value');
         if (distanceRange && parseInt(distanceRange.value) > 0 && (!nearbyChip || !nearbyChip.classList.contains('active'))) {
             var distance = distanceValue ? distanceValue.textContent : distanceRange.value;
-            activeFilters.push('Within ' + distance + ' miles');
+            activeFilters.push(tkdT('Within %s miles', distance));
         }
         
         // Service type filter
         var serviceTypeSelect = document.getElementById('service-type');
         if (serviceTypeSelect && serviceTypeSelect.value) {
             var serviceTypeText = {
-                'emergency': 'Emergency Services',
-                'residential': 'Residential',
-                'commercial': 'Commercial'
+                'emergency': tkdT('Emergency Services'),
+                'residential': tkdT('Residential'),
+                'commercial': tkdT('Commercial')
             };
             activeFilters.push(serviceTypeText[serviceTypeSelect.value] || serviceTypeSelect.value);
         }
@@ -2282,15 +2294,15 @@ document.addEventListener('DOMContentLoaded', function() {
         // Open now filter
         var openNowCheckbox = document.getElementById('open-now-filter');
         if (openNowCheckbox && openNowCheckbox.checked) {
-            activeFilters.push('Open now');
+            activeFilters.push(tkdT('Open now'));
         }
         
         var sort = sortInput.value;
         if (sort && sort !== 'featured') {
             var sortText = {
-                'rating': 'Highest rated',
-                'reviews': 'Most reviews',
-                'nearest': 'Nearest first'
+                'rating': tkdT('Highest rated'),
+                'reviews': tkdT('Most reviews'),
+                'nearest': tkdT('Nearest first')
             };
             activeFilters.push(sortText[sort] || sort);
         }
@@ -2298,7 +2310,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (activeFilters.length > 0) {
             filtersText.textContent = activeFilters.join(', ');
         } else {
-            filtersText.textContent = 'Add filters';
+            filtersText.textContent = tkdT('Add filters');
         }
     }
     
@@ -2321,8 +2333,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     distanceInput.value = '0';
                 }
             }
-            // Update filled track visual
-            updateSliderFill(this);
         });
     }
     
@@ -2331,56 +2341,7 @@ document.addEventListener('DOMContentLoaded', function() {
             reviewsValue.textContent = this.value;
             var minReviewsInput = document.getElementById('min-reviews-input');
             if (minReviewsInput) minReviewsInput.value = this.value;
-            // Update filled track visual
-            updateSliderFill(this);
         });
-    }
-    
-    // MOBILE: Fill track functionality DISABLED - user wants minimal design without fill overlay
-    // Remove any existing fill elements and prevent new ones from being created
-    function removeSliderFills() {
-        var fills = document.querySelectorAll('.tkd-slider-fill');
-        fills.forEach(function(fill) {
-            fill.remove();
-        });
-    }
-    
-    function createSliderFill(slider) {
-        // DISABLED - no fill overlay wanted
-        return;
-    }
-    
-    function updateSliderFill(slider) {
-        // DISABLED - no fill overlay wanted
-        return;
-    }
-    
-    function initializeSliderFills() {
-        // DISABLED - no fill overlay wanted
-        // Remove any existing fills instead
-        removeSliderFills();
-    }
-    
-    // Remove any existing fill elements on page load
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', removeSliderFills);
-    } else {
-        removeSliderFills();
-    }
-    
-    // Also remove fills when filter modal opens (in case they were created)
-    var filtersDropdown = document.querySelector('.tkd-filters-dropdown');
-    if (filtersDropdown) {
-        var observer = new MutationObserver(function(mutations) {
-            mutations.forEach(function(mutation) {
-                if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-                    if (filtersDropdown.classList.contains('active')) {
-                        setTimeout(removeSliderFills, 100);
-                    }
-                }
-            });
-        });
-        observer.observe(filtersDropdown, { attributes: true });
     }
     
     // Handle service type select
@@ -2495,6 +2456,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             // Remove page param to go back to page 1
+            url.searchParams.delete('tkd_page');
             url.searchParams.delete('page');
             
             // Redirect to updated URL
@@ -2517,7 +2479,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Redirect to base URL without any filter params
             var url = new URL(window.location);
-            var paramsToRemove = ['rating', 'verified', 'min_reviews', 'distance', 'service_type', 'open_now', 'sort', 'user_lat', 'user_lng', 'search', 'location', 'page'];
+            var paramsToRemove = ['rating', 'verified', 'min_reviews', 'distance', 'service_type', 'open_now', 'sort', 'user_lat', 'user_lng', 'search', 'location', 'page', 'tkd_page'];
             paramsToRemove.forEach(function(param) {
                 url.searchParams.delete(param);
             });
@@ -2538,7 +2500,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (searchInput) searchInput.value = '';
                 
                 // Reset location
-                if (locationText) locationText.textContent = 'Choose location';
+                if (locationText) locationText.textContent = tkdT('Choose location');
                 if (locationInput) locationInput.value = '';
                 
                 // Reset filters
@@ -2596,209 +2558,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     
-    // PHASE 1: Function to render business cards with optional filtering (define BEFORE event listener)
-    var renderChunkTimeout; // Variable to track render timeout
-    var isRendering = false; // Flag to prevent concurrent renders
-    var pendingRender = null; // Store pending render request
-    
-    function renderBusinessCards(applyOpenFilter) {
-        // If already rendering, queue this request
-        if (isRendering) {
-            pendingRender = applyOpenFilter;
-            return;
-        }
-        
-        var grid = document.querySelector('.tkd-listings-grid');
-        if (!grid) return;
-        
-        // Set rendering flag
-        isRendering = true;
-        
-        // Show loading indicator
-        var loadingOverlay = document.createElement('div');
-        loadingOverlay.className = 'tkd-filter-loading';
-        loadingOverlay.innerHTML = '<div class="tkd-spinner"></div><div>Filtering businesses...</div>';
-        loadingOverlay.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; color: white; gap: 16px;';
-        var spinnerStyle = document.createElement('style');
-        spinnerStyle.textContent = '.tkd-spinner { border: 4px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; width: 40px; height: 40px; animation: tkd-spin 0.8s linear infinite; } @keyframes tkd-spin { to { transform: rotate(360deg); } }';
-        document.head.appendChild(spinnerStyle);
-        document.body.appendChild(loadingOverlay);
-        
-        // Cancel any pending render
-        if (renderChunkTimeout) {
-            clearTimeout(renderChunkTimeout);
-            renderChunkTimeout = null;
-        }
-        
-        // Small delay to allow UI to update with loading indicator
-        setTimeout(function() {
-            // Check if turnkeydirBusinessLocations exists and has data before clearing
-            if (!turnkeydirBusinessLocations || !Array.isArray(turnkeydirBusinessLocations) || turnkeydirBusinessLocations.length === 0) {
-                // Remove loading overlay
-                if (loadingOverlay && loadingOverlay.parentNode) {
-                    loadingOverlay.parentNode.removeChild(loadingOverlay);
-                }
-                console.warn('TURNKEYDIR: turnkeydirBusinessLocations not available for filtering, keeping existing cards');
-                isRendering = false;
-                return;
-            }
-            
-            // Check if createCardHTML function exists
-            if (typeof createCardHTML !== 'function') {
-                // Remove loading overlay
-                if (loadingOverlay && loadingOverlay.parentNode) {
-                    loadingOverlay.parentNode.removeChild(loadingOverlay);
-                }
-                console.warn('TURNKEYDIR: createCardHTML function not available for filtering, keeping existing cards');
-                isRendering = false;
-                return;
-            }
-            
-            // Store existing cards count for safety
-            var existingCardsCount = grid.children.length;
-            
-            // Clear existing cards
-            grid.innerHTML = '';
-            
-            // Get businesses to render
-            var businessesToRender = [...turnkeydirBusinessLocations]; // Clone array
-            
-            // Apply sorting (same as initial load)
-            businessesToRender.sort(function(a, b) {
-                const hasMapillaryA = a.mapillary_image_url ? 1 : 0;
-                const hasMapillaryB = b.mapillary_image_url ? 1 : 0;
-                if (hasMapillaryA !== hasMapillaryB) {
-                    return hasMapillaryB - hasMapillaryA;
-                }
-                const hasImageA = (a.image_url || a.photo) ? 1 : 0;
-                const hasImageB = (b.image_url || b.photo) ? 1 : 0;
-                if (hasImageA !== hasImageB) {
-                    return hasImageB - hasImageA;
-                }
-                const ratingA = parseFloat(a.rating) || 0;
-                const ratingB = parseFloat(b.rating) || 0;
-                if (ratingA !== ratingB) {
-                    return ratingB - ratingA;
-                }
-                const reviewsA = parseInt(a.reviews) || 0;
-                const reviewsB = parseInt(b.reviews) || 0;
-                return reviewsB - reviewsA;
-            });
-            
-            // Apply Open Now filter if requested
-            if (applyOpenFilter) {
-                businessesToRender = filterBusinessesByOpenStatus(businessesToRender, true);
-            }
-            
-            // Update results count immediately
-            var resultsCount = document.querySelector('.tkd-results-count');
-            if (resultsCount) {
-                resultsCount.textContent = businessesToRender.length + ' businesses found';
-            }
-            
-            // If no businesses to render, show message and exit early
-            if (businessesToRender.length === 0) {
-                // Remove loading overlay
-                if (loadingOverlay && loadingOverlay.parentNode) {
-                    loadingOverlay.parentNode.removeChild(loadingOverlay);
-                }
-                
-                // Show "no results" message
-                var noResultsMsg = document.createElement('div');
-                noResultsMsg.className = 'tkd-no-results';
-                noResultsMsg.style.cssText = 'text-align: center; padding: 60px 20px; color: #666; font-size: 18px;';
-                noResultsMsg.innerHTML = '<i class="fas fa-clock" style="font-size: 48px; color: #ccc; margin-bottom: 16px; display: block;"></i><strong>No open businesses found</strong><p style="margin-top: 8px; font-size: 14px;">Try checking back during business hours (typically 9 AM - 5 PM)</p>';
-                grid.appendChild(noResultsMsg);
-                
-                // Clear rendering flag
-                isRendering = false;
-                
-                // Check for pending render
-                if (pendingRender !== null) {
-                    var nextRender = pendingRender;
-                    pendingRender = null;
-                    renderBusinessCards(nextRender);
-                }
-                
-                return; // Exit early
-            }
-            
-            // Render cards in chunks to prevent freezing
-            var chunkSize = 15; // Render 15 at a time
-            var index = 0;
-            
-            function renderChunk() {
-                var chunk = businessesToRender.slice(index, index + chunkSize);
-                
-                chunk.forEach(function(business) {
-                    if (!business || !business.id || !business.name) return;
-                    
-                    var card = document.createElement('div');
-                    card.className = 'tkd-listing-card glass-card-wrapper';
-                    card.setAttribute('data-id', business.id);
-                    // PHASE 3: Store business data on card for comparison
-                    card.setAttribute('data-business-data', JSON.stringify(business));
-                    card.style.cssText = 'min-height: 420px; box-shadow: none !important;';
-                    
-                    var cardHTML = createCardHTML(business);
-                    if (cardHTML.trim()) {
-                        card.innerHTML = cardHTML;
-                        grid.appendChild(card);
-                    }
-                });
-                
-                index += chunkSize;
-                
-                if (index < businessesToRender.length) {
-                    // Schedule next chunk with a small delay to let UI breathe
-                    renderChunkTimeout = setTimeout(renderChunk, 10);
-                } else {
-                    // Finished rendering
-                    renderChunkTimeout = null;
-                    
-                    // Remove loading overlay
-                    if (loadingOverlay && loadingOverlay.parentNode) {
-                        loadingOverlay.parentNode.removeChild(loadingOverlay);
-                    }
-                    
-                    // PHASE 2: Initialize favorites and pills after cards are rendered
-                    if (typeof addFavoriteButtons === 'function') {
-                        addFavoriteButtons();
-                    }
-                    if (typeof createFilterPills === 'function') {
-                        createFilterPills();
-                    }
-                    
-                    // PHASE 3: Initialize compare checkboxes and toolbar
-                    if (typeof initializeCompareCheckboxes === 'function') {
-                        initializeCompareCheckboxes();
-                    }
-                    
-                    // PHASE 3: Initialize phase 3 features
-                    if (typeof initializePhase3 === 'function') {
-                        initializePhase3();
-                    }
-                    
-                    // Force layout
-                    setTimeout(enforceGridLayout, 100);
-                    
-                    // Clear rendering flag
-                    isRendering = false;
-                    
-                    // Check for pending render
-                    if (pendingRender !== null) {
-                        var nextRender = pendingRender;
-                        pendingRender = null;
-                        renderBusinessCards(nextRender);
-                    }
-                }
-            }
-            
-            // Start rendering first chunk
-            renderChunk();
-        }, 50); // 50ms delay for UI update
-    }
-    
     // PHASE 1: Handle "Open Now" checkbox - Server-side filtering approach
     // Instead of client-side filtering (which crashes with large datasets),
     // we trigger a page reload with the filter parameter
@@ -2819,6 +2578,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             
             // Reset to page 1 when filter changes
+            url.searchParams.delete('tkd_page');
             url.searchParams.delete('page');
             
             
@@ -2849,13 +2609,13 @@ document.addEventListener('DOMContentLoaded', function() {
     if (nearMeBtn) {
         nearMeBtn.addEventListener('click', function() {
             if (!navigator.geolocation) {
-                alert('Geolocation is not supported by this browser.');
+                alert(tkdT('Geolocation is not supported by this browser.'));
                 return;
             }
             
             // Add loading state
             var originalContent = this.innerHTML;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i><div class="tkd-near-me-content"><span>Getting location...</span><small>Please wait</small></div>';
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i><div class="tkd-near-me-content"><span>' + turnkeydirEscapeHtml(tkdT('Getting location...')) + '</span><small>' + turnkeydirEscapeHtml(tkdT('Please wait')) + '</small></div>';
             this.style.pointerEvents = 'none';
             
             var self = this;
@@ -2867,7 +2627,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     
                     // Use reverse geocoding to get location name
                     reverseGeocode(lat, lng, function(locationName) {
-                        locationText.textContent = locationName || 'Near me';
+                        locationText.textContent = locationName || tkdT('Near me');
                         locationInput.value = locationName || 'near_me_' + lat + ',' + lng;
                         locationDropdown.classList.remove('active');
                         locationSelector.classList.remove('active');
@@ -2884,7 +2644,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                 },
                 function(error) {
-                    alert('Unable to get your location. Please select manually.');
+                    alert(tkdT('Unable to get your location. Please select manually.'));
                     
                     // Restore button
                     self.innerHTML = originalContent;
@@ -2913,14 +2673,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (state) locationName += (locationName ? ', ' : '') + state;
                     if (country) locationName += (locationName ? ', ' : '') + country;
                     
-                    callback(locationName || 'Near me');
+                    callback(locationName || tkdT('Near me'));
                 } else {
-                    callback('Near me');
+                    callback(tkdT('Near me'));
                 }
             })
             .catch(function(error) {
                 // Geocoding error
-                callback('Near me');
+                callback(tkdT('Near me'));
             });
     }
     
@@ -2933,7 +2693,7 @@ document.addEventListener('DOMContentLoaded', function() {
             splitView.classList.toggle('show-map');
             
             if (splitView.classList.contains('show-map')) {
-                toggleBtn.querySelector('.tkd-toggle-text').textContent = 'Hide Map';
+                toggleBtn.querySelector('.tkd-toggle-text').textContent = tkdT('Hide Map');
                 toggleBtn.classList.add('active');
                 
                 // Initialize map when shown
@@ -2944,7 +2704,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }, 100);
             } else {
-                toggleBtn.querySelector('.tkd-toggle-text').textContent = 'Show Map';
+                toggleBtn.querySelector('.tkd-toggle-text').textContent = tkdT('Show Map');
                 toggleBtn.classList.remove('active');
             }
         });
@@ -3181,4 +2941,4 @@ document.addEventListener('DOMContentLoaded', function() {
 } catch (e) {
     // Critical error - silently fail
 }
-})();
+})();

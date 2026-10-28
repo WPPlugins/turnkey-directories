@@ -16,9 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 $stats = class_exists('TURNKEYDIR_Sitemap') ? TURNKEYDIR_Sitemap::get_statistics() : array(
     'total_urls'      => 0,
     'total_listings'  => 0,
+    'location_pages'  => 0,
+    'sitemap_files'   => 0,
     'last_generated'  => 0,
     'last_submitted'  => 0,
-    'sitemap_size'    => 0,
     'sitemap_url'     => home_url('/sitemap.xml'),
     'sitemap_html_url'=> home_url('/sitemap.html'),
     'robots_txt'      => true,
@@ -57,7 +58,7 @@ $gsc_sitemaps_url = $gsc_connected
                 if ($stats['last_generated']) {
                     /* translators: %s: dynamic value */
                     printf( esc_html__('Manage your XML and HTML sitemaps. Last generated %s ago.', 'turnkey-directories'),
-                        esc_html( human_time_diff($stats['last_generated'], current_time('timestamp')) )
+                        esc_html( human_time_diff($stats['last_generated'], time()) )
                     );
                 } else {
                     esc_html_e('Generate and manage your XML and HTML sitemaps for search engine discovery.', 'turnkey-directories');
@@ -88,15 +89,15 @@ $gsc_sitemaps_url = $gsc_connected
             <span class="tkd-sm-metric-lbl"><?php esc_html_e('Listings', 'turnkey-directories'); ?></span>
         </div>
         <div class="tkd-sm-card tkd-sm-metric-card">
-            <span class="tkd-sm-metric-num"><?php echo esc_html( size_format($stats['sitemap_size'], 2) ); ?></span>
-            <span class="tkd-sm-metric-lbl"><?php esc_html_e('File Size', 'turnkey-directories'); ?></span>
+            <span class="tkd-sm-metric-num"><?php echo esc_html( number_format($stats['sitemap_files']) ); ?></span>
+            <span class="tkd-sm-metric-lbl"><?php esc_html_e('Sitemap Files', 'turnkey-directories'); ?></span>
         </div>
         <div class="tkd-sm-card tkd-sm-metric-card">
             <span class="tkd-sm-metric-num">
                 <?php
                 if ($stats['last_generated']) {
-                    echo esc_html( human_time_diff($stats['last_generated'], current_time('timestamp')) );
-                    echo ' ' . esc_html__('ago', 'turnkey-directories');
+                    /* translators: %s: time span, e.g. "3 hours". */
+                    echo esc_html( sprintf( __('%s ago', 'turnkey-directories'), human_time_diff($stats['last_generated'], time()) ) );
                 } else {
                     esc_html_e('Never', 'turnkey-directories');
                 }
@@ -184,7 +185,7 @@ $gsc_sitemaps_url = $gsc_connected
                         <?php if ($gsc_connected) : ?>
                             <span class="tkd-sm-badge tkd-sm-badge-ok"><?php esc_html_e('Connected', 'turnkey-directories'); ?></span>
                         <?php else : ?>
-                            <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin.php?page=turnkeydir-wizard&step=2'), 'turnkeydir_wizard_step')); ?>" class="tkd-sm-badge tkd-sm-badge-off" style="text-decoration:none;"><?php esc_html_e('Set up', 'turnkey-directories'); ?></a>
+                            <a href="<?php echo esc_url(TURNKEYDIR_Installation_Wizard::instance()->get_step_url('google', array('return' => 'dashboard'))); ?>" class="tkd-sm-badge tkd-sm-badge-off" style="text-decoration:none;"><?php esc_html_e('Set up', 'turnkey-directories'); ?></a>
                         <?php endif; ?>
                     </span>
                 </div>
@@ -199,13 +200,9 @@ $gsc_sitemaps_url = $gsc_connected
                     </span>
                 </div>
                 <div class="tkd-sm-status-item">
-                    <span class="tkd-sm-status-key"><?php esc_html_e('Auto-regeneration', 'turnkey-directories'); ?></span>
+                    <span class="tkd-sm-status-key"><?php esc_html_e('Updates', 'turnkey-directories'); ?></span>
                     <span class="tkd-sm-status-val">
-                        <?php if ($stats['auto_regenerate']) : ?>
-                            <span class="tkd-sm-badge tkd-sm-badge-ok"><?php esc_html_e('Active', 'turnkey-directories'); ?></span>
-                        <?php else : ?>
-                            <span class="tkd-sm-badge tkd-sm-badge-off"><?php esc_html_e('Off', 'turnkey-directories'); ?></span>
-                        <?php endif; ?>
+                        <span class="tkd-sm-badge tkd-sm-badge-ok"><?php esc_html_e('Automatic', 'turnkey-directories'); ?></span>
                     </span>
                 </div>
                 <div class="tkd-sm-status-item">
@@ -214,28 +211,11 @@ $gsc_sitemaps_url = $gsc_connected
                         <?php
                         if ($stats['last_submitted']) {
                             $abs = date_i18n('M j, Y g:i A', $stats['last_submitted']);
-                            $rel = human_time_diff($stats['last_submitted'], current_time('timestamp')) . ' ' . esc_html__('ago', 'turnkey-directories');
+                            /* translators: %s: time span, e.g. "3 hours". */
+                            $rel = sprintf( __('%s ago', 'turnkey-directories'), human_time_diff($stats['last_submitted'], time()) );
                             echo '<span title="' . esc_attr($abs) . '">' . esc_html($rel) . '</span>';
                         } else {
                             esc_html_e('Never', 'turnkey-directories');
-                        }
-                        ?>
-                    </span>
-                </div>
-                <div class="tkd-sm-status-item">
-                    <span class="tkd-sm-status-key"><?php esc_html_e('Cache expires', 'turnkey-directories'); ?></span>
-                    <span class="tkd-sm-status-val">
-                        <?php
-                        if ($stats['last_generated']) {
-                            $expires = $stats['last_generated'] + (7 * DAY_IN_SECONDS);
-                            if ($expires > current_time('timestamp')) {
-                                /* translators: %s: dynamic value */
-                                printf( esc_html__('In %s', 'turnkey-directories'), esc_html( human_time_diff(current_time('timestamp'), $expires) ));
-                            } else {
-                                esc_html_e('Expired', 'turnkey-directories');
-                            }
-                        } else {
-                            esc_html_e('No cache', 'turnkey-directories');
                         }
                         ?>
                     </span>
@@ -255,9 +235,9 @@ $gsc_sitemaps_url = $gsc_connected
             <div class="tkd-sm-contents-row">
                 <div class="tkd-sm-contents-info">
                     <span class="dashicons dashicons-admin-home"></span>
-                    <span><?php esc_html_e('Directory Home Page', 'turnkey-directories'); ?></span>
+                    <span><?php esc_html_e('Directory Pages (niches, countries, states, cities)', 'turnkey-directories'); ?></span>
                 </div>
-                <span class="tkd-sm-contents-count">1</span>
+                <span class="tkd-sm-contents-count"><?php echo esc_html( number_format($stats['location_pages']) ); ?></span>
             </div>
             <div class="tkd-sm-contents-row">
                 <div class="tkd-sm-contents-info">
@@ -292,25 +272,6 @@ $gsc_sitemaps_url = $gsc_connected
                     </label>
                 </div>
             </div>
-
-            <div class="tkd-sm-stg-section">
-                <div class="tkd-sm-stg-heading">
-                    <span class="dashicons dashicons-update"></span>
-                    <?php esc_html_e('Generation', 'turnkey-directories'); ?>
-                </div>
-                <div class="tkd-sm-stg-rows">
-                    <label class="tkd-sm-stg-row">
-                        <div class="tkd-sm-stg-label">
-                            <span class="tkd-sm-stg-name"><?php esc_html_e('Auto-regenerate on changes', 'turnkey-directories'); ?></span>
-                            <span class="tkd-sm-stg-desc"><?php esc_html_e('Automatically rebuild the sitemap when listings are created, updated or deleted', 'turnkey-directories'); ?></span>
-                        </div>
-                        <div class="tkd-sm-toggle">
-                            <input type="checkbox" id="tkd-sm-set-autoregen" <?php checked(!empty($stats['auto_regenerate'])); ?> />
-                            <span class="tkd-sm-toggle-slider"></span>
-                        </div>
-                    </label>
-                </div>
-            </div>
         </div>
 
         <div class="tkd-sm-settings-footer">
@@ -325,7 +286,7 @@ $gsc_sitemaps_url = $gsc_connected
 </div>
 
 <?php
-wp_enqueue_script( 'turnkeydir-sitemap-tab', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-sitemap-tab.js', array( 'jquery' ), TURNKEYDIR_VERSION, true );
+wp_enqueue_script( 'turnkeydir-sitemap-tab', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-sitemap-tab.js', array( 'jquery' ), turnkeydir_asset_version( 'admin/js/turnkeydir-sitemap-tab.js' ), true );
 wp_add_inline_script( 'turnkeydir-sitemap-tab', 'window.turnkeydirSitemapTab = ' . wp_json_encode( array(
     'nonce'              => wp_create_nonce( 'turnkeydir_nonce' ),
     'confirmRegenerate'  => esc_html__( 'Regenerate the sitemap? This may take a moment for large directories.', 'turnkey-directories' ),

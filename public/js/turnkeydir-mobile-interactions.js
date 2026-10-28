@@ -4,6 +4,17 @@
  * Phase 6: Mobile & UI Enhancement
  */
 
+// Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+var tkdT = function (text) {
+    var dict = window.turnkeydirI18n;
+    var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+    var args = Array.prototype.slice.call(arguments, 1), i = 0;
+    return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+        var v = n ? args[n - 1] : args[i++];
+        return v === undefined ? m : String(v);
+    }) : out;
+};
+
 class TURNKEYDIRMobileEnhancements {
     constructor() {
         this.isTouch = 'ontouchstart' in window;
@@ -178,7 +189,7 @@ class TURNKEYDIRMobileEnhancements {
         this.scrollTrigger.innerHTML = `
             <button class="tkd-mobile-load-more" id="mobile-load-more-btn">
                 <i class="fas fa-plus"></i>
-                <span>Load More</span>
+                <span>${this.escapeHtml(tkdT('Load More'))}</span>
             </button>
         `;
         
@@ -214,7 +225,7 @@ class TURNKEYDIRMobileEnhancements {
         const originalText = loadBtn.querySelector('span').textContent;
         
         loadBtn.disabled = true;
-        loadBtn.querySelector('span').textContent = 'Loading...';
+        loadBtn.querySelector('span').textContent = tkdT('Loading...');
         loadBtn.querySelector('i').className = 'fas fa-spinner fa-spin';
         
         try {
@@ -234,7 +245,7 @@ class TURNKEYDIRMobileEnhancements {
                 this.hideLoadMoreButton();
             }
         } catch (error) {
-            this.showToast('Failed to load more businesses. Please try again.');
+            this.showToast(tkdT('Failed to load more businesses. Please try again.'));
         } finally {
             this.isLoading = false;
             loadBtn.disabled = false;
@@ -316,8 +327,8 @@ class TURNKEYDIRMobileEnhancements {
                         <a href="${this.getBusinessURL(business)}" target="_blank" rel="noopener" style="color: ${colors.textColor}; text-decoration: none;">
                             ${this.escapeHtml(business.business_name)}
                         </a>
-                        ${sponsored ? `<span class="tkd-sponsored-badge" style="background: ${colors.accentColor}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 8px;"><i class="fas fa-dollar-sign"></i> Sponsored</span>` : ''}
-                        ${claimed ? `<span class="tkd-claimed-badge" style="background: #2196F3; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 4px;">Claimed</span>` : ''}
+                        ${sponsored ? `<span class="tkd-sponsored-badge" style="background: ${colors.accentColor}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 8px;"><i class="fas fa-dollar-sign"></i> ${this.escapeHtml(tkdT('Sponsored'))}</span>` : ''}
+                        ${claimed ? `<span class="tkd-claimed-badge" style="background: #2196F3; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 4px;">${this.escapeHtml(tkdT('Claimed'))}</span>` : ''}
                     </h4>
                     ${rating > 0 ? this.generateRatingHTML(rating, reviews, colors.accentColor) : ''}
                 </div>
@@ -328,18 +339,18 @@ class TURNKEYDIRMobileEnhancements {
                 </div>
                 
                     <p class="tkd-business-description" style="color: ${textColorTertiary};">
-                    ${this.escapeHtml(this.truncateText(business.about || 'No description has been added for this business yet.', 20))}
+                    ${this.escapeHtml(this.truncateText(business.about || tkdT('No description has been added for this business yet.'), 20))}
                     </p>
                 
                 <div class="tkd-business-actions">
                     <button class="tkd-quick-view-btn tkd-view-business-btn" data-business-id="${business.id}" style="background: ${colors.accentColor}; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-size: 14px;">
                         <i class="fas fa-eye"></i>
-                        Quick View
+                        ${this.escapeHtml(tkdT('Quick View'))}
                     </button>
                     ${business.phone ? `
                         <a href="tel:${this.escapeHtml(business.phone)}" class="tkd-call-btn tkd-view-business-btn" style="background: rgba(${colors.accentR}, ${colors.accentG}, ${colors.accentB}, 0.8); color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 14px;">
                             <i class="fas fa-phone"></i>
-                            Call
+                            ${this.escapeHtml(tkdT('Call'))}
                         </a>
                     ` : ''}
                 </div>
@@ -349,12 +360,12 @@ class TURNKEYDIRMobileEnhancements {
                 ${business.phone ? `
                     <button class="tkd-mobile-swipe-action" data-action="call" data-phone="${this.escapeHtml(business.phone)}">
                         <i class="fas fa-phone"></i>
-                        <span>Call</span>
+                        <span>${this.escapeHtml(tkdT('Call'))}</span>
                     </button>
                 ` : ''}
                 <button class="tkd-mobile-swipe-action" data-action="view" data-business-id="${business.id}">
                     <i class="fas fa-eye"></i>
-                    <span>View</span>
+                    <span>${this.escapeHtml(tkdT('View'))}</span>
                 </button>
             </div>
         `;
@@ -382,8 +393,8 @@ class TURNKEYDIRMobileEnhancements {
         modal.innerHTML = `
             <div class="tkd-quick-view-content">
                 <div class="tkd-quick-view-header">
-                    <h3 class="tkd-quick-view-title">Business Details</h3>
-                    <button class="tkd-quick-view-close" aria-label="Close quick view">
+                    <h3 class="tkd-quick-view-title">${this.escapeHtml(tkdT('Business Details'))}</h3>
+                    <button class="tkd-quick-view-close" aria-label="${this.escapeHtml(tkdT('Close quick view'))}">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
@@ -440,7 +451,7 @@ class TURNKEYDIRMobileEnhancements {
                 business = await this.fetchBusinessDetails(businessId);
                 this.quickViewCache.set(businessId, business);
             } catch (error) {
-                this.showToast('Failed to load business details');
+                this.showToast(tkdT('Failed to load business details'));
                 return;
             }
         }
@@ -489,14 +500,14 @@ class TURNKEYDIRMobileEnhancements {
                     <div class="tkd-business-website">
                         <i class="fas fa-globe"></i>
                         <a href="${this.escapeUrl(business.site)}" target="_blank" rel="noopener noreferrer">
-                            Visit Website
+                            ${this.escapeHtml(tkdT('Visit Website'))}
                         </a>
                     </div>
                 ` : ''}
 
                 ${business.working_hours ? `
                     <div class="tkd-business-hours">
-                        <h4><i class="fas fa-clock"></i> Business Hours</h4>
+                        <h4><i class="fas fa-clock"></i> ${this.escapeHtml(tkdT('Business Hours'))}</h4>
                         <div class="tkd-hours-display">
                             ${this.formatBusinessHours(business.working_hours)}
                         </div>
@@ -509,12 +520,12 @@ class TURNKEYDIRMobileEnhancements {
             ${business.phone ? `
                 <a href="tel:${this.escapeHtml(business.phone)}" class="tkd-quick-view-call">
                     <i class="fas fa-phone"></i>
-                    Call Now
+                    ${this.escapeHtml(tkdT('Call Now'))}
                 </a>
             ` : ''}
             <a href="${this.escapeHtml(this.getBusinessURL(business))}" class="tkd-quick-view-details">
                 <i class="fas fa-eye"></i>
-                View Details
+                ${this.escapeHtml(tkdT('View Details'))}
             </a>
         `;
     }
@@ -530,13 +541,13 @@ class TURNKEYDIRMobileEnhancements {
 
         if (typeof hoursData === 'object') {
             const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-            const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            const dayNames = [tkdT('Mon'), tkdT('Tue'), tkdT('Wed'), tkdT('Thu'), tkdT('Fri'), tkdT('Sat'), tkdT('Sun')];
 
             return days.map((day, index) => {
-                const hours = hoursData[day] || 'Closed';
+                const hours = hoursData[day] || tkdT('Closed');
                 return `
                     <div class="tkd-hours-row">
-                        <span class="tkd-day">${dayNames[index]}</span>
+                        <span class="tkd-day">${this.escapeHtml(dayNames[index])}</span>
                         <span class="tkd-hours">${this.escapeHtml(hours)}</span>
                     </div>
                 `;
@@ -676,7 +687,12 @@ class TURNKEYDIRMobileEnhancements {
     }
     
     improveTouchTargets() {
+        // Added once; handleResize() calls this again on every resize.
+        if (document.getElementById('tkd-touch-targets')) {
+            return;
+        }
         const style = document.createElement('style');
+        style.id = 'tkd-touch-targets';
         style.textContent = `
             @media (max-width: 768px) {
                 .tkd-business-card .tkd-view-business-btn,
@@ -839,7 +855,7 @@ class TURNKEYDIRMobileEnhancements {
             try {
                 await navigator.share({
                     title: businessName,
-                    text: `Check out ${businessName}`,
+                    text: tkdT('Check out %s', businessName),
                     url: url
                 });
                 
@@ -860,7 +876,7 @@ class TURNKEYDIRMobileEnhancements {
     fallbackShare(url, businessName) {
         // Copy to clipboard
         this.copyToClipboard(url);
-        this.showToast('Link copied to clipboard!');
+        this.showToast(tkdT('Link copied to clipboard!'));
         
         this.trackEvent('business_share', {
             business_name: businessName,
@@ -965,7 +981,7 @@ class TURNKEYDIRMobileEnhancements {
         if (reviews > 0) {
             const colors = window.turnkeydirColors || { textR: 255, textG: 255, textB: 255 };
             const textColorSecondary = `rgba(${colors.textR}, ${colors.textG}, ${colors.textB}, 0.8)`;
-            html += `<span class="tkd-review-count" style="color: ${textColorSecondary};">(${reviews.toLocaleString()} reviews)</span>`;
+            html += `<span class="tkd-review-count" style="color: ${textColorSecondary};">${this.escapeHtml(tkdT('(%s reviews)', reviews.toLocaleString()))}</span>`;
         }
         
         html += '</div>';
@@ -1100,10 +1116,9 @@ class TURNKEYDIRMobileEnhancements {
     }
     
     bindEvents() {
-        // Global event delegation for dynamic content
-        document.addEventListener('click', this.handleGlobalClick.bind(this));
-        document.addEventListener('touchstart', this.handleGlobalTouch.bind(this), { passive: true });
-        
+        // Quick-view and share clicks are delegated in bindQuickViewEvents()
+        // and setupShareIntegration().
+
         // Resize handler
         window.addEventListener('resize', this.handleResize.bind(this));
         
@@ -1113,30 +1128,6 @@ class TURNKEYDIRMobileEnhancements {
                 this.handleResize();
             }, 100);
         });
-    }
-    
-    handleGlobalClick(e) {
-        // Handle various click events globally
-        
-        // Quick view buttons
-        if (e.target.closest('.tkd-quick-view-btn')) {
-            e.preventDefault();
-            const businessId = e.target.closest('.tkd-quick-view-btn').dataset.businessId;
-            this.showQuickView(businessId);
-        }
-        
-        // Share buttons
-        if (e.target.closest('.tkd-share-btn')) {
-            e.preventDefault();
-            this.shareBusinessListing(e.target.closest('.tkd-share-btn'));
-        }
-    }
-    
-    handleGlobalTouch(e) {
-        // Handle touch events globally
-        if (this.isTouch && e.target.closest('.tkd-business-card')) {
-            // Touch feedback will be handled by addTouchFeedback
-        }
     }
     
     handleResize() {
@@ -1151,29 +1142,6 @@ class TURNKEYDIRMobileEnhancements {
         if (this.isMobile) {
             this.improveTouchTargets();
         }
-    }
-    
-    destroy() {
-        // Cleanup method for when the component needs to be destroyed
-        if (this.scrollObserver) {
-            this.scrollObserver.disconnect();
-        }
-        
-        if (this.quickViewModal) {
-            this.quickViewModal.remove();
-        }
-        
-        if (this.scrollTrigger) {
-            this.scrollTrigger.remove();
-        }
-        
-        // Remove event listeners
-        document.removeEventListener('click', this.handleGlobalClick);
-        document.removeEventListener('touchstart', this.handleGlobalTouch);
-        window.removeEventListener('resize', this.handleResize);
-        
-        // Clear caches
-        this.quickViewCache.clear();
     }
 }
 

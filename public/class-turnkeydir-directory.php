@@ -42,42 +42,6 @@ class TURNKEYDIR_Directory {
      */
     private static $listing_count = [];
 
-    /**
-     * Display the directory page
-     */
-    public static function display_directory($template) {
-        global $wp_query;
-        
-        // Set page title
-        add_filter('document_title_parts', function($title_parts) {
-            $title_parts['title'] = 'Business Directory';
-            return $title_parts;
-        });
-        
-        // Get current page
-        $paged = get_query_var('paged') ? absint(get_query_var('paged')) : 1;
-        
-        // Get directory data using the cached function
-        $directory_data = self::get_paginated_listings($paged, 50);
-        
-        // Store directory data in query for template use
-        $wp_query->turnkeydir_directory = $directory_data;
-        
-        // Load template
-        $template_file = 'directory.php';
-        $template_path = locate_template($template_file);
-        
-        // Use plugin template if theme doesn't have one
-        if (!$template_path) {
-            $template_path = TURNKEYDIR_PLUGIN_DIR . 'public/templates/' . $template_file;
-        }
-        
-        if (file_exists($template_path)) {
-            return $template_path;
-        }
-        
-        return $template;
-    }
 
     /**
      * Get directory data for display
@@ -92,43 +56,6 @@ class TURNKEYDIR_Directory {
         return null;
     }
 
-    /**
-     * Get paginated directory listings
-     */
-    public static function get_paginated_listings($page = 1, $per_page = 50) {
-        $page = max(1, intval($page));
-        $offset = ($page - 1) * $per_page;
-        
-        // Use new TURNKEYDIR_Cache class with remember() pattern.
-        $cache_key = 'directory_page_' . $page . '_' . $per_page;
-
-        return TURNKEYDIR_Cache::remember($cache_key, function() use ($page, $per_page, $offset) {
-            global $wpdb;
-            $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-
-            // Get total count with optimization
-            $total_query = "SELECT COUNT(*) FROM $table_name";
-            $total_listings = $wpdb->get_var($total_query);
-
-            // Get listings for current page
-            $listings = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, business_name, business_niche, country, state, city, slug
-                 FROM $table_name
-                 ORDER BY business_name ASC
-                 LIMIT %d OFFSET %d",
-                $per_page, $offset
-            ));
-            
-            $total_pages = ceil($total_listings / $per_page);
-            
-            return array(
-                'listings' => $listings,
-                'paged' => $page,
-                'total_pages' => $total_pages,
-                'total_listings' => $total_listings
-            );
-        }, HOUR_IN_SECONDS);
-    }
 
     /**
      * Clear directory cache

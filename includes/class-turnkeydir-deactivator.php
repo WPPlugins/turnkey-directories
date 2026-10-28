@@ -40,6 +40,11 @@ class TURNKEYDIR_Deactivator {
         // The Pro add-on owns its search-engine verification-key lifecycle:
         // it removes its own site-root key on its own deactivation. The Free
         // engine ships none of that code, so there is nothing to clean here.
-        flush_rewrite_rules();
+
+        // Drop the stored rewrite rules; WordPress rebuilds them on the next
+        // request without this plugin. (flush_rewrite_rules() here would
+        // re-save the rules this request registered, keeping them alive
+        // after deactivation.)
+        delete_option('rewrite_rules');
     }
 }

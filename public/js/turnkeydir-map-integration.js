@@ -3,6 +3,17 @@
  * Provides map view toggle and visual browsing capabilities
  */
 
+// Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+var tkdT = function (text) {
+    var dict = window.turnkeydirI18n;
+    var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+    var args = Array.prototype.slice.call(arguments, 1), i = 0;
+    return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+        var v = n ? args[n - 1] : args[i++];
+        return v === undefined ? m : String(v);
+    }) : out;
+};
+
 class TURNKEYDIRMapIntegration {
     constructor() {
         this.mapVisible = false;
@@ -17,8 +28,13 @@ class TURNKEYDIRMapIntegration {
     }
     
     init() {
-        this.createMapToggle();
         this.createMapContainer();
+        // Only offer the map toggle where there is a results grid to swap
+        // for the map; elsewhere the button had nothing to switch to.
+        if (!this.mapContainer) {
+            return;
+        }
+        this.createMapToggle();
         this.bindEvents();
     }
     
@@ -31,16 +47,16 @@ class TURNKEYDIRMapIntegration {
             mapSection.innerHTML = `
                 <h4 class="tkd-mobile-filter-section-title">
                     <i class="fas fa-map"></i>
-                    View Type
+                    ${this.escapeHtml(tkdT('View Type'))}
                 </h4>
                 <div class="tkd-view-toggle-container">
                     <button class="tkd-view-toggle-btn active" data-view="list">
                         <i class="fas fa-list"></i>
-                        <span>List View</span>
+                        <span>${this.escapeHtml(tkdT('List View'))}</span>
                     </button>
                     <button class="tkd-view-toggle-btn" data-view="map">
                         <i class="fas fa-map-marked-alt"></i>
-                        <span>Map View</span>
+                        <span>${this.escapeHtml(tkdT('Map View'))}</span>
                     </button>
                 </div>
             `;
@@ -63,7 +79,7 @@ class TURNKEYDIRMapIntegration {
                 <div class="tkd-map-quick-toggle">
                     <button class="tkd-map-toggle-btn" id="quick-map-toggle">
                         <i class="fas fa-map"></i>
-                        <span>Map</span>
+                        <span>${this.escapeHtml(tkdT('Map'))}</span>
                     </button>
                 </div>
             `;
@@ -175,7 +191,7 @@ class TURNKEYDIRMapIntegration {
         const quickToggle = document.getElementById('quick-map-toggle');
         if (quickToggle) {
             quickToggle.classList.add('active');
-            quickToggle.innerHTML = '<i class="fas fa-list"></i><span>List</span>';
+            quickToggle.innerHTML = '<i class="fas fa-list"></i><span>' + this.escapeHtml(tkdT('List')) + '</span>';
         }
         
         // Initialize map if not already done
@@ -208,7 +224,7 @@ class TURNKEYDIRMapIntegration {
         const quickToggle = document.getElementById('quick-map-toggle');
         if (quickToggle) {
             quickToggle.classList.remove('active');
-            quickToggle.innerHTML = '<i class="fas fa-map"></i><span>Map</span>';
+            quickToggle.innerHTML = '<i class="fas fa-map"></i><span>' + this.escapeHtml(tkdT('Map')) + '</span>';
         }
         
         // Track analytics
@@ -243,13 +259,15 @@ class TURNKEYDIRMapIntegration {
         const defaultCenter = [40.7128, -74.0060]; // New York
         
         this.mapInstance = L.map(mapElement, {
-            zoomControl: false,
-            attributionControl: false
+            zoomControl: false
         }).setView(defaultCenter, 10);
+        this.mapInstance.attributionControl.setPrefix(false);
         
-        // Add tile layer
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: false
+        // Tile layer (attribution is required by the tile provider's terms)
+        const tiles = (window.turnkeydirMapTiles || { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19 });
+        L.tileLayer(tiles.url, {
+            attribution: tiles.attribution,
+            maxZoom: tiles.maxZoom
         }).addTo(this.mapInstance);
     }
     
@@ -327,7 +345,7 @@ class TURNKEYDIRMapIntegration {
         
         return {
             id: businessId,
-            name: nameElement ? nameElement.textContent.trim() : 'Unknown Business',
+            name: nameElement ? nameElement.textContent.trim() : tkdT('Unknown Business'),
             location: locationElement ? locationElement.textContent.trim() : '',
             rating: ratingElement ? parseFloat(ratingElement.textContent) : 0,
             lat: lat,
@@ -382,7 +400,7 @@ class TURNKEYDIRMapIntegration {
                 ` : ''}
                 <p class="tkd-map-location">${this.escapeHtml(business.location)}</p>
                 <div class="tkd-map-actions">
-                    <a href="${this.escapeHtml(business.url)}" class="tkd-map-view-btn">View Details</a>
+                    <a href="${this.escapeHtml(business.url)}" class="tkd-map-view-btn">${this.escapeHtml(tkdT('View Details'))}</a>
                 </div>
             </div>
         `;
@@ -489,10 +507,10 @@ class TURNKEYDIRMapIntegration {
             mapElement.innerHTML = `
                 <div class="tkd-map-error">
                     <i class="fas fa-exclamation-triangle"></i>
-                    <h4>Map Unavailable</h4>
-                    <p>Unable to load map. Please check your internet connection.</p>
+                    <h4>${this.escapeHtml(tkdT('Map Unavailable'))}</h4>
+                    <p>${this.escapeHtml(tkdT('Unable to load map. Please check your internet connection.'))}</p>
                     <button class="tkd-retry-map-btn" type="button">
-                        Retry
+                        ${this.escapeHtml(tkdT('Retry'))}
                     </button>
                 </div>
             `;
@@ -506,23 +524,7 @@ class TURNKEYDIRMapIntegration {
     trackEvent(eventName, eventData = {}) {
         // Analytics tracking
     }
-    
-    destroy() {
-        // Cleanup method
-        this.clearMarkers();
-        
-        if (this.mapInstance && this.mapInstance.remove) {
-            this.mapInstance.remove();
-        }
-        
-        if (this.mapContainer && this.mapContainer.parentNode) {
-            this.mapContainer.parentNode.removeChild(this.mapContainer);
-        }
-    }
 }
-
-// Add CSS styles for map integration
-
 
 // Initialize map integration when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {

@@ -59,24 +59,6 @@ class TURNKEYDIR_Admin_Listings {
         include TURNKEYDIR_PLUGIN_DIR . 'admin/partials/edit-listing.php';
     }
 
-    /**
-     * Get listings count
-     */
-    public function get_listings_count() {
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        // SECURITY NOTE: Static aggregate query, no user input - table name from constant
-        return $wpdb->get_var("SELECT COUNT(*) FROM $table_name");
-    }
 
-    /**
-     * Get edited listings count
-     */
-    public function get_edited_listings_count() {
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        // SECURITY NOTE: Static aggregate query, no user input - table name from constant
-        return $wpdb->get_var("SELECT COUNT(*) FROM $table_name WHERE is_edited = 1");
-    }
 }
 

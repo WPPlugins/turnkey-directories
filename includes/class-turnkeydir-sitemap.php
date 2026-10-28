@@ -1,22 +1,34 @@
 <?php
 
 /**
- * Sitemap Generation Class
- * Generates XML sitemap for all business listings
- * 
+ * XML and HTML sitemaps.
+ *
+ * The XML sitemap is a sitemap index pointing at files of up to 10,000
+ * URLs each (search engines accept at most 50,000 per file):
+ *
+ *   /turnkeydir-sitemap.xml                 index (always available)
+ *   /sitemap.xml                            same index, unless an SEO plugin
+ *                                           (Yoast, Rank Math, AIOSEO,
+ *                                           SEOPress, Jetpack) serves it
+ *   /turnkeydir-sitemap-pages-N.xml         niche, country, state and city
+ *                                           pages + the landing page
+ *   /turnkeydir-sitemap-listings-N.xml      business listings
+ *   /sitemap.html                           human-readable listing index
+ *
+ * Files are generated on request from the listings table (a single
+ * indexed query per file) and cached, so nothing is rebuilt when a listing
+ * is saved. Up to 3.1.3 the whole sitemap was one XML string stored in an
+ * autoloaded option (≈10 MB at 50,000 listings), rebuilt synchronously on
+ * every listing save, and it contained only listing URLs.
+ *
  * @since 2.0.0
  */
 // Exit if accessed directly (PR-19, audit Section 6 - WordPress.org Plugin Check requirement).
 if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
-// PR-20 (audit §6 — WP.org Plugin Check pass): the queries in this
-// file interpolate WordPress's ${wpdb}->prefix . 'turnkeydir_x' table
-// names directly into the SQL string. PCP cannot trace that
-// interpolation back to a constant safe value, so it raises false
-// positives for several rules. The actual user-supplied parameters
-// in every query are passed through ${wpdb}->prepare() with %s/%d
-// placeholders, so the queries are safe from injection.
+// The queries in this file interpolate $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+// every variable value goes through $wpdb->prepare().
 //
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared
 // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -27,6 +39,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 class TURNKEYDIR_Sitemap {
 
     /**
+     * URLs per sitemap file.
+     */
+    const URLS_PER_FILE = 10000;
+
+    /**
+     * Timestamp of the last listing change (non-autoloaded option).
+     */
+    const MODIFIED_OPTION = 'turnkeydir_sitemap_modified';
+
+    /**
      * Initialize sitemap functionality
      */
     public static function init() {
@@ -34,28 +56,34 @@ class TURNKEYDIR_Sitemap {
         add_action('init', array($instance, 'add_sitemap_rewrite_rule'));
         add_filter('query_vars', array($instance, 'register_query_vars'));
         add_action('template_redirect', array($instance, 'render_sitemap'), 0);
-        add_action('turnkeydir_listing_created', array($instance, 'regenerate_sitemap'));
-        // Saves fire 'turnkeydir_after_listing_update' (see TURNKEYDIR_Listing_Editor);
-        // 'turnkeydir_listing_updated' stays registered for add-ons that fire it.
-        add_action('turnkeydir_after_listing_update', array($instance, 'regenerate_sitemap'));
-        add_action('turnkeydir_listing_updated', array($instance, 'regenerate_sitemap'));
-        add_action('turnkeydir_listing_deleted', array($instance, 'regenerate_sitemap'));
+        add_filter('posts_pre_query', array(__CLASS__, 'skip_main_query'), 10, 2);
+        add_filter('pre_handle_404', array(__CLASS__, 'not_a_404'), 10, 2);
 
-        if (get_option('turnkeydir_sitemap_robots_txt', true)) {
-            add_filter('robots_txt', array($instance, 'add_sitemap_to_robots_txt'), 10, 2);
+        // Listing lifecycle: only record that the content changed.
+        foreach (array('turnkeydir_listing_created', 'turnkeydir_after_listing_update', 'turnkeydir_listing_updated', 'turnkeydir_listing_deleted', 'turnkeydir_after_listing_delete', 'turnkeydir_post_import_complete') as $hook) {
+            add_action($hook, array($instance, 'regenerate_sitemap'));
         }
+
+        add_filter('robots_txt', array($instance, 'add_sitemap_to_robots_txt'), 10, 2);
+
+        // List our sitemap files in the SEO plugins' own sitemap index.
+        add_filter('wpseo_sitemap_index', array(__CLASS__, 'seo_plugin_index_entries'));
+        add_filter('rank_math/sitemap/index', array(__CLASS__, 'seo_plugin_index_entries'));
 
         return $instance;
     }
 
     /**
-     * Add sitemap URL to WordPress robots.txt output.
-     * This is the primary method search engines use to discover sitemaps
-     * since Google deprecated the ping endpoint.
+     * Add the sitemap index to robots.txt (the way search engines discover
+     * sitemaps since Google and Bing retired their ping endpoints).
+     *
+     * @param string $output robots.txt content.
+     * @param bool   $public Whether the site is public.
+     * @return string
      */
     public function add_sitemap_to_robots_txt($output, $public) {
-        if ($public) {
-            $sitemap_url = home_url('/sitemap.xml');
+        if ($public && get_option('turnkeydir_sitemap_robots_txt', true)) {
+            $sitemap_url = self::index_url();
             if (strpos($output, $sitemap_url) === false) {
                 $output .= "\nSitemap: " . esc_url($sitemap_url) . "\n";
             }
@@ -72,298 +100,422 @@ class TURNKEYDIR_Sitemap {
     }
 
     /**
-     * Add rewrite rules for sitemap (HTML and XML)
+     * Rewrite rules for the sitemap URLs. /sitemap.xml is only claimed when
+     * no SEO plugin serves it (a 'top' rule would otherwise hide theirs).
      */
     public function add_sitemap_rewrite_rule() {
-        // Add rewrite rule for sitemap.xml (XML only)
-        add_rewrite_rule('^sitemap\.xml/?$', 'index.php?turnkeydir_sitemap=xml', 'top');
-        // Add rewrite rule for sitemap.html (HTML view)
-        add_rewrite_rule('^sitemap\.html/?$', 'index.php?turnkeydir_sitemap=html', 'top');
-        
-        // Flush rewrite rules if needed (only once)
-        if (get_option('turnkeydir_sitemap_flush_rules', false)) {
-            flush_rewrite_rules(false);
-            delete_option('turnkeydir_sitemap_flush_rules');
+        if (self::owns_sitemap_xml()) {
+            add_rewrite_rule('^sitemap\.xml$', 'index.php?turnkeydir_sitemap=index', 'top');
         }
+        add_rewrite_rule('^turnkeydir-sitemap\.xml$', 'index.php?turnkeydir_sitemap=index', 'top');
+        add_rewrite_rule('^turnkeydir-sitemap-(listings|pages)-([0-9]+)\.xml$', 'index.php?turnkeydir_sitemap=$matches[1]-$matches[2]', 'top');
+        add_rewrite_rule('^sitemap\.html$', 'index.php?turnkeydir_sitemap=html', 'top');
     }
 
     /**
-     * Render sitemap XML or HTML view
-     * Must run BEFORE dynamic routing to avoid conflicts
+     * Whether this plugin answers /sitemap.xml.
+     *
+     * @return bool
      */
-    public function render_sitemap() {
-        // Check request URI FIRST (before query vars, as it's more reliable)
-        $request_uri = turnkeydir_request_uri();
-        $request_path = wp_parse_url($request_uri, PHP_URL_PATH);
-        $sitemap_type = false;
-        
-        // Check for sitemap.xml (XML only)
-        if ($request_path === '/sitemap.xml' || $request_path === '/sitemap.xml/') {
-            $sitemap_type = 'xml';
-        }
-        // Check for sitemap.html (HTML view)
-        elseif ($request_path === '/sitemap.html' || $request_path === '/sitemap.html/') {
-            $sitemap_type = 'html';
-        }
-        
-        // Also check query var (for rewrite rules)
-        if (!$sitemap_type) {
-            $sitemap_request = get_query_var('turnkeydir_sitemap');
-            if ($sitemap_request === 'xml' || $sitemap_request === 'html') {
-                $sitemap_type = $sitemap_request;
-            }
-            // Legacy support: turnkeydir_sitemap=1 means XML (for bots)
-            elseif (!empty($sitemap_request) && $sitemap_request == '1') {
-                $sitemap_type = 'xml';
-            }
-        }
-        
-        // Check GET parameter (fallback)
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-        if (!$sitemap_type && isset($_GET['turnkeydir_sitemap'])) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-            $sitemap_request = sanitize_text_field( wp_unslash( $_GET['turnkeydir_sitemap'] ) );
-            if ($sitemap_request === 'xml' || $sitemap_request === 'html') {
-                $sitemap_type = $sitemap_request;
-            }
-        }
-        
-        // Legacy: format=xml parameter
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-        if (!$sitemap_type && isset($_GET['format']) && $_GET['format'] === 'xml') {
-            $sitemap_type = 'xml';
-        }
-        
-        if (!$sitemap_type) {
-            return;
+    public static function owns_sitemap_xml() {
+        $other_provider = defined('WPSEO_VERSION')
+            || class_exists('RankMath')
+            || defined('AIOSEO_VERSION')
+            || defined('SEOPRESS_VERSION')
+            || (class_exists('Jetpack') && method_exists('Jetpack', 'is_module_active') && Jetpack::is_module_active('sitemaps'));
+
+        /**
+         * Filters whether TurnKey Directories serves /sitemap.xml.
+         *
+         * @since 3.1.4
+         * @param bool $serve True when no known SEO plugin serves it.
+         */
+        return (bool) apply_filters('turnkeydir_serve_sitemap_xml', !$other_provider);
+    }
+
+    /**
+     * Public URL of the sitemap index.
+     *
+     * @return string
+     */
+    public static function index_url() {
+        return self::owns_sitemap_xml() ? home_url('/sitemap.xml') : home_url('/turnkeydir-sitemap.xml');
+    }
+
+    /**
+     * URL of one sitemap file.
+     *
+     * @param string $type 'pages' or 'listings'.
+     * @param int    $n    1-based file number.
+     * @return string
+     */
+    public static function file_url($type, $n) {
+        return home_url('/turnkeydir-sitemap-' . $type . '-' . (int) $n . '.xml');
+    }
+
+    /**
+     * The requested sitemap, or null.
+     *
+     * @return array|null array(type, n) with type 'index', 'pages',
+     *                    'listings' or 'html'.
+     */
+    private function requested_sitemap() {
+        $path      = trim((string) wp_parse_url(turnkeydir_request_uri(), PHP_URL_PATH), '/');
+        $home_path = trim((string) wp_parse_url(home_url(), PHP_URL_PATH), '/');
+        if ('' !== $home_path && 0 === strpos($path . '/', $home_path . '/')) {
+            $path = ltrim(substr($path, strlen($home_path)), '/');
         }
 
-        // Render based on type
-        if ($sitemap_type === 'xml') {
-            $this->render_sitemap_xml();
-        } else {
-            $this->render_sitemap_html();
+        if ('sitemap.xml' === $path) {
+            return self::owns_sitemap_xml() ? array('index', 0) : null;
         }
+        if ('turnkeydir-sitemap.xml' === $path) {
+            return array('index', 0);
+        }
+        if (preg_match('#^turnkeydir-sitemap-(listings|pages)-([0-9]+)\.xml$#', $path, $m)) {
+            return array($m[1], (int) $m[2]);
+        }
+        if ('sitemap.html' === $path) {
+            return array('html', 0);
+        }
+
+        // Query var (plain permalinks, or the rewrite rules above).
+        $var = (string) get_query_var('turnkeydir_sitemap');
+        if (in_array($var, array('index', 'xml', '1'), true)) {
+            return array('index', 0);
+        }
+        if ('html' === $var) {
+            return array('html', 0);
+        }
+        if (preg_match('#^(listings|pages)-([0-9]+)$#', $var, $m)) {
+            return array($m[1], (int) $m[2]);
+        }
+        return null;
+    }
+
+    /**
+     * Skip the (unused) main posts query on sitemap requests.
+     *
+     * @param array|null $posts Short-circuit value.
+     * @param WP_Query   $query Query.
+     * @return array|null
+     */
+    public static function skip_main_query($posts, $query) {
+        if ($query instanceof WP_Query && $query->is_main_query() && '' !== (string) $query->get('turnkeydir_sitemap')) {
+            return array();
+        }
+        return $posts;
+    }
+
+    /**
+     * Sitemap requests are not 404s (the main query is skipped).
+     *
+     * @param bool     $preempt Whether to short-circuit.
+     * @param WP_Query $query   Main query.
+     * @return bool
+     */
+    public static function not_a_404($preempt, $query) {
+        if ($query instanceof WP_Query && '' !== (string) $query->get('turnkeydir_sitemap')) {
+            return true;
+        }
+        return $preempt;
+    }
+
+    /**
+     * Render the requested sitemap.
+     */
+    public function render_sitemap() {
+        $requested = $this->requested_sitemap();
+        if (!$requested) {
+            return;
+        }
+        list($type, $n) = $requested;
+
+        if ('html' === $type) {
+            $this->render_sitemap_html();
+            exit;
+        }
+
+        if ('index' === $type) {
+            $xml = self::build_index();
+        } else {
+            $xml = self::build_file($type, $n);
+            if (null === $xml) {
+                // No such file: a real 404 (not a redirect guess).
+                global $wp_query;
+                $wp_query->set_404();
+                status_header(404);
+                nocache_headers();
+                add_filter('redirect_canonical', '__return_false');
+                return;
+            }
+        }
+
+        $modified = self::last_modified();
+        if (!headers_sent()) {
+            header_remove('Expires');
+            header_remove('Pragma');
+        }
+        status_header(200);
+        header('Content-Type: application/xml; charset=utf-8');
+        header('X-Robots-Tag: noindex, follow');
+        header('Cache-Control: public, max-age=3600');
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $modified) . ' GMT');
+
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- compared as a date only.
+        $since = isset($_SERVER['HTTP_IF_MODIFIED_SINCE']) ? strtotime(wp_unslash($_SERVER['HTTP_IF_MODIFIED_SINCE'])) : false;
+        if ($since && $since >= $modified) {
+            status_header(304);
+            exit;
+        }
+
+        echo $xml; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- XML built with esc_url()/esc_xml()-safe values.
         exit;
     }
 
     /**
      * Render sitemap as formatted HTML page
-     * Completely server-side, no AJAX, no loading screens, no JavaScript
      */
     private function render_sitemap_html() {
-        // Stop WordPress from processing further - prevent theme, plugins, etc.
         status_header(200);
         header('Content-Type: text/html; charset=utf-8');
-        nocache_headers();
-        
+
         // Prevent any other hooks from running
         remove_all_actions('wp_head');
         remove_all_actions('wp_footer');
         remove_all_actions('wp_enqueue_scripts');
-        
-        // Get statistics
+
         $stats = self::get_statistics();
-        
-        // Get URLs for display (paginated) - server-side only
+
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-        $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+        $page = isset($_GET['page']) ? max(1, min(10000, intval($_GET['page']))) : 1;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
         $per_page = isset($_GET['per_page']) ? max(20, min(100, intval($_GET['per_page']))) : 50;
         $urls_data = self::get_urls($page, $per_page, '');
-        
-        // Ensure we have valid data
-        if (!is_array($urls_data)) {
-            $urls_data = array('urls' => array(), 'total' => 0, 'page' => 1, 'per_page' => $per_page, 'total_pages' => 1);
-        }
-        
-        // Ensure stats is valid
-        if (!is_array($stats)) {
-            $stats = array('total_urls' => 0, 'last_generated' => 0);
-        }
-        
+
         $template_path = TURNKEYDIR_PLUGIN_DIR . 'public/templates/sitemap-html.php';
         if (file_exists($template_path)) {
             include $template_path;
-        } else {
-            // Fallback if template doesn't exist
-            echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sitemap</title></head><body>';
-            echo '<h1>Sitemap</h1><p>Template file not found at: ' . esc_html($template_path) . '</p>';
-            echo '</body></html>';
         }
     }
 
     /**
-     * Render sitemap as XML
+     * The sitemap index XML.
+     *
+     * @return string
      */
-    private function render_sitemap_xml() {
-        // Stop WordPress from processing further
-        status_header(200);
-        header('Content-Type: application/xml; charset=utf-8');
-        header('X-Robots-Tag: noindex');
-        nocache_headers();
-        
-        // Prevent any other hooks from running
-        remove_all_actions('wp_head');
-        remove_all_actions('wp_footer');
-        remove_all_actions('wp_enqueue_scripts');
-        
-        // Allow browser caching for sitemap (but check server-side cache first)
-        $last_generated = get_option('turnkeydir_sitemap_last_generated', 0);
-        if ($last_generated) {
-            header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $last_generated) . ' GMT');
-            header('Cache-Control: public, max-age=3600'); // Cache for 1 hour
+    public static function build_index() {
+        $xml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $xml .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach (self::files() as $file) {
+            $xml .= "\t<sitemap>\n";
+            $xml .= "\t\t<loc>" . esc_url(self::file_url($file['type'], $file['n'])) . "</loc>\n";
+            if (!empty($file['lastmod'])) {
+                $xml .= "\t\t<lastmod>" . gmdate('c', (int) $file['lastmod']) . "</lastmod>\n";
+            }
+            $xml .= "\t</sitemap>\n";
         }
-        
-        // Try to get cached sitemap first (this should be fast)
-        $cached = self::get_cached_sitemap();
-        if ($cached !== false) {
-            // PR-21: $cached is the previously-generated sitemap XML body
-            // (Content-Type: application/xml). Escaping it as HTML would
-            // corrupt the XML payload. Safe to emit verbatim.
-            echo $cached; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cached XML payload
-            exit;
-        }
-
-        // If no cache, generate new sitemap (this will be slow on first load)
-        // But it will be cached for subsequent requests
-        $sitemap = self::generate_sitemap();
-        // PR-21: same as above — sitemap XML body, not HTML.
-        echo $sitemap; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- generated XML payload
-        exit;
+        $xml .= '</sitemapindex>';
+        return $xml;
     }
 
     /**
-     * Generate sitemap XML
-     * Optimized for large datasets using chunked processing
-     * 
-     * @return string Sitemap XML
+     * One sitemap file's XML, or null when it doesn't exist.
+     *
+     * @param string $type 'pages' or 'listings'.
+     * @param int    $n    1-based file number.
+     * @return string|null
      */
-    public static function generate_sitemap() {
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        // Start building XML
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        
-        // Add directory main page
-        $directory_slug = get_option('turnkeydir_directory_slug', 'directory');
-        $xml .= self::sitemap_url(home_url('/' . $directory_slug . '/'), time(), 'weekly', '1.0');
-        
-        // Process listings in chunks to avoid memory issues with large datasets
-        $chunk_size = 1000; // Process 1000 at a time
-        $offset = 0;
-        $processed = 0;
-        
-        // Get total count first (for progress tracking if needed)
-        // SECURITY NOTE: Static aggregate query, no user input - table name from constant
-        $total_count = $wpdb->get_var("SELECT COUNT(*) FROM $table_name");
+    public static function build_file($type, $n) {
+        $n = (int) $n;
+        if ($n < 1) {
+            return null;
+        }
 
-        // Process in chunks
-        while (true) {
-            // Get chunk of listings
-            $listings = $wpdb->get_results($wpdb->prepare(
-                "SELECT id, slug, updated_at FROM $table_name ORDER BY id ASC LIMIT %d OFFSET %d",
-                $chunk_size,
-                $offset
+        $entries = array();
+        if ('pages' === $type) {
+            $entries = array_slice(self::location_urls(), ($n - 1) * self::URLS_PER_FILE, self::URLS_PER_FILE);
+        } elseif ('listings' === $type) {
+            global $wpdb;
+            $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT id, slug, updated_at FROM {$table_name}
+                 WHERE slug IS NOT NULL AND slug != ''
+                 ORDER BY id ASC LIMIT %d OFFSET %d",
+                self::URLS_PER_FILE,
+                ($n - 1) * self::URLS_PER_FILE
             ));
-            
-            // If no more listings, break
-            if (empty($listings)) {
-                break;
-            }
-            
-            // Process this chunk
-            foreach ($listings as $listing) {
-                $url = home_url('/' . $listing->slug . '/');
-                $lastmod = !empty($listing->updated_at) ? strtotime($listing->updated_at) : time();
-                $xml .= self::sitemap_url($url, $lastmod, 'weekly', '0.8');
-                $processed++;
-            }
-            
-            // Move to next chunk
-            $offset += $chunk_size;
-            
-            // If we got fewer results than chunk size, we're done
-            if (count($listings) < $chunk_size) {
-                break;
-            }
-            
-            // Prevent timeout on very large datasets by allowing script
-            // to continue. PCP discourages set_time_limit but it is the
-            // only reliable way to keep large-directory sitemap builds
-            // from getting killed by shared-host max_execution_time.
-            if (function_exists('set_time_limit')) {
-                // Reset time limit for each chunk.
-                @set_time_limit(30); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- needed for large sitemaps
+            foreach ((array) $rows as $row) {
+                $entries[] = array(
+                    'url'     => TURNKEYDIR_Listing::get_listing_permalink($row),
+                    'lastmod' => !empty($row->updated_at) ? strtotime($row->updated_at . ' UTC') : 0,
+                );
             }
         }
-        
+
+        if (empty($entries)) {
+            return null;
+        }
+
+        $xml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        foreach ($entries as $entry) {
+            $xml .= "\t<url>\n\t\t<loc>" . esc_url($entry['url']) . "</loc>\n";
+            if (!empty($entry['lastmod'])) {
+                $xml .= "\t\t<lastmod>" . gmdate('c', (int) $entry['lastmod']) . "</lastmod>\n";
+            }
+            $xml .= "\t</url>\n";
+        }
         $xml .= '</urlset>';
-        
-        // Cache the sitemap (this might be large, but it's stored in options table)
-        // For very large sitemaps, consider using transients with longer expiration
-        update_option('turnkeydir_sitemap_cache', $xml);
-        update_option('turnkeydir_sitemap_last_generated', time());
-        update_option('turnkeydir_sitemap_total_urls', $processed + 1); // +1 for directory page
-        
         return $xml;
     }
 
     /**
-     * Generate sitemap URL entry
-     * 
-     * @param string $url URL
-     * @param int $lastmod Last modified timestamp
-     * @param string $changefreq Change frequency
-     * @param string $priority Priority
-     * @return string URL entry XML
+     * The sitemap files: pages first, then listings.
+     *
+     * @return array[] Each: type, n, lastmod.
      */
-    private static function sitemap_url($url, $lastmod, $changefreq, $priority) {
-        $xml = "\t<url>\n";
-        $xml .= "\t\t<loc>" . esc_url($url) . "</loc>\n";
-        $xml .= "\t\t<lastmod>" . wp_date('c', $lastmod) . "</lastmod>\n";
-        $xml .= "\t\t<changefreq>" . $changefreq . "</changefreq>\n";
-        $xml .= "\t\t<priority>" . $priority . "</priority>\n";
-        $xml .= "\t</url>\n";
+    public static function files() {
+        return TURNKEYDIR_Cache::remember('sitemap_files', function () {
+            global $wpdb;
+            $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+            $files     = array();
+            $locations = self::location_urls();
+            $pages     = (int) ceil(count($locations) / self::URLS_PER_FILE);
+            $newest    = 0;
+            foreach ($locations as $location) {
+                $newest = max($newest, (int) $location['lastmod']);
+            }
+            for ($i = 1; $i <= $pages; $i++) {
+                $files[] = array('type' => 'pages', 'n' => $i, 'lastmod' => $newest);
+            }
+
+            $count = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table_name} WHERE slug IS NOT NULL AND slug != ''");
+            $chunks = (int) ceil($count / self::URLS_PER_FILE);
+            for ($i = 1; $i <= $chunks; $i++) {
+                $lastmod = $wpdb->get_var($wpdb->prepare(
+                    "SELECT MAX(updated_at) FROM (
+                        SELECT updated_at FROM {$table_name}
+                        WHERE slug IS NOT NULL AND slug != ''
+                        ORDER BY id ASC LIMIT %d OFFSET %d
+                     ) AS chunk",
+                    self::URLS_PER_FILE,
+                    ($i - 1) * self::URLS_PER_FILE
+                ));
+                $files[] = array('type' => 'listings', 'n' => $i, 'lastmod' => $lastmod ? strtotime($lastmod . ' UTC') : 0);
+            }
+            return $files;
+        }, 12 * HOUR_IN_SECONDS);
+    }
+
+    /**
+     * Directory pages: the landing page plus every niche, niche/country,
+     * niche/country/state and niche/country/state/city page that has
+     * listings — the same addresses the directory links to.
+     *
+     * @return array[] Each: url, lastmod.
+     */
+    public static function location_urls() {
+        // Grows with the number of locations: memory/object cache only.
+        return TURNKEYDIR_Cache::remember('sitemap_locations', function () {
+            global $wpdb;
+            $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+            $rows = $wpdb->get_results(
+                "SELECT business_niche AS n, country AS c, state AS s, city AS ci, MAX(updated_at) AS m
+                 FROM {$table_name}
+                 WHERE business_niche IS NOT NULL AND business_niche != ''
+                 GROUP BY business_niche, country, state, city"
+            );
+
+            // The landing page stands in for its niche's root page.
+            $landing_url   = class_exists('TURNKEYDIR_Router') ? TURNKEYDIR_Router::landing_page_url() : '';
+            $landing_niche = sanitize_title((string) get_option('turnkeydir_niche_page_category', ''));
+
+            $paths = array();
+            foreach ((array) $rows as $row) {
+                $lastmod  = !empty($row->m) ? strtotime($row->m . ' UTC') : 0;
+                $segments = array();
+                foreach (array($row->n, $row->c, $row->s, $row->ci) as $value) {
+                    $segment = sanitize_title((string) $value);
+                    if ('' === $segment) {
+                        break;
+                    }
+                    $segments[] = $segment;
+                    $path       = implode('/', $segments);
+                    $paths[$path] = isset($paths[$path]) ? max($paths[$path], $lastmod) : $lastmod;
+                }
+            }
+            ksort($paths);
+
+            $urls = array();
+            if ($landing_url) {
+                $urls[] = array('url' => $landing_url, 'lastmod' => $landing_niche && isset($paths[$landing_niche]) ? $paths[$landing_niche] : 0);
+            }
+            foreach ($paths as $path => $lastmod) {
+                if ($landing_url && $path === $landing_niche) {
+                    continue;
+                }
+                $urls[] = array('url' => home_url(user_trailingslashit($path)), 'lastmod' => $lastmod);
+            }
+            return $urls;
+        }, 12 * HOUR_IN_SECONDS, false);
+    }
+
+    /**
+     * <sitemap> entries for Yoast / Rank Math's sitemap index.
+     *
+     * @param string $xml Extra index entries.
+     * @return string
+     */
+    public static function seo_plugin_index_entries($xml) {
+        foreach (self::files() as $file) {
+            $xml .= '<sitemap><loc>' . esc_url(self::file_url($file['type'], $file['n'])) . '</loc>';
+            if (!empty($file['lastmod'])) {
+                $xml .= '<lastmod>' . gmdate('c', (int) $file['lastmod']) . '</lastmod>';
+            }
+            $xml .= "</sitemap>\n";
+        }
         return $xml;
     }
 
     /**
-     * Regenerate sitemap (called on listing changes)
+     * When the listings last changed (for Last-Modified / "Last updated").
+     *
+     * @return int
+     */
+    private static function last_modified() {
+        $modified = (int) get_option(self::MODIFIED_OPTION, 0);
+        return $modified > 0 ? $modified : time();
+    }
+
+    /**
+     * Record that listings changed (hooked on the listing lifecycle).
+     * Nothing is rebuilt here: files are generated on request.
      */
     public function regenerate_sitemap() {
-        // Bulk operations (multi-delete) fire the lifecycle hook once per
-        // listing; regenerating the whole sitemap once per request suffices.
-        static $regenerated_this_request = false;
-
-        delete_option('turnkeydir_sitemap_cache');
-        wp_cache_delete('turnkeydir_sitemap_total_count', 'turnkeydir_sitemap');
-
-        if (!$regenerated_this_request && get_option('turnkeydir_sitemap_auto_regenerate', true)) {
-            self::generate_sitemap();
-            $regenerated_this_request = true;
+        static $done = false;
+        if ($done) {
+            return;
         }
+        $done = true;
+        update_option(self::MODIFIED_OPTION, time(), false);
     }
 
     /**
-     * Get cached sitemap
-     * 
-     * @return string|false Cached sitemap or false
+     * Refresh the sitemap now (Settings button, setup wizard). Kept for
+     * back-compat: returns the index XML.
+     *
+     * @return string
      */
-    public static function get_cached_sitemap() {
-        $cache = get_option('turnkeydir_sitemap_cache', '');
-        $last_generated = get_option('turnkeydir_sitemap_last_generated', 0);
-        
-        // Cache for 7 days (sitemaps don't need to be regenerated that often)
-        // Only regenerate when listings are added/updated/deleted
-        if (!empty($cache) && (time() - $last_generated) < (7 * DAY_IN_SECONDS)) {
-            return $cache;
-        }
-        
-        return false;
+    public static function generate_sitemap() {
+        TURNKEYDIR_Cache::delete('sitemap_files');
+        TURNKEYDIR_Cache::delete('sitemap_locations');
+        update_option(self::MODIFIED_OPTION, time(), false);
+        return self::build_index();
     }
+
 
     /**
      * Submit sitemap to search engines and return per-engine results.
@@ -397,210 +549,110 @@ class TURNKEYDIR_Sitemap {
             'link_label' => __('Open Google Search Console', 'turnkey-directories'),
         );
 
-        update_option('turnkeydir_sitemap_last_submitted', time());
+        update_option('turnkeydir_sitemap_last_submitted', time(), false);
         return $results;
     }
 
     /**
      * Get sitemap statistics
-     * 
+     *
      * @return array Statistics array
      */
     public static function get_statistics() {
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-
-        $total_listings = $wpdb->get_var("SELECT COUNT(*) FROM $table_name");
-        $total_urls = $total_listings + 1;
-        $last_generated = get_option('turnkeydir_sitemap_last_generated', 0);
-        $last_submitted = get_option('turnkeydir_sitemap_last_submitted', 0);
-
-        $sitemap_xml = get_option('turnkeydir_sitemap_cache', '');
-        $sitemap_size = !empty($sitemap_xml) ? strlen($sitemap_xml) : 0;
+        $files     = self::files();
+        $locations = count(self::location_urls());
+        $listings  = self::listing_count();
 
         return array(
-            'total_urls'       => $total_urls,
-            'total_listings'   => $total_listings,
-            'last_generated'   => $last_generated,
-            'last_submitted'   => $last_submitted,
-            'sitemap_size'     => $sitemap_size,
-            'sitemap_url'      => home_url('/sitemap.xml'),
+            'total_urls'       => $listings + $locations,
+            'total_listings'   => $listings,
+            'location_pages'   => $locations,
+            'sitemap_files'    => count($files),
+            'last_generated'   => self::last_modified(),
+            'last_submitted'   => (int) get_option('turnkeydir_sitemap_last_submitted', 0),
+            'sitemap_url'      => self::index_url(),
             'sitemap_html_url' => home_url('/sitemap.html'),
             'robots_txt'       => get_option('turnkeydir_sitemap_robots_txt', true),
-            'auto_regenerate'  => get_option('turnkeydir_sitemap_auto_regenerate', true),
+            'auto_regenerate'  => true,
         );
     }
 
     /**
-     * Get sitemap URLs with pagination
-     * OPTIMIZED: Uses cached count to avoid slow COUNT(*) queries
-     * 
-     * @param int $page Page number (1-based)
-     * @param int $per_page Items per page
-     * @param string $search Search term
-     * @return array URLs array with pagination info
+     * Number of listings with an address (cached).
+     *
+     * @return int
+     */
+    private static function listing_count() {
+        return (int) TURNKEYDIR_Cache::remember('sitemap_listing_count', function () {
+            global $wpdb;
+            $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+            return (int) $wpdb->get_var("SELECT COUNT(*) FROM {$table_name} WHERE slug IS NOT NULL AND slug != ''");
+        }, HOUR_IN_SECONDS);
+    }
+
+    /**
+     * Listing URLs for the HTML sitemap, alphabetical, paginated.
+     *
+     * @param int    $page     Page number (1-based).
+     * @param int    $per_page Items per page.
+     * @param string $search   Search term (matches name or address).
+     * @return array urls, total, page, per_page, total_pages.
      */
     public static function get_urls($page = 1, $per_page = 20, $search = '') {
         global $wpdb;
         $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        $urls = array();
-        $directory_slug = get_option('turnkeydir_directory_slug', 'directory');
-        $directory_url = home_url('/' . $directory_slug . '/');
-        
-        // Build the escaped search term once; both the count query below and
-        // the paginated listing query further down consume it through their
-        // own single $wpdb->prepare() call (no pre-prepared SQL fragments).
-        if (!empty($search)) {
-            $search_escaped = '%' . $wpdb->esc_like($search) . '%';
+        $page       = max(1, (int) $page);
+        $per_page   = max(1, min(100, (int) $per_page));
+        $offset     = ($page - 1) * $per_page;
+
+        $where  = "slug IS NOT NULL AND slug != ''";
+        $params = array();
+        if ('' !== (string) $search) {
+            $like     = '%' . $wpdb->esc_like((string) $search) . '%';
+            $where   .= ' AND (slug LIKE %s OR business_name LIKE %s)';
+            $params[] = $like;
+            $params[] = $like;
         }
-        
-        // OPTIMIZATION: Use cached total count instead of COUNT(*) query
-        // This avoids slow COUNT(*) on tables with 50,000+ rows
-        $cache_key = 'turnkeydir_sitemap_total_count' . (empty($search) ? '' : '_' . md5($search));
-        $total_listings = wp_cache_get($cache_key, 'turnkeydir_sitemap');
-        
-        if ($total_listings === false) {
-            // Only do COUNT(*) if not cached (cache expires when listings change)
-            // For empty search, try to use stored total from sitemap generation
-            if (empty($search)) {
-                $stored_total = get_option('turnkeydir_sitemap_total_urls', false);
-                if ($stored_total !== false) {
-                    // Subtract 1 for directory page
-                    $total_listings = max(0, $stored_total - 1);
-                } else {
-                    // SECURITY NOTE: Static aggregate query, no user input
-                    $total_listings = $wpdb->get_var("SELECT COUNT(*) FROM $table_name");
-                }
-            } else {
-                $total_listings = $wpdb->get_var($wpdb->prepare(
-                    "SELECT COUNT(*) FROM {$table_name} WHERE slug LIKE %s OR business_name LIKE %s",
-                    $search_escaped,
-                    $search_escaped
-                ));
+
+        $fetch = function () use ($wpdb, $table_name, $where, $params, $per_page, $offset) {
+            $total = $params
+                // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders -- the %s placeholders are in $where.
+                ? (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$table_name} WHERE {$where}", $params))
+                : self::listing_count();
+
+            // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders -- the %s placeholders are in $where.
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT id, slug, business_name, updated_at FROM {$table_name}
+                 WHERE {$where} ORDER BY business_name ASC, id ASC LIMIT %d OFFSET %d",
+                array_merge($params, array($per_page, $offset))
+            ));
+
+            $urls = array();
+            foreach ((array) $rows as $row) {
+                $urls[] = array(
+                    'url'        => TURNKEYDIR_Listing::get_listing_permalink($row),
+                    'title'      => '' !== (string) $row->business_name ? $row->business_name : $row->slug,
+                    'lastmod'    => !empty($row->updated_at) ? strtotime($row->updated_at . ' UTC') : 0,
+                    'priority'   => '0.8',
+                    'changefreq' => 'weekly',
+                    'type'       => 'listing',
+                    'listing_id' => $row->id,
+                );
             }
-            // Cache for 1 hour (or until listings are updated)
-            wp_cache_set($cache_key, $total_listings, 'turnkeydir_sitemap', 3600);
-        }
-        
-        // Check if directory should be included
-        $include_directory = (empty($search) || stripos($directory_url, $search) !== false);
-        
-        // Add directory page only on page 1
-        if ($include_directory && $page == 1) {
-            $urls[] = array(
-                'url' => $directory_url,
-                'title' => __('Directory Home', 'turnkey-directories'),
-                'lastmod' => time(),
-                'priority' => '1.0',
-                'changefreq' => 'weekly',
-                'type' => 'directory'
-            );
-        }
-        
-        // Calculate listings to fetch
-        // On page 1, if directory is included, we need one less listing slot
-        $listings_to_fetch = $per_page;
-        $offset = ($page - 1) * $per_page;
-        
-        if ($include_directory && $page == 1) {
-            $listings_to_fetch = $per_page - 1;
-            $offset = 0;
-        } else if ($include_directory) {
-            // On subsequent pages, account for the directory page
-            $offset = ($page - 1) * $per_page - 1;
-        }
-        
-        $photo_column_exists = wp_cache_get('turnkeydir_photo_col_exists', 'turnkeydir_sitemap');
-        if ($photo_column_exists === false) {
-            $columns = $wpdb->get_col("SHOW COLUMNS FROM $table_name LIKE 'photo'");
-            $photo_column_exists = !empty($columns);
-            wp_cache_set('turnkeydir_photo_col_exists', $photo_column_exists, 'turnkeydir_sitemap', DAY_IN_SECONDS);
-        }
-        
-        // Build image priority CASE statement (same as dashboard)
-        // Priority 1: Mapillary images (mapillary.com, fbcdn.net, scontent)
-        // Priority 2: User-uploaded images (turnkeydir-listings, turnkeydir-imports, or photo field)
-        // Priority 3: No images
-        // Use %% to escape % for LIKE in CASE statement (will be used in prepare())
-        $image_priority_case = "CASE 
-            WHEN mapillary_image_url IS NOT NULL 
-                 AND mapillary_image_url != '' 
-                 AND (mapillary_image_url LIKE '%%mapillary.com%%' 
-                      OR mapillary_image_url LIKE '%%fbcdn.net%%' 
-                      OR mapillary_image_url LIKE '%%scontent%%') 
-            THEN 1
-            WHEN (mapillary_image_url IS NOT NULL 
-                  AND mapillary_image_url != '' 
-                  AND (mapillary_image_url LIKE '%%turnkeydir-listings%%' 
-                       OR mapillary_image_url LIKE '%%turnkeydir-imports%%'))";
-        
-        if ($photo_column_exists) {
-            $image_priority_case .= " OR (photo IS NOT NULL AND photo != '' AND photo != 'null' AND photo != '{}')";
-        }
-        
-        $image_priority_case .= " THEN 2
-            ELSE 3
-        END AS image_priority";
-        
-        // Build query with image priority ordering (same as dashboard)
-        $photo_select = $photo_column_exists ? ', photo' : ', NULL as photo';
-        
-        // Build WHERE clause for search if needed
-        $where_clause = "WHERE 1=1";
-        $prepare_values = array();
-        
-        if (!empty($search)) {
-            $where_clause .= " AND (slug LIKE %s OR business_name LIKE %s)";
-            $search_escaped = '%' . $wpdb->esc_like($search) . '%';
-            $prepare_values[] = $search_escaped;
-            $prepare_values[] = $search_escaped;
-        }
-        
-        // Add LIMIT and OFFSET to prepare values
-        $prepare_values[] = $listings_to_fetch;
-        $prepare_values[] = max(0, $offset);
-        
-        // Query with image priority ordering (matches dashboard: image_priority ASC, is_edited DESC, business_name ASC)
-        $query = "SELECT id, slug, business_name, updated_at, mapillary_image_url, is_edited $photo_select,
-                  $image_priority_case
-                  FROM $table_name 
-                  $where_clause
-                  ORDER BY image_priority ASC, is_edited DESC, business_name ASC
-                  LIMIT %d OFFSET %d";
-        
-        $listings = $wpdb->get_results($wpdb->prepare($query, $prepare_values));
-        
-        foreach ($listings as $listing) {
-            $url = home_url('/' . $listing->slug . '/');
-            $lastmod = !empty($listing->updated_at) ? strtotime($listing->updated_at) : time();
-            
-            // Create a better title from business name
-            $title = !empty($listing->business_name) ? $listing->business_name : $listing->slug;
-            
-            $urls[] = array(
-                'url' => $url,
-                'title' => $title,
-                'lastmod' => $lastmod,
-                'priority' => '0.8',
-                'changefreq' => 'weekly',
-                'type' => 'listing',
-                'listing_id' => $listing->id
-            );
-        }
-        
-        // Total URLs includes directory page if it matches search
-        $total_urls = $total_listings;
-        if ($include_directory) {
-            $total_urls += 1;
-        }
-        
+            return array('urls' => $urls, 'total' => $total);
+        };
+
+        // Only the plain (no search) pages are cached; searches vary freely.
+        $data = $params
+            ? $fetch()
+            : TURNKEYDIR_Cache::remember('sitemap_html_' . $per_page . '_' . $page, $fetch, HOUR_IN_SECONDS, $page <= 100);
+
         return array(
-            'urls' => $urls,
-            'total' => $total_urls,
-            'page' => $page,
-            'per_page' => $per_page,
-            'total_pages' => ceil($total_urls / $per_page)
+            'urls'        => $data['urls'],
+            'total'       => $data['total'],
+            'page'        => $page,
+            'per_page'    => $per_page,
+            'total_pages' => max(1, (int) ceil($data['total'] / $per_page)),
         );
     }
 }

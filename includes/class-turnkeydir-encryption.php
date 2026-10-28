@@ -397,6 +397,23 @@ class TURNKEYDIR_Encryption {
      * encrypt/decrypt paths instead of failing loudly so the plugin
      * remains functional during the upgrade window.
      */
+    /**
+     * wp-admin notice (plugin screens, administrators) when API keys can't
+     * be encrypted on this server and are stored as plain text.
+     */
+    public static function maybe_show_plaintext_notice() {
+        if (self::is_available() || !current_user_can('manage_options')) {
+            return;
+        }
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!$screen || false === strpos((string) $screen->id, 'turnkeydir')) {
+            return;
+        }
+        echo '<div class="notice notice-warning"><p>'
+            . esc_html__('TurnKey Directories: this server\'s PHP has no sodium extension, so API keys and tokens you save are stored unencrypted in the database. Ask your host to enable the PHP "sodium" extension.', 'turnkey-directories')
+            . '</p></div>';
+    }
+
     private static function warn_missing_sodium() {
         if (self::$warned_missing_sodium) {
             return;
@@ -407,6 +424,8 @@ class TURNKEYDIR_Encryption {
         }
     }
 }
+
+add_action('admin_notices', array('TURNKEYDIR_Encryption', 'maybe_show_plaintext_notice'));
 
 /**
  * Transparent secret-option helpers.
@@ -517,6 +536,8 @@ if (!function_exists('turnkeydir_set_secret')) {
      * @return bool                Whether the option was updated.
      */
     function turnkeydir_set_secret($option_name, $value) {
+        // Keys pasted from a dashboard often carry a trailing newline/space.
+        $value = is_string($value) ? trim($value) : $value;
         if (!is_string($value) || $value === '') {
             $deleted = delete_option($option_name);
             turnkeydir_secret_evict_option_caches($option_name);

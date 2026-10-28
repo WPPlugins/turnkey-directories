@@ -157,7 +157,7 @@ class TURNKEYDIR_Admin_Notice {
             'turnkeydir-admin-notice',
             TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-admin-notice.js',
             array(),
-            TURNKEYDIR_VERSION,
+            turnkeydir_asset_version('admin/js/turnkeydir-admin-notice.js'),
             true
         );
         wp_add_inline_script('turnkeydir-admin-notice', 'window.turnkeydirAdminNotice = ' . wp_json_encode(array(

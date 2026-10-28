@@ -1,6 +1,7 @@
 <?php
 /**
- * Security utility functions for Turnkey Directories plugin
+ * Security helpers: client IP, rate limiting, the suspicious-request log,
+ * the admin IP blocklist and response headers on directory pages.
  *
  * @link       https://turnkeydirectories.com
  * @since      2.0.0
@@ -9,527 +10,393 @@
  * @subpackage Turnkey_Directories/includes
  */
 
-
 if ( ! defined( 'ABSPATH' ) ) {
-    exit; // Exit if accessed directly
+	exit; // Exit if accessed directly
 }
 
 /**
- * Security class for the plugin
+ * Security class for the plugin.
  *
- * This class contains helper functions for security operations like 
- * sanitization, validation, and capability checks.
+ * The Pro add-on calls check_rate_limit() and log_suspicious_request().
  *
- * @since      2.0.0
- * @package    Turnkey_Directories
- * @subpackage Turnkey_Directories/includes
- * @author     turnkey.directories
+ * @since 2.0.0
  */
 class TURNKEYDIR_Security {
 
-    /**
-     * Cache for rate limiting
-     *
-     * @since  2.0.0
-     * @access private
-     * @var    array
-     */
-    private static $rate_limit_cache = array();
-    
-    /**
-     * Blocked IP cache
-     * 
-     * @since  2.0.0
-     * @access private
-     * @var    array
-     */
-    private static $blocked_ips = array();
-    
-    /**
-     * Suspicious request log
-     * 
-     * @since  2.1.0
-     * @access private
-     * @var    array
-     */
-    private static $suspicious_requests = array();
-    
-    /**
-     * Initialize security functionality
-     * 
-     * @since 2.1.0
-     */
-    public static function init() {
-        // Load blocked IPs from option if available
-        $blocked = get_option('turnkeydir_blocked_ips', array());
-        if (is_array($blocked)) {
-            self::$blocked_ips = $blocked;
-        }
-        
-        // Check if current IP is blocked
-        $current_ip = self::get_client_ip();
-        if (in_array($current_ip, self::$blocked_ips)) {
-            // PR-6: prefer wp_die() over die() so WordPress can render
-            // the response with the standard error template, set the
-            // correct status code, and respect themes that filter
-            // wp_die output. Plugin Check flags raw die().
-            wp_die(
-                esc_html__( 'Access denied. Your IP address has been blocked due to suspicious activity.', 'turnkey-directories' ),
-                esc_html__( 'Access Denied', 'turnkey-directories' ),
-                array( 'response' => 403 )
-            );
-        }
-        
-        // Add X-Frame-Options header to prevent clickjacking
-        add_action('send_headers', array(__CLASS__, 'add_security_headers'));
-    }
-    
-    /**
-     * Add security headers to prevent common attacks
-     *
-     * @since 2.1.0
-     */
-    public static function add_security_headers() {
-        // Prevent clickjacking
-        header('X-Frame-Options: SAMEORIGIN');
+	/**
+	 * Entries kept in the suspicious-request log.
+	 */
+	const LOG_MAX_ENTRIES = 500;
 
-        // Prevent content type sniffing
-        header('X-Content-Type-Options: nosniff');
+	/**
+	 * Cloudflare edge ranges (https://www.cloudflare.com/ips/). Requests
+	 * arriving from these addresses carry the visitor's IP in
+	 * CF-Connecting-IP. Extend with the `turnkeydir_trusted_proxies` filter.
+	 */
+	const CLOUDFLARE_RANGES = array(
+		'173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22',
+		'141.101.64.0/18', '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20',
+		'197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15', '104.16.0.0/13',
+		'104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+		'2400:cb00::/32', '2606:4700::/32', '2803:f800::/32', '2405:b500::/32',
+		'2405:8100::/32', '2a06:98c0::/29', '2c0f:f248::/32',
+	);
 
-        // Enable XSS protection in browsers
-        header('X-XSS-Protection: 1; mode=block');
-    }
+	/**
+	 * Rate-limit records already read in this request.
+	 *
+	 * @var array
+	 */
+	private static $rate_limit_cache = array();
 
-    /**
-     * Get client IP address
-     *
-     * REMOTE_ADDR is the only address the web server itself vouches for.
-     * Proxy-supplied headers (CF-Connecting-IP, X-Forwarded-For) are
-     * client-controlled and trivially spoofable, and this IP feeds security
-     * decisions (rate limiting, the admin IP blocklist), so those headers
-     * are only consulted when the site owner explicitly opts in via the
-     * `turnkeydir_trust_proxy_ip_headers` filter (for sites genuinely behind a
-     * trusted reverse proxy / Cloudflare).
-     *
-     * @since 2.1.0
-     * @return string|false Validated client IP address, or false if invalid
-     */
-    public static function get_client_ip() {
-        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+	/**
+	 * Register hooks.
+	 *
+	 * @since 2.1.0
+	 */
+	public static function init() {
+		// The blocklist is enforced once the current user is known, so an
+		// administrator is never locked out.
+		add_action( 'init', array( __CLASS__, 'enforce_ip_blocklist' ), 1 );
 
-        if (apply_filters('turnkeydir_trust_proxy_ip_headers', false)) {
-            if (isset($_SERVER['HTTP_CF_CONNECTING_IP'])) {
-                $ip = sanitize_text_field(wp_unslash($_SERVER['HTTP_CF_CONNECTING_IP']));
-            } elseif (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-                // First IP in the chain is the original client
-                $ip_list = explode(',', sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR'])));
-                $ip = trim($ip_list[0]);
-            }
-        }
+		// Response headers on the directory's own pages only.
+		add_action( 'template_redirect', array( __CLASS__, 'add_security_headers' ) );
+	}
 
-        return filter_var($ip, FILTER_VALIDATE_IP);
-    }
-    
-    /**
-     * Add an IP to the blocklist
-     * 
-     * @since 2.1.0
-     * @param string $ip IP address to block
-     * @param string $reason Reason for blocking
-     * @return bool Success status
-     */
-    public static function block_ip($ip, $reason = '') {
-        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
-            return false;
-        }
-        
-        if (!in_array($ip, self::$blocked_ips)) {
-            self::$blocked_ips[] = $ip;
-            
-            // Log the block with timestamp and reason
-            $blocked_log = get_option('turnkeydir_ip_block_log', array());
-            $blocked_log[] = array(
-                'ip' => $ip,
-                'time' => current_time('mysql'),
-                'reason' => $reason
-            );
-            
-            // Keep log size manageable
-            if (count($blocked_log) > 1000) {
-                array_shift($blocked_log);
-            }
-            
-            // Save updated lists
-            update_option('turnkeydir_blocked_ips', self::$blocked_ips);
-            update_option('turnkeydir_ip_block_log', $blocked_log);
-            
-            return true;
-        }
-        
-        return false;
-    }
-    
-    /**
-     * Log suspicious request for analysis
-     * 
-     * @since 2.1.0
-     * @param string $type Type of suspicious activity
-     * @param array $data Additional data about the request
-     */
-    public static function log_suspicious_request($type, $data = array()) {
-        $log_data = array(
-            'time' => current_time('mysql'),
-            'ip' => self::get_client_ip(),
-            'type' => $type,
-            'user_id' => get_current_user_id(),
-            'request_uri' => turnkeydir_request_uri(),
-            'user_agent' => isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '',
-            'data' => $data
-        );
-        
-        $log = get_option('turnkeydir_security_log', array());
-        $log[] = $log_data;
-        
-        // Keep log size manageable
-        if (count($log) > 1000) {
-            array_shift($log);
-        }
-        
-        update_option('turnkeydir_security_log', $log);
-    }
+	/**
+	 * Refuse front-end requests from blocked IP addresses.
+	 *
+	 * Never applied to wp-admin, the login page, WP-Cron, WP-CLI or logged-in
+	 * administrators, so a mistaken block can always be undone.
+	 */
+	public static function enforce_ip_blocklist() {
+		$blocked = get_option( 'turnkeydir_blocked_ips', array() );
+		if ( empty( $blocked ) || ! is_array( $blocked ) ) {
+			return;
+		}
+		if ( ( is_admin() && ! wp_doing_ajax() ) || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI )
+			|| ( isset( $GLOBALS['pagenow'] ) && 'wp-login.php' === $GLOBALS['pagenow'] )
+			|| current_user_can( 'manage_options' ) ) {
+			return;
+		}
 
-    /**
-     * Safely output data with proper escaping based on context
-     *
-     * @since  2.0.0
-     * @param  mixed  $data    The data to be escaped
-     * @param  string $context The context for escaping (text, url, attr, html, js)
-     * @return string          The escaped data
-     */
-    public static function safe_output( $data, $context = 'text' ) {
-        if ( is_null( $data ) || $data === '' ) {
-            return '';
-        }
-        
-        switch ( $context ) {
-            case 'url':
-                return esc_url( $data );
-            case 'attr':
-                return esc_attr( $data );
-            case 'html':
-                return wp_kses_post( $data );
-            case 'js':
-                return esc_js( $data );
-            case 'textarea':
-                return sanitize_textarea_field( $data );
-            case 'filename':
-                return sanitize_file_name( $data );
-            case 'json':
-                // For safely outputting JSON data in a script tag
-                return wp_json_encode($data);
-            case 'email':
-                return sanitize_email($data);
-            case 'raw': // Use sparingly - for cases when you've manually sanitized
-                return $data;
-            default:
-                return esc_html( $data );
-        }
-    }
-    
-    /**
-     * Get user field safely with escaping based on context
-     *
-     * @since  2.0.0
-     * @param  object $data    The object containing the field
-     * @param  string $key     The field key to retrieve
-     * @param  string $context The context for escaping
-     * @param  mixed  $default Default value if field doesn't exist
-     * @return string          The safely escaped field value
-     */
-    public static function get_field( $data, $key, $context = 'text', $default = '' ) {
-        // First get the raw value
-        if ( is_object( $data ) ) {
-            $value = isset( $data->$key ) && $data->$key !== '' && $data->$key !== null ? $data->$key : $default;
-        } elseif ( is_array( $data ) ) {
-            $value = isset( $data[$key] ) && $data[$key] !== '' && $data[$key] !== null ? $data[$key] : $default;
-        } else {
-            $value = $default;
-        }
-        
-        // Then escape it
-        return self::safe_output( $value, $context );
-    }
-    
-    /**
-     * Verify if the current user has admin access
-     *
-     * @since  2.0.0
-     * @param  string $capability The capability to check (default: manage_options)
-     * @return bool               True if user has access, false otherwise
-     */
-    public static function user_can_access( $capability = 'manage_options' ) {
-        return current_user_can( $capability );
-    }
-    
-    /**
-     * Verify nonce for security
-     *
-     * @since  2.0.0
-     * @param  string $nonce   The nonce to verify
-     * @param  string $action  The action tied to the nonce
-     * @return bool            True if nonce is valid, false otherwise
-     */
-    public static function verify_nonce( $nonce, $action ) {
-        // Defense-in-depth: unslash + sanitize before verifying, in case a caller
-        // passes a raw superglobal. Nonces are alphanumeric tokens, so this is a
-        // no-op for already-clean values but guarantees a safe string is verified.
-        $nonce = sanitize_text_field( wp_unslash( $nonce ) );
-        return wp_verify_nonce( $nonce, $action );
-    }
-    
-    /**
-     * Rate limiting for API requests with in-memory cache for performance
-     *
-     * @since  2.0.0
-     * @param  string  $key         A unique key for this rate limit
-     * @param  integer $max_count   Maximum number of hits allowed
-     * @param  integer $time_period Time period in seconds
-     * @return boolean              True if within rate limit, false if exceeded
-     */
-    public static function check_rate_limit( $key = '', $max_count = 50, $time_period = 3600 ) {
-        $ip = self::get_client_ip();
-        $cache_key = 'turnkeydir_rate_limit_' . md5( $ip . $key );
-        
-        // Check in-memory cache first for performance
-        if ( isset( self::$rate_limit_cache[$cache_key] ) ) {
-            $data = self::$rate_limit_cache[$cache_key];
-            
-            // Check if we've exceeded the rate limit
-            if ( $data['count'] > $max_count ) {
-                // Log rate limit breach
-                self::log_suspicious_request('rate_limit_exceeded', array(
-                    'limit_key' => $key,
-                    'max_count' => $max_count,
-                    'current_count' => $data['count']
-                ));
-                return false;
-            }
-            
-            // Check if the time period has expired
-            if ( time() - $data['time'] > $time_period ) {
-                // Reset if time period expired
-                self::$rate_limit_cache[$cache_key] = array(
-                    'count' => 1,
-                    'time'  => time()
-                );
-                return true;
-            }
-            
-            // Increment the counter
-            self::$rate_limit_cache[$cache_key]['count']++;
-            return true;
-        }
-        
-        // Not in memory, check transient
-        $count = get_transient( $cache_key );
-        
-        if ( false === $count ) {
-            // First hit, set the counter
-            set_transient( $cache_key, 1, $time_period );
-            
-            // Also cache in memory
-            self::$rate_limit_cache[$cache_key] = array(
-                'count' => 1,
-                'time'  => time()
-            );
-            
-            return true;
-        } elseif ( $count > $max_count ) {
-            // Exceeded rate limit
-            // Log rate limit breach
-            self::log_suspicious_request('rate_limit_exceeded', array(
-                'limit_key' => $key,
-                'max_count' => $max_count,
-                'current_count' => $count
-            ));
-            return false;
-        } else {
-            // Increment the counter
-            set_transient( $cache_key, $count + 1, $time_period );
-            
-            // Update memory cache
-            self::$rate_limit_cache[$cache_key] = array(
-                'count' => $count + 1,
-                'time'  => time() - ( $time_period - get_option( '_transient_timeout_' . $cache_key ) - time() )
-            );
-            
-            return true;
-        }
-    }
-    
-    /**
-     * Sanitize and validate database inputs
-     *
-     * @since  2.0.0
-     * @param  mixed  $input   The input to sanitize
-     * @param  string $type    Type of data: 'int', 'float', 'text', 'email', etc.
-     * @return mixed           Sanitized input
-     */
-    public static function sanitize_input( $input, $type = 'text' ) {
-        switch ( $type ) {
-            case 'int':
-                return intval( $input );
-            case 'float':
-                return floatval( $input );
-            case 'email':
-                return sanitize_email( $input );
-            case 'url':
-                return esc_url_raw( $input );
-            case 'html':
-                return wp_kses_post( $input );
-            case 'textarea':
-                return sanitize_textarea_field( $input );
-            case 'key':
-                return sanitize_key( $input );
-            case 'file_path':
-                return self::sanitize_file_path($input);
-            case 'filename':
-                return sanitize_file_name($input);
-            case 'color':
-                return sanitize_hex_color($input);
-            case 'date':
-                return self::sanitize_date($input);
-            case 'boolean':
-                return (bool) $input;
-            default:
-                return sanitize_text_field( $input );
-        }
-    }
-    
-    /**
-     * Sanitize a date string
-     * 
-     * @since 2.1.0
-     * @param string $date Date string to sanitize
-     * @return string Sanitized date in Y-m-d format or empty string if invalid
-     */
-    public static function sanitize_date($date) {
-        $timestamp = strtotime($date);
-        if ($timestamp === false) {
-            return '';
-        }
-        return gmdate('Y-m-d', $timestamp);
-    }
-    
-    /**
-     * Sanitize a file path for security
-     * 
-     * @since 2.1.0
-     * @param string $path File path to sanitize
-     * @return string Sanitized file path
-     */
-    public static function sanitize_file_path($path) {
-        // Remove any null bytes which can be used for directory traversal
-        $path = str_replace("\0", '', $path);
-        
-        // Remove any directory traversal attempts
-        $path = preg_replace('#/\.+/#', '/', $path);
-        
-        // Remove Windows drive letters
-        $path = preg_replace('#^[a-zA-Z]:/#', '/', $path);
-        
-        // Normalize slashes
-        $path = str_replace('\\', '/', $path);
-        
-        // Remove multiple slashes
-        $path = preg_replace('#/{2,}#', '/', $path);
-        
-        return $path;
-    }
-    
-    /**
-     * Validate an uploaded file for security
-     * 
-     * @since 2.1.0
-     * @param array $file File data from $_FILES
-     * @param array $allowed_types Allowed MIME types
-     * @param int $max_size Maximum file size in bytes
-     * @return array|WP_Error Validated file data or error
-     */
-    public static function validate_uploaded_file($file, $allowed_types = array(), $max_size = 0) {
-        // Check if file was uploaded properly
-        if (!isset($file['tmp_name']) || empty($file['tmp_name'])) {
-            return new WP_Error('upload_error', 'No file was uploaded or upload failed.');
-        }
+		$ip = self::get_client_ip();
+		if ( $ip && in_array( $ip, $blocked, true ) ) {
+			wp_die(
+				esc_html__( 'Access denied. Your IP address has been blocked due to suspicious activity.', 'turnkey-directories' ),
+				esc_html__( 'Access Denied', 'turnkey-directories' ),
+				array( 'response' => 403 )
+			);
+		}
+	}
 
-        // The client-supplied file name is untrusted input: unslash and
-        // sanitize it FIRST, before any use (wp_check_filetype below).
-        $client_name = isset($file['name']) ? sanitize_file_name(wp_unslash($file['name'])) : '';
-        if ($client_name === '') {
-            return new WP_Error('upload_error', 'The uploaded file has no usable file name.');
-        }
+	/**
+	 * Clickjacking / MIME-sniffing protection on the directory's pages.
+	 *
+	 * Up to 3.1.3 these were sent on every page of the site (twice) and
+	 * included the obsolete X-XSS-Protection header. Filter
+	 * `turnkeydir_security_headers` to change or remove them.
+	 *
+	 * @since 2.1.0
+	 */
+	public static function add_security_headers() {
+		if ( headers_sent() || is_admin() || ! function_exists( 'turnkeydir_is_plugin_page' ) || ! turnkeydir_is_plugin_page() ) {
+			return;
+		}
 
-        // Set default allowed types if not specified
-        if (empty($allowed_types)) {
-            $allowed_types = array(
-                'image/jpeg',
-                'image/png',
-                'image/gif',
-                'application/pdf',
-                'application/msword',
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'application/vnd.ms-excel',
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'text/csv'
-            );
-        }
-        
-        // Set default max size if not specified
-        if ($max_size <= 0) {
-            $max_size = 10 * 1024 * 1024; // 10 MB
-        }
-        
-        // Check file size
-        if ($file['size'] > $max_size) {
-            return new WP_Error('file_too_large', 'The uploaded file exceeds the maximum allowed size.');
-        }
-        
-        // Check file type using WP's wp_check_filetype function
-        $filetype = wp_check_filetype(basename($client_name));
-        if (empty($filetype['ext']) || empty($filetype['type'])) {
-            return new WP_Error('invalid_filetype', 'The uploaded file type is not allowed.');
-        }
-        
-        // Check if the detected MIME type is in our allowed list
-        if (!in_array($filetype['type'], $allowed_types)) {
-            return new WP_Error('invalid_filetype', 'The uploaded file type is not allowed.');
-        }
-        
-        // For images, use getimagesize to validate real images
-        if (strpos($filetype['type'], 'image/') === 0) {
-            $image_info = @getimagesize($file['tmp_name']);
-            if (!$image_info) {
-                return new WP_Error('invalid_image', 'The uploaded file is not a valid image.');
-            }
-        }
-        
-        // For Excel and CSV files, add additional checks here
-        if (in_array($filetype['type'], array('application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv'))) {
-            // Check for potentially dangerous content in CSV/Excel files
-            // This is a simple example, more thorough checking would be needed
-            $content = file_get_contents($file['tmp_name'], false, null, 0, 1024);
-            if (strpos($content, '<?php') !== false || strpos($content, '<?=') !== false || strpos($content, '<script') !== false) {
-                return new WP_Error('dangerous_content', 'The uploaded file contains potentially dangerous content.');
-            }
-        }
-        
-        // Return validated file info
-        return array(
-            'name' => $client_name,
-            'type' => $filetype['type'],
-            'tmp_name' => $file['tmp_name'],
-            'size' => $file['size'],
-            'ext' => $filetype['ext']
-        );
-    }
-} 
+		$headers = apply_filters(
+			'turnkeydir_security_headers',
+			array(
+				'X-Frame-Options'        => 'SAMEORIGIN',
+				'X-Content-Type-Options' => 'nosniff',
+			)
+		);
+		foreach ( (array) $headers as $name => $value ) {
+			if ( is_string( $name ) && '' !== (string) $value ) {
+				header( $name . ': ' . $value );
+			}
+		}
+	}
+
+	/**
+	 * The visitor's IP address.
+	 *
+	 * REMOTE_ADDR is used unless the request came through a reverse proxy
+	 * the site can trust: a private/loopback address (load balancer,
+	 * Docker, Varnish), a Cloudflare edge, or an address added with the
+	 * `turnkeydir_trusted_proxies` filter. Behind such a proxy, the visitor
+	 * is the first untrusted address in X-Forwarded-For (read right to
+	 * left) or CF-Connecting-IP — otherwise every visitor would share the
+	 * proxy's address and one busy page would rate-limit everyone.
+	 *
+	 * The `turnkeydir_trust_proxy_ip_headers` filter (true) keeps the old
+	 * opt-in behaviour of always trusting those headers.
+	 *
+	 * @since 2.1.0
+	 * @return string|false Validated client IP address, or false if invalid
+	 */
+	public static function get_client_ip() {
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? filter_var( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ), FILTER_VALIDATE_IP ) : false;
+
+		$cf_ip = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? filter_var( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ), FILTER_VALIDATE_IP ) : false;
+		$xff   = isset( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) : '';
+
+		if ( apply_filters( 'turnkeydir_trust_proxy_ip_headers', false ) ) {
+			if ( $cf_ip ) {
+				return $cf_ip;
+			}
+			if ( '' !== $xff ) {
+				$first = filter_var( trim( strtok( $xff, ',' ) ), FILTER_VALIDATE_IP );
+				if ( $first ) {
+					return $first;
+				}
+			}
+			return $remote;
+		}
+
+		if ( ! $remote || ! self::is_trusted_proxy( $remote ) ) {
+			return $remote;
+		}
+
+		if ( $cf_ip && self::ip_in_ranges( $remote, self::CLOUDFLARE_RANGES ) ) {
+			return $cf_ip;
+		}
+
+		if ( '' !== $xff ) {
+			foreach ( array_reverse( explode( ',', $xff ) ) as $hop ) {
+				$hop = filter_var( trim( $hop ), FILTER_VALIDATE_IP );
+				if ( ! $hop ) {
+					break;
+				}
+				if ( ! self::is_trusted_proxy( $hop ) ) {
+					return $hop;
+				}
+			}
+		}
+
+		if ( isset( $_SERVER['HTTP_X_REAL_IP'] ) ) {
+			$real = filter_var( sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_REAL_IP'] ) ), FILTER_VALIDATE_IP );
+			if ( $real ) {
+				return $real;
+			}
+		}
+
+		return $remote;
+	}
+
+	/**
+	 * Whether an address is a proxy in front of the site (private, loopback
+	 * or reserved range, Cloudflare, or listed via `turnkeydir_trusted_proxies`).
+	 *
+	 * @param string $ip IP address.
+	 * @return bool
+	 */
+	public static function is_trusted_proxy( $ip ) {
+		if ( false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+			return true;
+		}
+		$ranges = array_merge( self::CLOUDFLARE_RANGES, (array) apply_filters( 'turnkeydir_trusted_proxies', array() ) );
+		return self::ip_in_ranges( $ip, $ranges );
+	}
+
+	/**
+	 * Whether an IP is inside any of the given addresses / CIDR ranges.
+	 *
+	 * @param string   $ip     IP address.
+	 * @param string[] $ranges Addresses or CIDR ranges (IPv4 or IPv6).
+	 * @return bool
+	 */
+	private static function ip_in_ranges( $ip, $ranges ) {
+		$ip_bin = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- invalid input returns false.
+		if ( false === $ip_bin ) {
+			return false;
+		}
+		foreach ( $ranges as $range ) {
+			$parts  = explode( '/', (string) $range, 2 );
+			$subnet = @inet_pton( $parts[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- invalid input returns false.
+			if ( false === $subnet || strlen( $subnet ) !== strlen( $ip_bin ) ) {
+				continue;
+			}
+			$bits = isset( $parts[1] ) ? (int) $parts[1] : strlen( $ip_bin ) * 8;
+			$full = intdiv( $bits, 8 );
+			if ( substr( $ip_bin, 0, $full ) !== substr( $subnet, 0, $full ) ) {
+				continue;
+			}
+			$rest = $bits % 8;
+			if ( 0 === $rest ) {
+				return true;
+			}
+			$mask = ( 0xFF << ( 8 - $rest ) ) & 0xFF;
+			if ( ( ord( $ip_bin[ $full ] ) & $mask ) === ( ord( $subnet[ $full ] ) & $mask ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Why an address can't be blocked ('' when it can).
+	 *
+	 * Blocking your own address, the server's, or a proxy's (which every
+	 * visitor shares) would lock out the site.
+	 *
+	 * @param string $ip IP address.
+	 * @return string
+	 */
+	public static function block_ip_error( $ip ) {
+		if ( ! filter_var( $ip, FILTER_VALIDATE_IP ) ) {
+			return __( 'Invalid IP address format.', 'turnkey-directories' );
+		}
+		if ( self::get_client_ip() === $ip ) {
+			return __( 'That is your own IP address.', 'turnkey-directories' );
+		}
+		$server = isset( $_SERVER['SERVER_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_ADDR'] ) ) : '';
+		if ( $server === $ip ) {
+			return __( "That is this server's IP address.", 'turnkey-directories' );
+		}
+		if ( self::is_trusted_proxy( $ip ) ) {
+			return __( 'That is a private, reserved or proxy address shared by many visitors.', 'turnkey-directories' );
+		}
+		$blocked = get_option( 'turnkeydir_blocked_ips', array() );
+		if ( is_array( $blocked ) && in_array( $ip, $blocked, true ) ) {
+			return __( 'That IP address is already blocked.', 'turnkey-directories' );
+		}
+		return '';
+	}
+
+	/**
+	 * Add an IP to the blocklist.
+	 *
+	 * @since 2.1.0
+	 * @param string $ip     IP address to block.
+	 * @param string $reason Reason for blocking.
+	 * @return bool Success status
+	 */
+	public static function block_ip( $ip, $reason = '' ) {
+		if ( '' !== self::block_ip_error( $ip ) ) {
+			return false;
+		}
+
+		$blocked   = (array) get_option( 'turnkeydir_blocked_ips', array() );
+		$blocked[] = $ip;
+		update_option( 'turnkeydir_blocked_ips', array_values( array_unique( $blocked ) ) );
+
+		$block_log   = (array) get_option( 'turnkeydir_ip_block_log', array() );
+		$block_log[] = array(
+			'ip'     => $ip,
+			'time'   => current_time( 'mysql' ),
+			'reason' => self::truncate( $reason, 255 ),
+		);
+		update_option( 'turnkeydir_ip_block_log', array_slice( $block_log, -self::LOG_MAX_ENTRIES ), false );
+
+		return true;
+	}
+
+	/**
+	 * Record a suspicious request (kept to the latest 500, not autoloaded).
+	 *
+	 * @since 2.1.0
+	 * @param string $type Type of suspicious activity.
+	 * @param array  $data Additional data about the request.
+	 */
+	public static function log_suspicious_request( $type, $data = array() ) {
+		$log_data = array(
+			'time'        => current_time( 'mysql' ),
+			'ip'          => self::get_client_ip(),
+			'type'        => self::truncate( $type, 64 ),
+			'user_id'     => get_current_user_id(),
+			'request_uri' => self::truncate( turnkeydir_request_uri(), 500 ),
+			'user_agent'  => isset( $_SERVER['HTTP_USER_AGENT'] ) ? self::truncate( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 255 ) : '',
+			'data'        => self::truncate_data( $data ),
+		);
+
+		$log   = get_option( 'turnkeydir_security_log', array() );
+		$log   = is_array( $log ) ? $log : array();
+		$log[] = $log_data;
+
+		update_option( 'turnkeydir_security_log', array_slice( $log, -self::LOG_MAX_ENTRIES ), false );
+	}
+
+	/**
+	 * Verify if the current user has admin access.
+	 *
+	 * @since  2.0.0
+	 * @param  string $capability The capability to check (default: manage_options).
+	 * @return bool
+	 */
+	public static function user_can_access( $capability = 'manage_options' ) {
+		return current_user_can( $capability );
+	}
+
+	/**
+	 * Fixed-window rate limit per visitor IP and key.
+	 *
+	 * Allows $max_count calls per $time_period seconds. The breach is logged
+	 * once per window (up to 3.1.3 every refused call rewrote the whole
+	 * security log, and every call pushed the window back).
+	 *
+	 * @since  2.0.0
+	 * @param  string  $key         A unique key for this rate limit.
+	 * @param  integer $max_count   Maximum number of calls allowed.
+	 * @param  integer $time_period Time period in seconds.
+	 * @return boolean True if within rate limit, false if exceeded.
+	 */
+	public static function check_rate_limit( $key = '', $max_count = 50, $time_period = 3600 ) {
+		$time_period = max( 1, (int) $time_period );
+		$cache_key   = 'turnkeydir_rl_' . md5( self::get_client_ip() . '|' . $key );
+		$now         = time();
+
+		$record = isset( self::$rate_limit_cache[ $cache_key ] ) ? self::$rate_limit_cache[ $cache_key ] : get_transient( $cache_key );
+		if ( ! is_array( $record ) || ! isset( $record['count'], $record['start'] ) || $now - (int) $record['start'] >= $time_period ) {
+			$record = array( 'count' => 0, 'start' => $now, 'logged' => false );
+		}
+		$ttl = max( 1, $time_period - ( $now - (int) $record['start'] ) );
+
+		if ( $record['count'] >= $max_count ) {
+			if ( empty( $record['logged'] ) ) {
+				self::log_suspicious_request(
+					'rate_limit_exceeded',
+					array(
+						'limit_key' => $key,
+						'max_count' => $max_count,
+					)
+				);
+				$record['logged'] = true;
+				set_transient( $cache_key, $record, $ttl );
+			}
+			self::$rate_limit_cache[ $cache_key ] = $record;
+			return false;
+		}
+
+		++$record['count'];
+		set_transient( $cache_key, $record, $ttl );
+		self::$rate_limit_cache[ $cache_key ] = $record;
+		return true;
+	}
+
+	/**
+	 * Shorten a string for storage.
+	 *
+	 * @param mixed $value  Value.
+	 * @param int   $length Max characters.
+	 * @return string
+	 */
+	private static function truncate( $value, $length ) {
+		$value = (string) $value;
+		return function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $length ) : substr( $value, 0, $length );
+	}
+
+	/**
+	 * Bound the extra log data (20 keys, 255 characters per value).
+	 *
+	 * @param mixed $data Data.
+	 * @return array
+	 */
+	private static function truncate_data( $data ) {
+		$out = array();
+		foreach ( array_slice( (array) $data, 0, 20, true ) as $k => $v ) {
+			$out[ self::truncate( $k, 64 ) ] = is_scalar( $v ) || null === $v ? self::truncate( $v, 255 ) : self::truncate( wp_json_encode( $v ), 255 );
+		}
+		return $out;
+	}
+}

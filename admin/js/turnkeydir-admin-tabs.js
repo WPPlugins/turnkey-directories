@@ -5,6 +5,17 @@
 (function($) {
     'use strict';
 
+    // Translated UI text (keys are the English strings; see turnkeydir_admin_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirAdminI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     $(document).ready(function() {
         var $wrapper = $('.tkd-tabs-wrapper');
         if ($wrapper.length) {
@@ -35,16 +46,41 @@
         if (!$forms.length) return;
 
         var $bar = $('<div class="tkd-floating-save" id="tkd-floating-save">' +
-            '<span class="tkd-floating-save-text">You have unsaved changes</span>' +
-            '<button type="button" class="tkd-floating-discard-btn">Discard</button>' +
-            '<button type="button" class="tkd-floating-save-btn">Save Changes</button>' +
+            '<span class="tkd-floating-save-text">' + tkdT('You have unsaved changes') + '</span>' +
+            '<button type="button" class="tkd-floating-discard-btn">' + tkdT('Discard') + '</button>' +
+            '<button type="button" class="tkd-floating-save-btn">' + tkdT('Save Changes') + '</button>' +
             '</div>');
         $('body').append($bar);
 
+        // Show or hide the bar. While it is shown the page keeps room for it
+        // at the bottom (body class, see turnkeydir-ui-components.css), so
+        // the last fields and buttons of a screen can still be scrolled above
+        // it instead of sitting under it (on phones the bar is ~150px tall).
+        function showBar(show) {
+            $bar.toggleClass('tkd-visible', show);
+            $('body').toggleClass('tkd-floating-save-open', show);
+        }
+
+        // One key per control: radios of a group and a checkbox with its
+        // hidden "0" twin share a name, so the type (and a radio's value)
+        // are part of the key.
+        function fieldKey(fi, el, index) {
+            var $el = $(el);
+            var name = $el.attr('name') || $el.attr('id') || '';
+            var key = fi + '_' + name + '|' + (el.type || '');
+            if ($el.is(':radio')) {
+                key += '|' + $el.val();
+            }
+            if (!name) {
+                key += '#' + index; // unnamed helper control (e.g. a colour picker)
+            }
+            return key;
+        }
+
         var initialValues = {};
         $forms.each(function(fi) {
-            $(this).find('input, select, textarea').each(function() {
-                var key = fi + '_' + ($(this).attr('name') || $(this).attr('id') || Math.random());
+            $(this).find('input, select, textarea').each(function(index) {
+                var key = fieldKey(fi, this, index);
                 if ($(this).is(':checkbox') || $(this).is(':radio')) {
                     initialValues[key] = $(this).is(':checked');
                 } else {
@@ -63,8 +99,8 @@
             $dirtyForm = null;
             $forms.each(function(fi) {
                 var formChanged = false;
-                $(this).find('input, select, textarea').each(function() {
-                    var key = fi + '_' + ($(this).attr('name') || $(this).attr('id') || Math.random());
+                $(this).find('input, select, textarea').each(function(index) {
+                    var key = fieldKey(fi, this, index);
                     var current;
                     if ($(this).is(':checkbox') || $(this).is(':radio')) {
                         current = $(this).is(':checked');
@@ -80,7 +116,7 @@
                     $dirtyForm = $(this);
                 }
             });
-            $bar.toggleClass('tkd-visible', changed);
+            showBar(changed);
         }
 
         $forms.on('input change', 'input, select, textarea', checkChanges);
@@ -123,8 +159,8 @@
 
         $bar.on('click', '.tkd-floating-discard-btn', function() {
             $forms.each(function(fi) {
-                $(this).find('input, select, textarea').each(function() {
-                    var key = fi + '_' + ($(this).attr('name') || $(this).attr('id') || Math.random());
+                $(this).find('input, select, textarea').each(function(index) {
+                    var key = fieldKey(fi, this, index);
                     if (initialValues.hasOwnProperty(key)) {
                         if ($(this).is(':checkbox') || $(this).is(':radio')) {
                             $(this).prop('checked', initialValues[key]).trigger('change');
@@ -134,7 +170,7 @@
                     }
                 });
             });
-            $bar.removeClass('tkd-visible');
+            showBar(false);
         });
 
         // After a successful AJAX save, the form values become the
@@ -143,8 +179,8 @@
         $(document).on('turnkeydir:settings-saved turnkeydir:keywords-saved', function() {
             initialValues = {};
             $forms.each(function(fi) {
-                $(this).find('input, select, textarea').each(function() {
-                    var key = fi + '_' + ($(this).attr('name') || $(this).attr('id') || Math.random());
+                $(this).find('input, select, textarea').each(function(index) {
+                    var key = fieldKey(fi, this, index);
                     if ($(this).is(':checkbox') || $(this).is(':radio')) {
                         initialValues[key] = $(this).is(':checked');
                     } else {
@@ -152,7 +188,7 @@
                     }
                 });
             });
-            $bar.removeClass('tkd-visible');
+            showBar(false);
         });
     }
 

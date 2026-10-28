@@ -49,7 +49,8 @@ $stats = isset($stats) ? $stats : array('total_urls' => 0, 'last_generated' => 0
                     <span class="stat-value">
                         <?php 
                         if ($stats['last_generated']) {
-                            echo esc_html( human_time_diff($stats['last_generated'], current_time('timestamp')) ) . ' ago';
+                            /* translators: %s: time span, e.g. "3 hours". */
+                            echo esc_html( sprintf( __('%s ago', 'turnkey-directories'), human_time_diff($stats['last_generated'], time()) ) );
                         } else {
                             esc_html_e('Never', 'turnkey-directories');
                         }
@@ -60,6 +61,39 @@ $stats = isset($stats) ? $stats : array('total_urls' => 0, 'last_generated' => 0
             
         </div>
 
+
+        <?php
+        // Directory pages (niche, country and state level) on the first page.
+        $directory_pages = array();
+        if (1 === (int) $urls_data['page'] && class_exists('TURNKEYDIR_Sitemap')) {
+            foreach (TURNKEYDIR_Sitemap::location_urls() as $location) {
+                $depth = count(array_filter(explode('/', trim((string) wp_parse_url($location['url'], PHP_URL_PATH), '/'))));
+                if ($depth <= 3) {
+                    $directory_pages[] = $location;
+                }
+                if (count($directory_pages) >= 300) {
+                    break;
+                }
+            }
+        }
+        if (!empty($directory_pages)): ?>
+            <table class="sitemap-table">
+                <thead>
+                    <tr>
+                        <th><?php esc_html_e('Directory Pages', 'turnkey-directories'); ?></th>
+                        <th><?php esc_html_e('Last Modified', 'turnkey-directories'); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($directory_pages as $location): ?>
+                        <tr>
+                            <td><div class="page-url"><a href="<?php echo esc_url($location['url']); ?>"><?php echo esc_html($location['url']); ?></a></div></td>
+                            <td class="lastmod-cell"><?php echo $location['lastmod'] ? esc_html( date_i18n(get_option('date_format'), (int) $location['lastmod']) ) : ''; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
 
         <?php if (!empty($urls_data['urls'])): ?>
             <table class="sitemap-table">
@@ -107,14 +141,14 @@ $stats = isset($stats) ? $stats : array('total_urls' => 0, 'last_generated' => 0
                 $end = min($start + count($urls_data['urls']) - 1, $total);
             ?>
                 <div class="sitemap-pagination">
-                    <!-- Results Info -->
+                    <?php /* Results Info */ ?>
                     <div class="sitemap-pagination-info">
                         <span class="sitemap-results-summary">
                             <?php /* translators: %s, %s, %s: dynamic value */ ?>
                             <?php printf( esc_html__('Showing %1$s-%2$s of %3$s results', 'turnkey-directories'), number_format($start), number_format($end), number_format($total)); ?>
                         </span>
                         
-                        <!-- Results Per Page Selector -->
+                        <?php /* Results Per Page Selector */ ?>
                         <div class="sitemap-per-page-selector">
                             <label for="sitemap-per-page"><?php esc_html_e('Show:', 'turnkey-directories'); ?></label>
                             <select id="sitemap-per-page" class="sitemap-per-page-select">
@@ -126,7 +160,7 @@ $stats = isset($stats) ? $stats : array('total_urls' => 0, 'last_generated' => 0
                         </div>
                     </div>
                     
-                    <!-- Main Pagination Controls -->
+                    <?php /* Main Pagination Controls */ ?>
                     <div class="sitemap-pagination-controls">
                         <?php if ($page > 1): ?>
                             <a href="<?php echo esc_url(home_url('/sitemap.html?page=1&per_page=' . $per_page)); ?>" class="sitemap-page-btn sitemap-first" title="<?php esc_html_e('First page', 'turnkey-directories'); ?>">
@@ -177,7 +211,7 @@ $stats = isset($stats) ? $stats : array('total_urls' => 0, 'last_generated' => 0
                         <?php endif; ?>
                     </div>
                     
-                    <!-- Jump to Page Section -->
+                    <?php /* Jump to Page Section */ ?>
                     <div class="sitemap-jump-to-page">
                         <div class="sitemap-jump-controls">
                             <label for="sitemap-jump-page"><?php esc_html_e('Go to page:', 'turnkey-directories'); ?></label>
@@ -206,6 +240,7 @@ $stats = isset($stats) ? $stats : array('total_urls' => 0, 'last_generated' => 0
     // NonEnqueuedScript). This page renders standalone with wp_footer removed,
     // so the registered handle is printed here explicitly.
     wp_register_script( 'turnkeydir-sitemap-html', TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-sitemap-html.js', array(), TURNKEYDIR_VERSION, false );
+    wp_add_inline_script( 'turnkeydir-sitemap-html', turnkeydir_js_i18n_script( 'turnkeydirI18n', turnkeydir_js_i18n_strings() ), 'before' );
     wp_enqueue_script( 'turnkeydir-sitemap-html' );
     wp_print_scripts( 'turnkeydir-sitemap-html' );
     ?>

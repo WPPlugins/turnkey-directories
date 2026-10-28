@@ -13,14 +13,14 @@ if (!defined('ABSPATH')) {
 }
 ?>
 
-<!-- About Business Glass Card - Compact -->
-<div class="glass-card-wrapper compact-card position-center">
+<?php // About Business glass card. ?>
+<div class="glass-card-wrapper compact-card position-center glass-about-card">
     <div class="glass-card-top">
         <div class="glass-border-overlay-1"></div>
         <div class="glass-border-overlay-2"></div>
         <div class="glass-card-content">
             <div class="glass-section-header">
-                <h3><i class="fas fa-info-circle"></i> About This Business</h3>
+                <h3><i class="fas fa-info-circle"></i> <?php esc_html_e('About This Business', 'turnkey-directories'); ?></h3>
             </div>
             <div class="glass-section-content">
                 <div class="glass-about-text" id="glass-about-text">
@@ -41,9 +41,9 @@ if (!defined('ABSPATH')) {
                     <?php if ($turnkeydir_bd_is_long): ?>
                         <p class="glass-text-full" style="display: none;"><?php echo wp_kses_post($turnkeydir_bd_text_content); ?></p>
                         <?php // Click handling: turnkeydir-bundle.js delegates '.glass-read-more-btn' clicks. ?>
-                        <button class="glass-read-more-btn">
-                            <span class="read-more-text">Read more</span>
-                            <span class="read-less-text" style="display: none;">Read less</span>
+                        <button type="button" class="glass-read-more-btn" aria-expanded="false">
+                            <span class="read-more-text"><?php esc_html_e('Read more', 'turnkey-directories'); ?></span>
+                            <span class="read-less-text" style="display: none;"><?php esc_html_e('Read less', 'turnkey-directories'); ?></span>
                             <i class="fas fa-chevron-down glass-chevron"></i>
                         </button>
                     <?php endif; ?>

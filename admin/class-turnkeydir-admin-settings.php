@@ -160,6 +160,13 @@ class TURNKEYDIR_Admin_Settings {
             'sanitize_callback' => array($this, 'sanitize_boolean_string'),
             'default'           => '0',
         ));
+
+        // Imported (e.g. Google) star ratings in the listing's structured
+        // data. On by default (the behaviour of earlier versions).
+        register_setting('turnkeydir_settings', 'turnkeydir_schema_imported_ratings', array(
+            'sanitize_callback' => array($this, 'sanitize_boolean_string'),
+            'default'           => '1',
+        ));
     }
 
     /**
@@ -202,6 +209,24 @@ class TURNKEYDIR_Admin_Settings {
     }
 
     /**
+     * Appearance settings changed: clear the directory cache and purge
+     * full-page caches once, when the request ends (colours and typography
+     * are printed inline in the page HTML).
+     *
+     * Up to 3.1.3 each field's sanitize callback called wp_cache_flush(),
+     * emptying the whole site's object cache (every plugin's, on Redis or
+     * Memcached) up to nine times per save.
+     */
+    private static function appearance_changed() {
+        static $done = false;
+        if ($done || !class_exists('TURNKEYDIR_Cache')) {
+            return;
+        }
+        $done = true;
+        TURNKEYDIR_Cache::clear_page_caches();
+    }
+
+    /**
      * Sanitize Mapillary view mode and clear all caches
      * This ensures the view mode change takes effect immediately
      */
@@ -212,37 +237,7 @@ class TURNKEYDIR_Admin_Settings {
             $view_mode = 'classic'; // Default fallback
         }
         
-        // Clear WordPress object cache
-        if (function_exists('wp_cache_flush')) {
-            wp_cache_flush();
-        }
-        
-        // Clear all Mapillary-related transients to force URL regeneration
-        global $wpdb;
-        // SECURITY: Using esc_like() and prepare() for LIKE pattern matching
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-            $wpdb->esc_like('_transient_turnkeydir_mapillary') . '%',
-            $wpdb->esc_like('_transient_timeout_turnkeydir_mapillary') . '%'
-        ));
-        
-        // Clear LiteSpeed Cache if available
-        if (class_exists('LiteSpeed_Cache_API')) {
-            if (method_exists('LiteSpeed_Cache_API', 'purge_all')) {
-                LiteSpeed_Cache_API::purge_all();
-            }
-        }
-        
-        // Clear any other page caching plugins
-        if (function_exists('wp_cache_clear_cache')) {
-            wp_cache_clear_cache(); // WP Super Cache
-        }
-        if (function_exists('rocket_clean_domain')) {
-            rocket_clean_domain(); // WP Rocket
-        }
-        
-        // Update cache buster timestamp
-        update_option('turnkeydir_mapillary_cache_buster', time());
+        self::appearance_changed();
         
         return $view_mode;
     }
@@ -254,15 +249,7 @@ class TURNKEYDIR_Admin_Settings {
         // Validate color format
         $color = sanitize_hex_color($color);
         
-        // Clear WordPress cache when color settings change
-        if (function_exists('wp_cache_flush')) {
-            wp_cache_flush();
-        }
-        
-        // Clear object cache if available
-        if (function_exists('wp_cache_delete')) {
-            wp_cache_delete('turnkeydir_dynamic_colors', 'turnkeydir');
-        }
+        self::appearance_changed();
         
         // Add admin notice
         add_settings_error(
@@ -292,15 +279,7 @@ class TURNKEYDIR_Admin_Settings {
             $font_family = 'Inter'; // Default fallback
         }
         
-        // Clear WordPress cache when font settings change
-        if (function_exists('wp_cache_flush')) {
-            wp_cache_flush();
-        }
-        
-        // Clear object cache if available
-        if (function_exists('wp_cache_delete')) {
-            wp_cache_delete('turnkeydir_dynamic_fonts', 'turnkeydir');
-        }
+        self::appearance_changed();
         
         // Add admin notice
         add_settings_error(
@@ -333,17 +312,7 @@ class TURNKEYDIR_Admin_Settings {
             $value = '400';
         }
 
-        // Clear cache when typography settings change
-        if (function_exists('wp_cache_flush')) {
-            wp_cache_flush();
-        }
-
-        if (function_exists('wp_cache_delete')) {
-            wp_cache_delete('turnkeydir_dynamic_typography', 'turnkeydir');
-        }
-
-        // Update cache buster to force CSS reload
-        update_option('turnkeydir_typography_cache_buster', time());
+        self::appearance_changed();
 
         return $value;
     }
@@ -352,8 +321,7 @@ class TURNKEYDIR_Admin_Settings {
      * Sanitize boolean value and clear cache
      */
     public function sanitize_boolean($value) {
-        // Update cache buster to force CSS reload
-        update_option('turnkeydir_typography_cache_buster', time());
+        self::appearance_changed();
         return $value ? 1 : 0;
     }
 
@@ -371,8 +339,7 @@ class TURNKEYDIR_Admin_Settings {
             $size = 72;
         }
         
-        // Update cache buster to force CSS reload
-        update_option('turnkeydir_typography_cache_buster', time());
+        self::appearance_changed();
         
         return $size;
     }
@@ -389,8 +356,7 @@ class TURNKEYDIR_Admin_Settings {
             $height = 3.0;
         }
         
-        // Update cache buster to force CSS reload
-        update_option('turnkeydir_typography_cache_buster', time());
+        self::appearance_changed();
         
         return $height;
     }
@@ -407,8 +373,7 @@ class TURNKEYDIR_Admin_Settings {
             $spacing = 5;
         }
         
-        // Update cache buster to force CSS reload
-        update_option('turnkeydir_typography_cache_buster', time());
+        self::appearance_changed();
         
         return $spacing;
     }
@@ -420,8 +385,7 @@ class TURNKEYDIR_Admin_Settings {
      * they are restricted to the fixed whitelist in turnkeydir_sanitize_css_unit().
      */
     public function sanitize_css_unit($unit) {
-        // Update cache buster to force CSS reload
-        update_option('turnkeydir_typography_cache_buster', time());
+        self::appearance_changed();
 
         return turnkeydir_sanitize_css_unit(sanitize_text_field((string) $unit));
     }
@@ -432,8 +396,7 @@ class TURNKEYDIR_Admin_Settings {
     public function sanitize_text_transform($transform) {
         $allowed = array('none', 'capitalize', 'uppercase', 'lowercase');
         
-        // Update cache buster to force CSS reload
-        update_option('turnkeydir_typography_cache_buster', time());
+        self::appearance_changed();
         if (!in_array($transform, $allowed)) {
             $transform = 'none';
         }

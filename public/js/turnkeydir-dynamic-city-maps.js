@@ -7,6 +7,17 @@
  * @package TURNKEYDIR
  */
 (function() {
+    // Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     function turnkeydirInitCityCardMaps() {
         var mapElements = document.querySelectorAll('.tkd-city-card-map');
         if (!mapElements.length) return;
@@ -44,7 +55,7 @@
             var lng = parseFloat(element.dataset.lng);
             var title = element.dataset.title || '';
             if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
-                element.innerHTML = '<div style="padding: 1rem; color: rgba(0,0,0,0.5); font-size: 0.85rem; text-align: center;">Location unavailable</div>';
+                element.innerHTML = '<div style="padding: 1rem; color: rgba(0,0,0,0.5); font-size: 0.85rem; text-align: center;">' + tkdT('Location unavailable') + '</div>';
                 return;
             }
             try {
@@ -59,11 +70,13 @@
                     doubleClickZoom: false,
                     boxZoom: false,
                     keyboard: false,
-                    tap: false,
-                    attributionControl: false
+                    tap: false
                 });
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19
+                map.attributionControl.setPrefix(false);
+                var tiles = (window.turnkeydirMapTiles || { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19 });
+                L.tileLayer(tiles.url, {
+                    attribution: tiles.attribution,
+                    maxZoom: tiles.maxZoom
                 }).addTo(map);
                 // bindPopup() interprets strings as HTML — pass a DOM node so
                 // the stored business name is always rendered as plain text.
@@ -71,7 +84,7 @@
                 popupContent.textContent = title;
                 L.marker([lat, lng]).addTo(map).bindPopup(popupContent);
             } catch (e) {
-                element.innerHTML = '<div style="padding: 1rem; color: rgba(0,0,0,0.5); font-size: 0.85rem; text-align: center;">Map error</div>';
+                element.innerHTML = '<div style="padding: 1rem; color: rgba(0,0,0,0.5); font-size: 0.85rem; text-align: center;">' + tkdT('Map error') + '</div>';
             }
         }
 
@@ -84,7 +97,7 @@
                         loadLeaflet().then(function() {
                             initMap(target);
                         }).catch(function() {
-                            target.innerHTML = '<div style="padding: 1rem; color: rgba(0,0,0,0.5); font-size: 0.85rem; text-align: center;">Map failed to load</div>';
+                            target.innerHTML = '<div style="padding: 1rem; color: rgba(0,0,0,0.5); font-size: 0.85rem; text-align: center;">' + tkdT('Map failed to load') + '</div>';
                         });
                     }
                 });
@@ -95,7 +108,7 @@
                 mapElements.forEach(initMap);
             }).catch(function() {
                 mapElements.forEach(function(el) {
-                    el.innerHTML = '<div style="padding: 1rem; color: rgba(0,0,0,0.5); font-size: 0.85rem; text-align: center;">Map failed to load</div>';
+                    el.innerHTML = '<div style="padding: 1rem; color: rgba(0,0,0,0.5); font-size: 0.85rem; text-align: center;">' + tkdT('Map failed to load') + '</div>';
                 });
             });
         }
@@ -106,4 +119,4 @@
     } else {
         turnkeydirInitCityCardMaps();
     }
-})();
+})();

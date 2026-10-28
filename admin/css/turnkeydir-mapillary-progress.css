@@ -1,0 +1,154 @@
+/**
+ * Street-view search progress panel (#tkd-mapillary-fast), printed inside
+ * Settings > Integrations by TURNKEYDIR_Mapillary_API::render_fast_panel()
+ * and kept up to date by admin/js/turnkeydir-mapillary-progress.js.
+ *
+ * @package TurnKey_Directories
+ * @since   3.1.4
+ */
+
+.tkd-fast-notice[hidden],
+.tkd-fast-notice [hidden],
+.tkd-fast-no-token [hidden] {
+    display: none !important;
+}
+
+/* Inside the dashboard, ".tkd-admin-wrapper .button" sets
+   "display: inline-flex !important": a hidden button must stay hidden. */
+.tkd-coverage-card .tkd-fast-panel[hidden],
+.tkd-coverage-card .tkd-fast-panel .tkd-fast-actions [hidden] {
+    display: none !important;
+}
+
+.tkd-coverage-card .tkd-fast-panel {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin-top: 12px;
+    padding: 8px 16px 10px;
+    border-left: 4px solid #72aee6;
+    border-radius: 6px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+
+.tkd-coverage-card .tkd-fast-panel.is-success { border-left-color: #00a32a; }
+.tkd-coverage-card .tkd-fast-panel.is-warning { border-left-color: #dba617; }
+.tkd-coverage-card .tkd-fast-panel.is-error { border-left-color: #d63638; }
+
+.tkd-fast-panel .tkd-fast-actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+}
+
+.tkd-fast-notice p {
+    margin: 6px 0;
+    max-width: 72em;
+}
+
+.tkd-fast-notice .tkd-fast-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    max-width: none;
+}
+
+.tkd-fast-title {
+    font-size: 14px;
+}
+
+.tkd-fast-percent {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.tkd-fast-progress {
+    display: block;
+    width: 100%;
+    height: 10px;
+    margin: 4px 0 8px;
+    border: 0;
+    border-radius: 5px;
+    background: #dcdcde;
+    color: var(--tkd-accent-color, #1A5BFA);
+    overflow: hidden;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.tkd-fast-progress::-webkit-progress-bar {
+    background: #dcdcde;
+    border-radius: 5px;
+}
+
+.tkd-fast-progress::-webkit-progress-value {
+    background: var(--tkd-accent-color, #1A5BFA);
+    border-radius: 5px;
+    transition: width 0.4s ease;
+}
+
+.tkd-fast-progress::-moz-progress-bar {
+    background: var(--tkd-accent-color, #1A5BFA);
+    border-radius: 5px;
+}
+
+.tkd-fast-counts {
+    font-variant-numeric: tabular-nums;
+}
+
+.tkd-fast-eta,
+.tkd-fast-note {
+    color: #50575e;
+}
+
+.tkd-fast-notice[data-status="paused"] .tkd-fast-note,
+.tkd-fast-notice[data-status="stopped"] .tkd-fast-note {
+    color: #8a4b00;
+}
+
+.tkd-fast-message {
+    font-weight: 600;
+}
+
+.tkd-fast-notice .tkd-fast-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: none;
+}
+
+/* Only a message (nothing running): no progress parts. */
+.tkd-fast-idle .tkd-fast-head,
+.tkd-fast-idle .tkd-fast-progress {
+    display: none;
+}
+
+.tkd-fast-no-token .button {
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+/* "Find street-view photos" while its request runs. */
+[data-tkd-fast-start].is-busy {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+@media screen and (max-width: 600px) {
+    .tkd-coverage-card .tkd-fast-panel {
+        padding: 8px 12px 10px;
+    }
+
+    .tkd-fast-notice .tkd-fast-actions .button {
+        flex: 1 1 auto;
+        justify-content: center;
+        text-align: center;
+    }
+}

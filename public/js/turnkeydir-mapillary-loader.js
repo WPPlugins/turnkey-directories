@@ -14,6 +14,17 @@
 (function() {
     'use strict';
 
+    // Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     /**
      * Configuration
      */
@@ -69,7 +80,7 @@
                     // Handle errors
                     iframe.addEventListener('error', function() {
                         if (loader) {
-                            loader.innerHTML = '<div style="color: rgba(255,255,255,0.7); text-align: center;"><i class="fas fa-exclamation-triangle"></i><p>Street view temporarily unavailable</p></div>';
+                            loader.innerHTML = '<div style="color: rgba(255,255,255,0.7); text-align: center;"><i class="fas fa-exclamation-triangle"></i><p>' + tkdT('Street view temporarily unavailable') + '</p></div>';
                         }
                     });
                     

@@ -13,6 +13,17 @@
 (function () {
     'use strict';
 
+    // Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     // Jump to page functionality
     function sitemapJumpToPage() {
         const pageInput = document.getElementById('sitemap-jump-page');
@@ -22,7 +33,7 @@
         const perPage = perPageSelect ? perPageSelect.value : '50';
 
         if (isNaN(pageNumber) || pageNumber < 1 || pageNumber > maxPages) {
-            alert('Please enter a valid page number between 1 and ' + maxPages);
+            alert(tkdT('Please enter a valid page number between 1 and %s', maxPages));
             pageInput.focus();
             return;
         }

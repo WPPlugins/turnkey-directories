@@ -4,7 +4,6 @@
  * 
  * Optimizes asset loading and improves PageSpeed scores
  * - Fixes font loading (1,400ms savings)
- * - Defers non-critical JavaScript
  * - Conditionally loads assets
  * - Adds resource hints
  * - Reduces render-blocking resources
@@ -35,14 +34,6 @@ class TURNKEYDIR_Performance_Optimizer {
         // (wp_add_inline_style), so it runs on wp_enqueue_scripts, not wp_head.
         add_action('wp_enqueue_scripts', array($this, 'optimize_font_loading'), 3);
 
-        // Async font loader (enqueued, not inline — wp.org compliance).
-        add_action('wp_enqueue_scripts', array($this, 'enqueue_font_loader'));
-        
-        // Defer non-critical JavaScript
-        add_filter('script_loader_tag', array($this, 'defer_non_critical_scripts'), 10, 3);
-
-        // Add cache headers for static assets
-        add_action('send_headers', array($this, 'add_cache_headers'));
     }
 
     /**
@@ -117,98 +108,15 @@ class TURNKEYDIR_Performance_Optimizer {
         );
     }
 
-    /**
-     * Enqueue the async font loader (front end, plugin pages only).
-     *
-     * wp.org review (v2.16.31): moved from an inline wp_head script to an
-     * enqueued file (public/js/turnkeydir-font-loader.js). Font settings + the debug
-     * flag are passed via wp_add_inline_script as window.turnkeydirFontLoader.
-     */
-    public function enqueue_font_loader() {
-        if (!turnkeydir_is_plugin_page()) {
-            return;
-        }
-        $font_family = get_option('turnkeydir_font_family', 'Inter');
-        $font_weight = get_option('turnkeydir_p_weight', '400');
-        $font_italic = get_option('turnkeydir_font_italic', 0);
 
-        wp_enqueue_script(
-            'turnkeydir-font-loader',
-            TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-font-loader.js',
-            array(),
-            TURNKEYDIR_VERSION,
-            true
-        );
-        wp_add_inline_script('turnkeydir-font-loader', 'window.turnkeydirFontLoader = ' . wp_json_encode(array(
-            'fontFamily' => (string) $font_family,
-            'fontWeight' => (string) $font_weight,
-            'fontStyle'  => $font_italic ? 'italic' : 'normal',
-            'debug'      => (defined('WP_DEBUG') && WP_DEBUG) ? 1 : 0,
-        ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before');
-    }
-
-    /**
-     * Defer non-critical JavaScript
-     * Reduces main-thread blocking time
-     */
-    public function defer_non_critical_scripts($tag, $handle, $src) {
-        // List of scripts that should be deferred.
-        // PR-23 (v2.16.3): expanded with turnkeydir-mobile-business-listing,
-        // turnkeydir-shared-functions, turnkeydir-mapillary-loader. None of these are
-        // above-the-fold; deferring lets the parser finish HTML before
-        // running them, cutting Total Blocking Time on mobile.
-        $defer_scripts = array(
-            'turnkeydir-mobile-interactions',
-            'turnkeydir-map-integration',
-            'turnkeydir-modern-niche',
-            'turnkeydir-mobile-business-listing',
-            'turnkeydir-shared-functions',
-            'turnkeydir-mapillary-loader',
-        );
-
-        // Don't modify admin scripts
-        if (is_admin()) {
-            return $tag;
-        }
-
-        // Defer non-critical scripts
-        if (in_array($handle, $defer_scripts)) {
-            return str_replace(' src', ' defer src', $tag);
-        }
-        
-        return $tag;
-    }
-
-    /**
-     * Add cache headers for static assets
-     * Improves cache efficiency
-     */
-    public function add_cache_headers() {
-        // Only for plugin assets
-        if (!isset($_SERVER['REQUEST_URI'])) {
-            return;
-        }
-        
-        $request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-        
-        // Check if this is a plugin asset
-        if (strpos($request_uri, '/turnkey-directories') !== false && 
-            (strpos($request_uri, '.css') !== false || 
-             strpos($request_uri, '.js') !== false ||
-             strpos($request_uri, '.woff') !== false ||
-             strpos($request_uri, '.woff2') !== false)) {
-            
-            // Set long cache for versioned assets (1 year)
-            if (strpos($request_uri, 'ver=') !== false) {
-                header('Cache-Control: public, max-age=31536000, immutable');
-                header('Expires: ' . gmdate('D, d M Y H:i:s', time() + 31536000) . ' GMT');
-            } else {
-                // Shorter cache for non-versioned assets (1 week)
-                header('Cache-Control: public, max-age=604800');
-                header('Expires: ' . gmdate('D, d M Y H:i:s', time() + 604800) . ' GMT');
-            }
-        }
-    }
+    // 3.1.4: removed defer_non_critical_scripts() and add_cache_headers().
+    // The deferred scripts all load in the footer already, and adding
+    // `defer` by string replacement ran them after scripts that depend on
+    // them. add_cache_headers() marked any URL containing
+    // "/turnkey-directories" and ".js" as publicly cacheable for a year —
+    // including wp-admin pages reached with such a query string, which a
+    // shared cache could then serve to other visitors. Static files are
+    // served by the web server, which sets their cache headers.
 
     // v2.16.0 (CSS-interference fix): the former private is_plugin_page()
     // method and the static conditional_enqueue() dequeue pass were removed.

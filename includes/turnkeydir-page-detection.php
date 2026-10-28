@@ -114,36 +114,49 @@ function turnkeydir_is_customer_portal_route() {
  */
 function turnkeydir_is_plugin_page() {
     static $cached = null;
-    if ($cached !== null) {
-        return $cached;
+    if (null !== $cached) {
+        return (bool) apply_filters('turnkeydir_is_plugin_page', $cached);
     }
+
+    $result = turnkeydir_detect_plugin_page();
+
+    // Remember the answer only once the main query is known: a call made
+    // earlier (before 'wp') would otherwise fix "false" for the request.
+    if (did_action('wp') || is_admin() || wp_doing_ajax() || wp_doing_cron()) {
+        $cached = $result;
+    }
+    return (bool) apply_filters('turnkeydir_is_plugin_page', $result);
+}
+
+/**
+ * Uncached detection behind turnkeydir_is_plugin_page().
+ *
+ * @return bool
+ */
+function turnkeydir_detect_plugin_page() {
 
     // Background / non-frontend contexts never need frontend CSS.
     // is_admin() is true for /wp-admin/* requests including admin-ajax.php,
     // but admin-ajax can also serve frontend AJAX — so we still check
     // wp_doing_ajax() explicitly.
     if (is_admin() || wp_doing_ajax() || wp_doing_cron() || (defined('REST_REQUEST') && REST_REQUEST)) {
-        $cached = false;
-        return apply_filters('turnkeydir_is_plugin_page', $cached);
+        return false;
     }
 
     // Standard TurnkeyDir routes — query-var based, populated by rewrite rules.
     if (turnkeydir_is_directory_route()) {
-        $cached = true;
-        return apply_filters('turnkeydir_is_plugin_page', $cached);
+        return true;
     }
 
     // Customer portal (/customer-portal, /customer-portal/login).
     if (turnkeydir_is_customer_portal_route()) {
-        $cached = true;
-        return apply_filters('turnkeydir_is_plugin_page', $cached);
+        return true;
     }
 
 
     // HTML sitemap. XML sitemap doesn't need CSS, so skip that case.
     if (get_query_var('turnkeydir_sitemap') === 'html') {
-        $cached = true;
-        return apply_filters('turnkeydir_is_plugin_page', $cached);
+        return true;
     }
 
     // Configured niche homepage. Site owners set this in the admin during
@@ -153,14 +166,12 @@ function turnkeydir_is_plugin_page() {
     if (function_exists('is_page')) {
         $niche_page_id = (int) get_option('turnkeydir_niche_page_id', 0);
         if ($niche_page_id > 0 && is_page($niche_page_id)) {
-            $cached = true;
-            return apply_filters('turnkeydir_is_plugin_page', $cached);
+            return true;
         }
 
         $niche_page_slug = get_option('turnkeydir_niche_page_slug', '');
         if (!empty($niche_page_slug) && is_page($niche_page_slug)) {
-            $cached = true;
-            return apply_filters('turnkeydir_is_plugin_page', $cached);
+            return true;
         }
     }
 
@@ -175,12 +186,10 @@ function turnkeydir_is_plugin_page() {
         if ($post && is_string($post->post_content) && $post->post_content !== '') {
             if (has_shortcode($post->post_content, 'turnkeydir_dynamic_directory') ||
                 has_shortcode($post->post_content, 'turnkeydir_city_directory')) {
-                $cached = true;
-                return apply_filters('turnkeydir_is_plugin_page', $cached);
+                return true;
             }
         }
     }
 
-    $cached = false;
-    return apply_filters('turnkeydir_is_plugin_page', $cached);
+    return false;
 }

@@ -36,45 +36,52 @@ class TURNKEYDIR_Niche_Page_Manager {
     public static function init() {
         // Hook into plugin activation
         add_action('turnkeydir_plugin_activated', array(__CLASS__, 'create_niche_homepage'));
-        
+
         // Hook into data import completion
         add_action('turnkeydir_post_import_complete', array(__CLASS__, 'update_niche_homepage'));
-        
-        // Check and create niche page on init if missing
-        add_action('init', array(__CLASS__, 'ensure_niche_page_exists'), 20);
+
+        // Page housekeeping (create the landing page the first time, fix the
+        // pre-data "business" fallback) runs in wp-admin only — creating or
+        // renaming posts during visitor requests risks duplicate pages under
+        // concurrent traffic.
+        add_action('admin_init', array(__CLASS__, 'ensure_niche_page_exists'), 20);
 
         // One-time removal of the legacy "/directory/" page on installs that
         // were set up under an older build (runs once, then records a flag).
         if (!get_option('turnkeydir_legacy_directory_removed')) {
-            add_action('init', array(__CLASS__, 'cleanup_legacy_directory_page'), 21);
+            add_action('admin_init', array(__CLASS__, 'cleanup_legacy_directory_page'), 21);
         }
 
         // Enqueue widget styles
         add_action('wp_enqueue_scripts', array(__CLASS__, 'enqueue_widget_styles'));
     }
-    
+
     /**
      * Create or update the niche homepage based on imported data
      */
     public static function create_niche_homepage() {
+        if (!current_user_can('manage_options') && !(defined('WP_CLI') && WP_CLI) && !wp_doing_cron() && !doing_action('turnkeydir_plugin_activated') && !doing_action('turnkeydir_post_import_complete')) {
+            return;
+        }
+
         // Get the most common business niche from the database
         $top_niche = self::get_top_business_niche();
-        
+
         if (!$top_niche) {
             // If no data yet, create a generic placeholder that will be updated later
             $top_niche = 'business'; // Generic fallback
         }
-        
-        // Remove old directory page if it exists
+
+        // Trash (never delete) plugin-created pages that are no longer used.
         self::remove_old_directory_page();
-        
-        // Create or update the niche-based page
+
+        // Create the landing page, or refresh the one this plugin created.
         self::create_or_update_niche_page($top_niche);
-        
+
         // Update rewrite rules
         self::update_rewrite_rules($top_niche);
     }
-    
+
     /**
      * Update niche homepage when new data is imported
      */
@@ -110,37 +117,29 @@ class TURNKEYDIR_Niche_Page_Manager {
     }
     
     /**
-     * Ensure niche page exists - runs on every init
+     * Make sure the landing page exists (wp-admin only).
+     *
+     * - Creates it the first time (no page recorded yet). A page the owner
+     *   deleted on purpose is not resurrected; reactivating the plugin or
+     *   importing data recreates it.
+     * - On a fresh install the page is created before any listings exist,
+     *   under the generic "business" slug. Once real listings exist, that
+     *   plugin-created page is re-pointed at the real niche (renamed in
+     *   place — never deleted).
      */
     public static function ensure_niche_page_exists() {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
         $current_niche_page = get_option('turnkeydir_niche_page_slug');
 
-        // Only auto-create the directory landing page the FIRST time, when no
-        // slug has ever been recorded. If a slug was recorded but the page is
-        // now gone, the site owner deleted it deliberately — don't silently
-        // resurrect it on every page load. Reactivating the plugin or importing
-        // data recreates it (both call create_niche_homepage() directly).
         if (!$current_niche_page) {
             self::create_niche_homepage();
             return;
         }
 
-        // SELF-HEAL the "created before any data existed" case.
-        //
-        // On a fresh install this page is created while the listings table is
-        // still empty, so get_top_business_niche() returns nothing and
-        // create_niche_homepage() falls back to the generic 'business' slug.
-        // The real niche is only known after the first import — and if the
-        // post-import refresh does not reach us (a completion path that does
-        // not fire turnkeydir_post_import_complete, a worker that died, rows
-        // inserted outside the importer), the landing page stays at /business/
-        // forever while every link in the UI points at /<real-niche>/, which
-        // 404s.
-        //
-        // Cost: for any site whose slug is NOT the generic fallback this is a
-        // single already-autoloaded option read and we stop here — the
-        // GROUP BY only ever runs on a site still sitting on the fallback, and
-        // stops running as soon as it is corrected.
+        // Only the generic pre-data fallback needs attention.
         if ('business' !== $current_niche_page) {
             return;
         }
@@ -154,7 +153,7 @@ class TURNKEYDIR_Niche_Page_Manager {
             self::create_niche_homepage();
         }
     }
-    
+
     /**
      * Get the most common business niche from the database
      * 
@@ -212,168 +211,193 @@ class TURNKEYDIR_Niche_Page_Manager {
     }
     
     /**
-     * Remove the old directory page and any "Business Directory" pages
+     * Trash landing pages this plugin created in older versions that are no
+     * longer the current landing page.
+     *
+     * Only pages carrying the plugin's `_turnkeydir_is_niche_page` marker (or
+     * the page id an older build recorded) are touched, and they are moved to
+     * the trash — never permanently deleted. Up to 3.1.3 this force-deleted
+     * any page titled "Business Directory", any page at /business-directory/
+     * and the owner's (possibly customised) landing page whenever the top
+     * niche changed.
      */
     private static function remove_old_directory_page() {
-        // Get the old directory page
-        $old_directory_page = get_page_by_path('directory');
-        
-        if ($old_directory_page) {
-            // Move to trash instead of permanent delete for safety
-            wp_trash_post($old_directory_page->ID);
-        }
-        
-        // PR-22 (deprecated function): get_page_by_title() removed in WP 6.2.
-        // Replace with WP_Query that exact-matches the title.
-        $business_directory_query = new WP_Query( array(
-            'post_type'      => 'page',
-            'post_status'    => 'any',
-            'title'          => 'Business Directory',
-            'posts_per_page' => 1,
-            'fields'         => 'ids',
-            'no_found_rows'  => true,
-        ) );
-        if ( ! empty( $business_directory_query->posts ) ) {
-            // Permanently delete the non-functional Business Directory page
-            wp_delete_post( $business_directory_query->posts[0], true );
-        }
-        
-        // Also check by slug in case title is different
-        $business_directory_by_slug = get_page_by_path('business-directory');
-        if ($business_directory_by_slug && strpos(strtolower($business_directory_by_slug->post_title), 'business directory') !== false) {
-            wp_delete_post($business_directory_by_slug->ID, true);
-        }
-        
-        // Remove the generic "business" fallback page if a proper niche page now exists
-        $business_page = get_page_by_path('business');
-        if ($business_page && strpos(strtolower($business_page->post_title), 'business directory search') !== false) {
-            // Only delete if this is a TurnkeyDir-generated page, not a user-created one
-            wp_delete_post($business_page->ID, true);
-        }
-        
-        // Remove the old niche page if niche has changed
-        $old_niche_slug = get_option('turnkeydir_niche_page_slug');
-        $new_top_niche = self::get_top_business_niche();
-        if ($old_niche_slug && $new_top_niche) {
-            $new_niche_slug = sanitize_title(strtolower($new_top_niche));
-            if ($old_niche_slug !== $new_niche_slug) {
-                $old_niche_page = get_page_by_path($old_niche_slug);
-                if ($old_niche_page) {
-                    wp_delete_post($old_niche_page->ID, true);
-                }
+        $current_id = (int) get_option('turnkeydir_niche_page_id');
+        $legacy_id  = (int) get_option('turnkeydir_directory_page_id');
+
+        $candidates = array();
+        foreach (array('directory', 'business-directory') as $path) {
+            $page = get_page_by_path($path);
+            if ($page) {
+                $candidates[] = $page;
             }
         }
-        
-        // Clean up old options
+
+        foreach ($candidates as $page) {
+            $ours = get_post_meta($page->ID, '_turnkeydir_is_niche_page', true) || ($legacy_id && (int) $page->ID === $legacy_id);
+            if ($ours && (int) $page->ID !== $current_id && 'trash' !== $page->post_status) {
+                wp_trash_post($page->ID);
+            }
+        }
+
         delete_option('turnkeydir_directory_page_id');
     }
-    
+
     /**
-     * Create or update the niche-based page
-     * 
-     * @param string $niche Business niche
+     * Create the landing page, or refresh the one this plugin created.
+     *
+     * - The recorded landing page (ours) is kept: the owner may have
+     *   customised it. When it is still the pre-data "business" fallback it
+     *   is re-pointed at the real niche (slug, title) in place.
+     * - A page that already exists at the niche slug but was NOT created by
+     *   this plugin is left alone; the landing page is created at
+     *   "/{niche}-directory/" instead. (Up to 3.1.3 such a page was adopted:
+     *   its title, excerpt and SEO fields overwritten, and it was later
+     *   force-deleted on uninstall.)
+     * - The title, excerpt and Yoast fields are only written while they
+     *   still hold the plugin's own generated text.
+     *
+     * @param string $niche Business niche (stored value).
+     * @return int|false Landing page id.
      */
     private static function create_or_update_niche_page($niche) {
         $niche_slug = sanitize_title(strtolower($niche));
         $niche_clean = ucwords(str_replace('-', ' ', $niche_slug));
-        
-        // Use dynamic title based on niche: "[Niche] Directory Search Page"
-        $page_title = $niche_clean . " Directory Search Page";
-        $meta_description = "Find top-rated " . strtolower($niche_clean) . " businesses worldwide. Browse verified businesses with reviews, ratings, and contact information.";
-        
-        // Check if page already exists
-        $existing_page = get_page_by_path($niche_slug);
-        
+
+        /* translators: %s: directory niche/category name. */
+        $page_title = sprintf(__('%s Directory Search Page', 'turnkey-directories'), $niche_clean);
+        /* translators: %s: directory niche/category name (lower case). */
+        $meta_description = sprintf(__('Find top-rated %s businesses worldwide. Browse verified businesses with reviews, ratings, and contact information.', 'turnkey-directories'), strtolower($niche_clean));
+
         // The turnkeydir/directory anchor block marks where the directory UI renders.
         // Owners add their own blocks above/below it; the page template splits
-        // post_content around this block. Block delimiters survive Gutenberg
-        // saves (the old bare-HTML-comment marker did not — that was the
-        // "edits don't show" bug).
+        // post_content around this block.
         $turnkeydir_anchor = '<!-- wp:turnkeydir/directory /-->';
 
-        if ($existing_page) {
-            // Update existing page metadata; preserve owner-edited content, but
-            // ONE-TIME migrate the anchor into post_content if it isn't there.
-            $page_data = array(
-                'ID' => $existing_page->ID,
-                'post_title' => $page_title,
-                'post_excerpt' => $meta_description
-            );
+        // 1. The page we recorded earlier (ours), if it still exists.
+        $page    = null;
+        $page_id = (int) get_option('turnkeydir_niche_page_id');
+        if ($page_id) {
+            $recorded = get_post($page_id);
+            if ($recorded && 'page' === $recorded->post_type && 'trash' !== $recorded->post_status && get_post_meta($recorded->ID, '_turnkeydir_is_niche_page', true)) {
+                $page = $recorded;
+            }
+        }
 
-            $turnkeydir_existing = (string) $existing_page->post_content;
+        // 2. Otherwise a page of ours already sitting at the niche slug.
+        if (!$page) {
+            $at_slug = get_page_by_path($niche_slug);
+            if ($at_slug && get_post_meta($at_slug->ID, '_turnkeydir_is_niche_page', true)) {
+                $page = $at_slug;
+            }
+        }
+
+        if ($page) {
+            $old_title   = (string) $page->post_title;
+            $old_excerpt = (string) $page->post_excerpt;
+            $old_niche   = (string) get_post_meta($page->ID, '_turnkeydir_niche_category', true);
+            $generated   = self::is_generated_title($old_title);
+
+            $page_data = array('ID' => $page->ID);
+
+            // When the top niche changed, move a page whose address is still
+            // the generated one ("business" before any data, or the previous
+            // niche's slug) to the new niche's address. The page itself, and
+            // any content the owner added, is kept.
+            $old_slug  = sanitize_title($old_niche);
+            $generated_slugs = array('business', $old_slug, $old_slug . '-directory');
+            if (in_array($page->post_name, $generated_slugs, true)
+                && !in_array($page->post_name, array($niche_slug, $niche_slug . '-directory'), true)) {
+                $taken = get_page_by_path($niche_slug);
+                $page_data['post_name'] = ($taken && (int) $taken->ID !== (int) $page->ID) ? $niche_slug . '-directory' : $niche_slug;
+            }
+            if ($generated) {
+                $page_data['post_title'] = $page_title;
+            }
+            if ('' === trim($old_excerpt) || ($generated && $old_niche !== $niche)) {
+                $page_data['post_excerpt'] = $meta_description;
+            }
+
+            // ONE-TIME migration of the directory anchor block into post_content.
+            $turnkeydir_existing = (string) $page->post_content;
             if (strpos($turnkeydir_existing, 'wp:turnkeydir/directory') === false) {
                 $turnkeydir_legacy = '<!-- This page mirrors the virtual directory page -->';
                 if (trim($turnkeydir_existing) === '') {
-                    // Empty page -> seed the anchor.
                     $page_data['post_content'] = $turnkeydir_anchor;
                 } elseif (strpos($turnkeydir_existing, $turnkeydir_legacy) !== false) {
-                    // Swap the legacy marker for the block, preserving the
-                    // owner's above/below content exactly where it was.
                     $page_data['post_content'] = str_replace($turnkeydir_legacy, $turnkeydir_anchor, $turnkeydir_existing);
                 } else {
-                    // Owner content with no marker previously rendered BELOW the
-                    // directory; keep it there by placing the anchor first.
                     $page_data['post_content'] = $turnkeydir_anchor . "\n\n" . $turnkeydir_existing;
                 }
             }
 
-            wp_update_post($page_data);
-            $page_id = $existing_page->ID;
+            if (count($page_data) > 1) {
+                wp_update_post($page_data);
+            }
+            $page_id = (int) $page->ID;
         } else {
-            // Create the page seeded with the directory anchor block so the
-            // owner immediately sees where listings render and can build around it.
-            $page_data = array(
-                'post_title' => $page_title,
-                'post_content' => $turnkeydir_anchor,
-                'post_excerpt' => $meta_description,
-                'post_status' => 'publish',
-                'post_type' => 'page',
-                'post_name' => $niche_slug,
-                'comment_status' => 'closed',
-                'ping_status' => 'closed'
-            );
+            // A page the owner made may already use the niche slug — never
+            // adopt it; use a distinct slug for ours.
+            $slug = get_page_by_path($niche_slug) ? $niche_slug . '-directory' : $niche_slug;
 
-            $page_id = wp_insert_post($page_data);
+            $page_id = wp_insert_post(array(
+                'post_title'     => $page_title,
+                'post_content'   => $turnkeydir_anchor,
+                'post_excerpt'   => $meta_description,
+                'post_status'    => 'publish',
+                'post_type'      => 'page',
+                'post_name'      => $slug,
+                'comment_status' => 'closed',
+                'ping_status'    => 'closed',
+            ));
         }
-        
+
         if ($page_id && !is_wp_error($page_id)) {
-            // Store the page info
+            $stored_slug = get_post_field('post_name', $page_id);
+
             update_option('turnkeydir_niche_page_id', $page_id);
-            update_option('turnkeydir_niche_page_slug', $niche_slug);
+            update_option('turnkeydir_niche_page_slug', $stored_slug ? $stored_slug : $niche_slug);
             update_option('turnkeydir_niche_page_category', $niche);
-            
-            // DO NOT set as front page - leave homepage alone
-            
-            // Add custom meta for SEO
+
             update_post_meta($page_id, '_turnkeydir_is_niche_page', true);
             update_post_meta($page_id, '_turnkeydir_niche_category', $niche);
-            update_post_meta($page_id, '_yoast_wpseo_metadesc', $meta_description);
-            update_post_meta($page_id, '_yoast_wpseo_title', $page_title);
-            
-            // Set flag to flush rewrite rules
-            update_option('turnkeydir_flush_rewrite_rules', true);
+
+            // SEO plugin fields: only fill them when empty or still ours.
+            $yoast_title = (string) get_post_meta($page_id, '_yoast_wpseo_title', true);
+            if ('' === $yoast_title || self::is_generated_title($yoast_title)) {
+                update_post_meta($page_id, '_yoast_wpseo_title', $page_title);
+            }
+            $yoast_desc = (string) get_post_meta($page_id, '_yoast_wpseo_metadesc', true);
+            if ('' === $yoast_desc) {
+                update_post_meta($page_id, '_yoast_wpseo_metadesc', $meta_description);
+            }
+
+            update_option('turnkeydir_flush_rewrite', '1');
         }
-        
+
         return $page_id;
     }
-    
-    // Removed generate_page_content method - no longer using shortcodes
-    
+
     /**
-     * Update rewrite rules for the new niche page
-     * 
-     * @param string $niche Business niche
+     * Whether a title is one this plugin generated ("… Directory Search Page").
+     *
+     * @param string $title Title.
+     * @return bool
+     */
+    private static function is_generated_title($title) {
+        return '' === trim((string) $title)
+            || (bool) preg_match('/ Directory Search Page$/', (string) $title)
+            || false !== strpos((string) $title, __('Directory Search Page', 'turnkey-directories'));
+    }
+
+    /**
+     * Request a one-shot rewrite flush (the landing page slug may have
+     * changed). Consumed on the next init by turnkeydir_manage_rewrite_rules().
+     *
+     * @param string $niche Business niche (unused).
      */
     private static function update_rewrite_rules($niche) {
-        // Rewrite rules are registered on every init by TURNKEYDIR_Dynamic_Routing; only
-        // the FLUSH is a one-time event. create_or_update_niche_page() already set
-        // the one-shot turnkeydir_flush_rewrite_rules flag, which TURNKEYDIR_Dynamic_Routing
-        // consumes and clears on the next init (class-turnkeydir-dynamic-routing.php:60).
-        // Flushing here would rebuild the entire rewrite table on a normal
-        // front-end request, so we only make sure that one-shot flag is set.
-        if (!get_option('turnkeydir_flush_rewrite_rules')) {
-            update_option('turnkeydir_flush_rewrite_rules', true);
-        }
+        update_option('turnkeydir_flush_rewrite', '1');
     }
     
     /**
@@ -483,8 +507,8 @@ class TURNKEYDIR_Niche_Widget extends WP_Widget {
     public function __construct() {
         parent::__construct(
             'turnkeydir_niche_widget',
-            'TurnkeyDir Business Directory Search',
-            array('description' => 'Display a search form for your business directory niche')
+            __('TurnkeyDir Business Directory Search', 'turnkey-directories'),
+            array('description' => __('Display a search form for your business directory niche', 'turnkey-directories'))
         );
     }
     
@@ -519,7 +543,7 @@ class TURNKEYDIR_Niche_Widget extends WP_Widget {
     }
 
     public function form($instance) {
-        $title = !empty($instance['title']) ? $instance['title'] : 'Find Local Services';
+        $title = !empty($instance['title']) ? $instance['title'] : __('Find Local Services', 'turnkey-directories');
         $category = !empty($instance['category']) ? $instance['category'] : '';
 
         // Get available categories
@@ -533,16 +557,16 @@ class TURNKEYDIR_Niche_Widget extends WP_Widget {
         );
         ?>
         <p>
-            <label for="<?php echo esc_attr( $this->get_field_id('title') ); ?>">Title:</label>
+            <label for="<?php echo esc_attr( $this->get_field_id('title') ); ?>"><?php esc_html_e('Title:', 'turnkey-directories'); ?></label>
             <input class="widefat" id="<?php echo esc_attr( $this->get_field_id('title') ); ?>"
                    name="<?php echo esc_attr( $this->get_field_name('title') ); ?>" type="text"
                    value="<?php echo esc_attr($title); ?>">
         </p>
         <p>
-            <label for="<?php echo esc_attr( $this->get_field_id('category') ); ?>">Category:</label>
+            <label for="<?php echo esc_attr( $this->get_field_id('category') ); ?>"><?php esc_html_e('Category:', 'turnkey-directories'); ?></label>
             <select class="widefat" id="<?php echo esc_attr( $this->get_field_id('category') ); ?>"
                     name="<?php echo esc_attr( $this->get_field_name('category') ); ?>">
-                <option value="">Auto-detect (use main niche)</option>
+                <option value=""><?php esc_html_e('Auto-detect (use main niche)', 'turnkey-directories'); ?></option>
                 <?php foreach ($categories as $cat): ?>
                     <option value="<?php echo esc_attr($cat->business_niche); ?>"
                             <?php selected($category, $cat->business_niche); ?>>

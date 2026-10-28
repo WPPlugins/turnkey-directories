@@ -104,8 +104,6 @@ class TURNKEYDIR_Theme_Compatibility {
         // scoped to plugin pages exactly as the old wp_head echoes were.
         add_action('wp_enqueue_scripts', array($this, 'enqueue_compat_styles'), 20);
 
-        // Add theme-specific compatibility
-        add_action('init', array($this, 'add_theme_specific_compatibility'));
 
         // v2.15.0: emit tkd-theme-{slug} / tkd-builder-{slug} / tkd-block-theme
         // body classes so the new public/css/turnkeydir-theme-compat.css can scope
@@ -540,17 +538,6 @@ class TURNKEYDIR_Theme_Compatibility {
         }
     }
 
-    /**
-     * Add theme-specific compatibility
-     */
-    public function add_theme_specific_compatibility() {
-        // v2.x (NoInlineStyles): the per-theme / per-builder override CSS that
-        // used to be echoed on wp_head from here is now enqueued as inline
-        // styles on the turnkeydir-theme-compat-extracted handle in
-        // enqueue_compat_styles(), using the same theme/builder conditions.
-        // This method is retained as a no-op for backward compatibility with
-        // the 'init' hook registered in the constructor.
-    }
 
     /**
      * WordPress Twenty* themes compatibility CSS (static).

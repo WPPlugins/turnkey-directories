@@ -110,18 +110,8 @@ class TURNKEYDIR_Listing_Core {
             $sanitized_listing['slug'] = self::generate_slug((object)$sanitized_listing);
         }
 
-        // Ensure the slug is unique. If a listing already exists with this slug,
-        // append -2, -3, … until we find a free one (manual create can collide
-        // with imported listings or earlier manual entries).
-        $base_slug = $sanitized_listing['slug'];
-        $suffix = 1;
-        while ((int) $wpdb->get_var($wpdb->prepare(
-            "SELECT COUNT(*) FROM $table_name WHERE slug = %s",
-            $sanitized_listing['slug']
-        )) > 0) {
-            $suffix++;
-            $sanitized_listing['slug'] = $base_slug . '-' . $suffix;
-        }
+        // Ensure the slug is unique (-2, -3, … on collisions).
+        $sanitized_listing['slug'] = self::unique_slug($sanitized_listing['slug']);
 
         // Set default values for system fields
         $sanitized_listing['is_edited'] = 0;
@@ -203,15 +193,18 @@ class TURNKEYDIR_Listing_Core {
             TURNKEYDIR_Dynamic_Routing::clear_country_cache();
         }
 
+        // Its image tier (stored as 9 = unknown by the INSERT); purges its
+        // page and its niche and city pages, which now list it.
+        TURNKEYDIR_Listing_Image::touch(array((int) $listing_id));
+
         return (int) $listing_id;
     }
 
     /**
      * Clear the cached single-listing transient for a slug.
      *
-     * Mirrors the cache key format used by TURNKEYDIR_Listing::get_listing_by_slug()
-     * (transient keyed on the md5 of the slug). Used by the claim-badge fix
-     * to force a fresh read after a listing's state changes.
+     * Drops the entry TURNKEYDIR_Listing::get_listing_by_slug() caches, so the
+     * next read sees the listing's new state.
      *
      * @param string $slug The listing slug.
      * @return void
@@ -220,6 +213,10 @@ class TURNKEYDIR_Listing_Core {
         if (empty($slug)) {
             return;
         }
+        if (class_exists('TURNKEYDIR_Cache')) {
+            TURNKEYDIR_Cache::delete('listing_slug_' . md5((string) $slug));
+        }
+        // Key used up to 3.1.3.
         delete_transient('turnkeydir_listing_' . md5($slug));
     }
 
@@ -261,6 +258,35 @@ class TURNKEYDIR_Listing_Core {
         $listing_data = is_object($listing) ? get_object_vars($listing) : (array) $listing;
         $slug = (string) apply_filters('turnkeydir_listing_slug', $slug, $listing_data);
 
+        return $slug;
+    }
+
+    /**
+     * Make a listing slug unique by appending -2, -3, … on collision.
+     *
+     * Used by listing creation, the listing editor and the slug migration,
+     * so every path keeps the same guarantee (two businesses with the same
+     * name in the same city get distinct URLs).
+     *
+     * @param string $slug       Desired slug.
+     * @param int    $exclude_id Listing id to ignore (the listing being edited).
+     * @return string
+     */
+    public static function unique_slug($slug, $exclude_id = 0) {
+        global $wpdb;
+        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+        $base   = (string) $slug;
+        $slug   = $base;
+        $suffix = 1;
+        while ((int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM $table_name WHERE slug = %s AND id != %d",
+            $slug,
+            (int) $exclude_id
+        )) > 0) {
+            $suffix++;
+            $slug = $base . '-' . $suffix;
+        }
         return $slug;
     }
 
@@ -382,6 +408,49 @@ class TURNKEYDIR_Listing_Core {
      * @param array $field_types Array mapping field names to their database types
      * @return array Sanitized listing data
      */
+    /**
+     * Sanitize one value posted from the listing editor, by field type.
+     *
+     * @param string $field Field name.
+     * @param mixed  $value Raw (unslashed) value.
+     * @param string $type  Editor field type: text, textarea, url, email, number.
+     * @return string
+     */
+    public static function sanitize_editor_value($field, $value, $type = 'text') {
+        $value = is_scalar($value) ? (string) $value : '';
+
+        if ('cta_color' === $field) {
+            return (string) sanitize_hex_color(trim($value));
+        }
+
+        switch ($type) {
+            case 'url':
+                return esc_url_raw(trim($value), array('http', 'https'));
+            case 'email':
+                return sanitize_email($value);
+            case 'textarea':
+                return sanitize_textarea_field($value);
+            case 'number':
+                $number = str_replace(',', '.', trim($value));
+                if ('' === $number || !is_numeric($number)) {
+                    return '';
+                }
+                $number = (float) $number;
+                if ('rating' === $field) {
+                    $number = max(0, min(5, $number));
+                } elseif ('latitude' === $field && ($number < -90 || $number > 90)) {
+                    return '';
+                } elseif ('longitude' === $field && ($number < -180 || $number > 180)) {
+                    return '';
+                } elseif ('reviews' === $field) {
+                    $number = max(0, (int) $number);
+                }
+                return (string) $number;
+            default:
+                return sanitize_text_field($value);
+        }
+    }
+
     public static function sanitize_listing_data($listing, $field_types) {
         $sanitized = [];
 
@@ -419,8 +488,8 @@ class TURNKEYDIR_Listing_Core {
                 // `reviews_link` entry (that name is now an alias resolved
                 // upstream) — it is rendered as a real outbound link on the
                 // listing page, so it has to be escaped like the rest.
-                if (in_array($field, ['site', 'mapillary_image_url', 'photo', 'reviews_url', 'booking_appointment_link'])) {
-                    $sanitized[$field] = esc_url_raw($value);
+                if (in_array($field, ['site', 'mapillary_image_url', 'photo', 'reviews_url', 'booking_appointment_link', 'cta_url', 'video_url', 'cta_image_url', 'custom_featured_image'], true)) {
+                    $sanitized[$field] = esc_url_raw($value, array('http', 'https'));
 
                     // Extra check for mapillary_image_url - only allow genuine Mapillary URLs
                     if ($field === 'mapillary_image_url' && !self::is_mapillary_url($value)) {
@@ -433,6 +502,10 @@ class TURNKEYDIR_Listing_Core {
                 // Special handling for social media URLs
                 if (in_array($field, ['facebook', 'instagram', 'linkedin', 'twitter', 'youtube', 'medium', 'github'])) {
                     $sanitized[$field] = self::sanitize_social_url($value, $field);
+                }
+
+                if ($field === 'cta_color') {
+                    $sanitized[$field] = (string) sanitize_hex_color($value);
                 }
 
                 // Special handling for email
@@ -717,137 +790,53 @@ class TURNKEYDIR_Listing_Core {
                  (isset($listing_coords->business_name) ? $listing_coords->business_name : 'unknown') .
                  " at coordinates [$latitude, $longitude]");
 
-        try {
-            // First, check if TURNKEYDIR_Mapillary_API class exists
-            if (!class_exists('TURNKEYDIR_Mapillary_API')) {
-                // Try to include it if not autoloaded
-                require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-mapillary-api.php';
-                if (!class_exists('TURNKEYDIR_Mapillary_API')) {
-                    throw new Exception("Mapillary API class not found. Check includes.");
-                }
-            }
-
-            // Use the proper API method that handles thumbnails and database updates
-            $business_obj = (object) array(
-                'id' => $listing_id,
-                'latitude' => $latitude,
-                'longitude' => $longitude,
-                'mapillary_image_url' => '' // Empty to force fetch
-            );
-
-            // This method handles thumbnail vs embed, caches, and database updates
-            $image_data = TURNKEYDIR_Mapillary_API::get_business_featured_image($business_obj, 720, true);
-
-            if (!empty($image_data['url'])) {
-                $mapillary_image_url = $image_data['url'];
-                turnkeydir_debug_log("[Cron] Found Mapillary image URL for listing ID $listing_id: $mapillary_image_url (is_mapillary: " . ($image_data['is_mapillary'] ? 'yes' : 'no') . ", is_embed: " . ($image_data['is_embed'] ? 'yes' : 'no') . ")");
-
-                // The database update should have been done by get_business_featured_image
-                // But verify it was saved
-                $current_url = $wpdb->get_var($wpdb->prepare(
-                    "SELECT mapillary_image_url FROM $table_name WHERE id = %d",
-                    $listing_id
-                ));
-
-                if ($current_url !== $mapillary_image_url) {
-                    // If not saved, update manually (shouldn't happen, but safety check)
-                    $update_result = $wpdb->update(
-                        $table_name,
-                        array('mapillary_image_url' => $mapillary_image_url),
-                        array('id' => $listing_id),
-                        array('%s'),
-                        array('%d')
-                    );
-
-                    if ($update_result === false) {
-                        turnkeydir_debug_log("[Cron] Database update failed: " . $wpdb->last_error);
-                    }
-                }
-
-                // Clear the cache for this listing
-                if (class_exists('TURNKEYDIR_Directory')) {
-                    TURNKEYDIR_Directory::clear_listing_cache($listing_id);
-                }
-
-                turnkeydir_debug_log("[Cron] Successfully fetched and stored Mapillary image for listing ID $listing_id");
-                return true;
-            } else {
-                turnkeydir_debug_log("[Cron] No Mapillary image found near coordinates ($latitude, $longitude) for listing ID $listing_id");
-                return false;
-            }
-        } catch (Exception $e) {
-            turnkeydir_debug_log("[Cron] Exception during Mapillary fetch for listing ID $listing_id", $e->getMessage());
+        // While the fast street-view search runs (after an import), it takes
+        // this listing too instead of stopping for it.
+        if (TURNKEYDIR_Mapillary_API::fast_running()) {
+            TURNKEYDIR_Mapillary_API::start_fast_pass('listing', 'missing');
+            turnkeydir_debug_log("[Cron] Listing ID $listing_id added to the running street-view search");
             return false;
         }
+
+        // The background job is paused (Mapillary refused the token, or
+        // kept failing): no requests now; the job checks the listing later.
+        if (get_transient(TURNKEYDIR_Mapillary_API::REFRESH_PAUSE)) {
+            turnkeydir_debug_log("[Cron] Mapillary lookup for listing ID $listing_id left to the background job (paused)");
+            return false;
+        }
+
+        // The same search the background job runs, under its lock (waiting
+        // up to 10 seconds; a running renewal makes way). It stores the
+        // photo with its Mapillary image ID ('0' when there is no street
+        // view nearby), the listing's image tier, and purges the listing's
+        // own, niche and city pages when its photo changed. A listing it
+        // couldn't do (busy, API error) is picked up by the background job.
+        $outcome = TURNKEYDIR_Mapillary_API::refresh_listing($listing_id, 10);
+        turnkeydir_debug_log("[Cron] Mapillary lookup for listing ID $listing_id: " . $outcome['result']);
+        return 'renewed' === $outcome['result'];
     }
 
     /**
-     * Check for pending Mapillary jobs and reschedule them if needed
-     * This helps ensure that jobs aren't lost if the server restarts/WP-Cron fails
+     * Keep the street-view photo job alive (admin_init, every 10 minutes).
+     *
+     * Listings without a photo yet (bulk imports bypass insert_listing())
+     * and expiring photo links are handled by the hourly renewal job
+     * (TURNKEYDIR_Mapillary_API::refresh_stored_images()); this makes sure
+     * it is scheduled and kicks WP-Cron when it has stalled.
      */
     public static function check_pending_mapillary_jobs() {
-        // Only run if Mapillary is enabled
-        $mapillary_enabled = get_option('turnkeydir_mapillary_enable', false);
-        $mapillary_client_token = $mapillary_enabled ? turnkeydir_get_secret('turnkeydir_mapillary_client_token', '') : '';
-
-        if (!$mapillary_enabled || empty($mapillary_client_token)) {
+        // Administrators in wp-admin only: admin_init also fires for every
+        // anonymous admin-ajax.php request.
+        if (wp_doing_ajax() || !current_user_can('manage_options')) {
             return;
         }
 
-        // Throttle: only run once per 2 minutes to avoid overloading admin_init
-        $last_check = get_transient('turnkeydir_mapillary_last_check');
-        if ($last_check) {
+        // Throttle: once per 10 minutes.
+        if (get_transient('turnkeydir_mapillary_last_check')) {
             return;
         }
-        set_transient('turnkeydir_mapillary_last_check', time(), 120);
+        set_transient('turnkeydir_mapillary_last_check', time(), 10 * MINUTE_IN_SECONDS);
 
-        // Get listings with coordinates but no Mapillary URL
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-
-        // SECURITY NOTE: Static query with no user input - table name from constant
-        // Exclude the (0,0) "not geocoded" sentinel (latitude != 0 AND
-        // longitude != 0) — same filter as schedule_mapillary_cron_jobs().
-        // Without it, ungeocoded listings never get an image, so this query
-        // re-selects and reschedules them on every run (the forever-loop that
-        // spammed "No Mapillary image found near coordinates (0, 0)").
-        $pending_listings = $wpdb->get_results("
-            SELECT id, latitude, longitude
-            FROM $table_name
-            WHERE latitude IS NOT NULL
-            AND longitude IS NOT NULL
-            AND latitude != 0 AND longitude != 0
-            AND (mapillary_image_url IS NULL OR mapillary_image_url = '')
-            ORDER BY id ASC
-            LIMIT 300
-        ");
-
-        if (!empty($pending_listings)) {
-            turnkeydir_debug_log("Found " . count($pending_listings) . " listings that need Mapillary images");
-
-            $scheduled_count = 0;
-            foreach ($pending_listings as $listing) {
-                $next = wp_next_scheduled(self::MAPILLARY_CRON_HOOK, array($listing->id));
-
-                // Clear stale events that are more than 10 minutes overdue
-                if ($next && $next < (time() - 600)) {
-                    wp_clear_scheduled_hook(self::MAPILLARY_CRON_HOOK, array($listing->id));
-                    $next = false;
-                }
-
-                // Schedule if not already scheduled
-                if (!$next) {
-                    $delay = 5 + wp_rand(0, 60);
-                    wp_schedule_single_event(time() + $delay, self::MAPILLARY_CRON_HOOK, array($listing->id));
-                    $scheduled_count++;
-                }
-            }
-
-            if ($scheduled_count > 0) {
-                turnkeydir_debug_log("Scheduled Mapillary fetch for {$scheduled_count} listings");
-                // Kick WP-Cron so events fire even on low-traffic sites
-                spawn_cron();
-            }
-        }
+        TURNKEYDIR_Mapillary_API::admin_check();
     }
 }

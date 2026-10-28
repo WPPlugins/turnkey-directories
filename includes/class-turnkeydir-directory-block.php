@@ -44,13 +44,16 @@ class TURNKEYDIR_Directory_Block {
 			'turnkeydir-directory-block',
 			TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-directory-block.js',
 			array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-i18n' ),
-			TURNKEYDIR_VERSION,
+			turnkeydir_asset_version( 'admin/js/turnkeydir-directory-block.js' ),
 			true
 		);
+		wp_set_script_translations( 'turnkeydir-directory-block', 'turnkey-directories' );
 
 		register_block_type(
 			'turnkeydir/directory',
 			array(
+				// Matches apiVersion in the editor script (iframed editor in WP 6.3+).
+				'api_version'     => 3,
 				'editor_script'   => 'turnkeydir-directory-block',
 				'render_callback' => array( __CLASS__, 'render' ),
 				'supports'        => array(

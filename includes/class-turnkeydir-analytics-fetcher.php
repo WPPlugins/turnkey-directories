@@ -957,7 +957,8 @@ class TURNKEYDIR_Analytics_Fetcher {
         if ( ! $last_sync ) {
             return __( 'Never', 'turnkey-directories' );
         }
-        return human_time_diff( $last_sync, current_time( 'timestamp' ) ) . ' ' . __( 'ago', 'turnkey-directories' );
+        /* translators: %s: human-readable time difference, e.g. "5 mins" */
+        return sprintf( __( '%s ago', 'turnkey-directories' ), human_time_diff( $last_sync, current_time( 'timestamp' ) ) );
     }
 
     /**

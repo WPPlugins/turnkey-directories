@@ -881,3 +881,51 @@ main, article, .entry-content, .entry-content-wrap,
         line-height: 1.55 !important;
     }
 }
+
+/* Featured image: the photo is painted as the box's background over a dark
+   panel. When a photo can't load (expired street-view link, blocked host,
+   privacy filter) the panel shows instead of a white box with a
+   broken-image icon, with or without JavaScript. The <img> stays in place,
+   invisible, for the layout (phones size the box from it), the alt text and
+   early loading; the browser downloads the photo once. */
+#tkd-main .glass-featured-image.tkd-photo,
+#tkd-main .glass-featured-image .tkd-photo {
+    background-color: #1f2328;
+    background-image: var(--tkd-photo, none), linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+#tkd-main .glass-featured-image img.tkd-photo-sizer {
+    opacity: 0 !important;
+}
+#tkd-main .glass-image-controls .glass-image-credit {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: 0.75;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+@media (max-width: 768px) {
+    /* Keep a panel when the photo (or the preview) is missing or fails;
+       street-view photos (4:3, 16:9, 2:1 panoramas) are at least that tall. */
+    #tkd-main .glass-featured-image.tkd-photo,
+    #tkd-main .glass-featured-image .mapillary-progressive-container {
+        min-height: calc((100vw - 28px) / 2) !important;
+    }
+    /* The box takes the photo's own shape (--tkd-ar = height/width, from
+       its link), over the bundle's phone rule that makes every image 16:9,
+       so 4:3 photos aren't cropped; Safari draws a failed image as a
+       square, so its height is capped at that shape too (else 4:3). */
+    #tkd-main .glass-featured-image img.tkd-photo-sizer {
+        aspect-ratio: auto 1 / var(--tkd-ar, 0.5625) !important;
+        max-height: calc((100vw - 28px) * var(--tkd-ar, 0.75)) !important;
+        /* Safari's square also makes a failing portrait photo too short. */
+        min-height: calc((100vw - 30px) * var(--tkd-ar, 0)) !important;
+    }
+    /* Owner uploads and other photos keep their own shape (the same phone
+       rule stretched them); 16:9 only when the image has no size (failed). */
+    #tkd-main .glass-featured-image img:not(.tkd-photo-sizer) {
+        aspect-ratio: auto 16 / 9 !important;
+    }
+}

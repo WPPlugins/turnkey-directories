@@ -63,8 +63,31 @@ class TURNKEYDIR_Google_OAuth {
      * Initialize the OAuth handler
      */
     public function __construct() {
-        $this->client_id = $this->get_client_id();
-        $this->client_secret = $this->get_client_secret();
+        // Credentials are read (and the secret decrypted) only when needed.
+    }
+
+    /**
+     * OAuth client ID (loaded on first use).
+     *
+     * @return string
+     */
+    private function client_id() {
+        if ( null === $this->client_id ) {
+            $this->client_id = (string) $this->get_client_id();
+        }
+        return $this->client_id;
+    }
+
+    /**
+     * OAuth client secret (decrypted on first use).
+     *
+     * @return string
+     */
+    private function client_secret() {
+        if ( null === $this->client_secret ) {
+            $this->client_secret = (string) $this->get_client_secret();
+        }
+        return $this->client_secret;
     }
 
     /**
@@ -133,7 +156,7 @@ class TURNKEYDIR_Google_OAuth {
      * @return bool True if credentials are set
      */
     public function has_credentials() {
-        return ! empty( $this->client_id ) && ! empty( $this->client_secret );
+        return '' !== $this->client_id() && '' !== $this->client_secret();
     }
 
     /**
@@ -161,7 +184,7 @@ class TURNKEYDIR_Google_OAuth {
         $scopes = apply_filters( 'turnkeydir_google_oauth_scopes', $this->scopes );
 
         $params = array(
-            'client_id'              => $this->client_id,
+            'client_id'              => $this->client_id(),
             'redirect_uri'           => $this->get_redirect_uri(),
             'response_type'          => 'code',
             'scope'                  => implode( ' ', array_unique( array_filter( (array) $scopes ) ) ),
@@ -196,25 +219,9 @@ class TURNKEYDIR_Google_OAuth {
             return;
         }
 
-        // Check for error response
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-        if ( isset( $_GET['error'] ) ) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-            $error = sanitize_text_field( wp_unslash( $_GET['error'] ) );
-            $this->store_error( $error );
-            $this->redirect_with_message( 'error', $this->get_error_message( $error ) );
-            return;
-        }
-
-        // Check for authorization code
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-        if ( ! isset( $_GET['code'] ) ) {
-            $this->redirect_with_message( 'error', __( 'No authorization code received.', 'turnkey-directories' ) );
-            return;
-        }
-
-        // Verify state parameter
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
+        // Verify the state parameter first: every response Google sends back
+        // (success or error) carries the state this user was given.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the OAuth state parameter is the CSRF check.
         $state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
         $stored_state = get_transient( 'turnkeydir_google_oauth_state_' . get_current_user_id() );
 
@@ -225,6 +232,23 @@ class TURNKEYDIR_Google_OAuth {
 
         // Delete the state transient
         delete_transient( 'turnkeydir_google_oauth_state_' . get_current_user_id() );
+
+        // Check for error response
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- state verified above.
+        if ( isset( $_GET['error'] ) ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- state verified above.
+            $error = sanitize_text_field( wp_unslash( $_GET['error'] ) );
+            $this->store_error( $error );
+            $this->redirect_with_message( 'error', $this->get_error_message( $error ) );
+            return;
+        }
+
+        // Check for authorization code
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- state verified above.
+        if ( ! isset( $_GET['code'] ) ) {
+            $this->redirect_with_message( 'error', __( 'No authorization code received.', 'turnkey-directories' ) );
+            return;
+        }
 
         // Exchange code for tokens
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
@@ -257,8 +281,8 @@ class TURNKEYDIR_Google_OAuth {
             'timeout' => 30,
             'body'    => array(
                 'code'          => $code,
-                'client_id'     => $this->client_id,
-                'client_secret' => $this->client_secret,
+                'client_id'     => $this->client_id(),
+                'client_secret' => $this->client_secret(),
                 'redirect_uri'  => $this->get_redirect_uri(),
                 'grant_type'    => 'authorization_code',
             ),
@@ -354,8 +378,8 @@ class TURNKEYDIR_Google_OAuth {
         $response = wp_remote_post( self::TOKEN_URL, array(
             'timeout' => 30,
             'body'    => array(
-                'client_id'     => $this->client_id,
-                'client_secret' => $this->client_secret,
+                'client_id'     => $this->client_id(),
+                'client_secret' => $this->client_secret(),
                 'refresh_token' => $refresh_token,
                 'grant_type'    => 'refresh_token',
             ),
@@ -376,6 +400,12 @@ class TURNKEYDIR_Google_OAuth {
             }
             
             return new WP_Error( 'refresh_error', $body['error_description'] ?? $body['error'] );
+        }
+
+        // A reply without a token (a Google outage page, a proxy error) is a
+        // temporary failure: keep the stored tokens and try again later.
+        if ( ! is_array( $body ) || empty( $body['access_token'] ) || ! is_string( $body['access_token'] ) ) {
+            return new WP_Error( 'refresh_failed', __( 'Failed to refresh Google token.', 'turnkey-directories' ) );
         }
 
         // Store new tokens (refresh token is not returned on refresh)
@@ -513,14 +543,15 @@ class TURNKEYDIR_Google_OAuth {
      * with the standard enqueue pipeline). The wizard's own enqueued script
      * sees popup=1 in the URL, notifies the opener via postMessage and
      * closes the popup; when the flow ran without a popup the redirect
-     * simply lands the user on wizard step 2, where the stored message
-     * renders as a notice.
+     * simply lands the user on the wizard's Google step, where the stored
+     * message renders as a notice. (The opener keeps its own return=dashboard
+     * flag on that redirect: turnkeydir-wizard-google.js.)
      *
      * @param string $type Message type (success, error, warning)
      * @param string $message Message to display
      */
     private function redirect_with_message( $type, $message ) {
-        set_transient( 'turnkeydir_google_oauth_message', array(
+        set_transient( 'turnkeydir_google_oauth_message_' . get_current_user_id(), array(
             'type'    => $type,
             'message' => $message,
         ), 60 );
@@ -529,12 +560,11 @@ class TURNKEYDIR_Google_OAuth {
             add_query_arg(
                 array(
                     'page'     => 'turnkeydir-wizard',
-                    'step'     => '2',
+                    'section'  => 'google',
                     'oauth'    => rawurlencode( $type ),
                     'popup'    => '1',
-                    // The wizard verifies every step-carrying request with
-                    // check_admin_referer('turnkeydir_wizard_step'); without
-                    // this the popup lands on the "link has expired" screen.
+                    // The step nonce lets this visit save the resume point
+                    // (the step also renders without it).
                     '_wpnonce' => wp_create_nonce( 'turnkeydir_wizard_step' ),
                 ),
                 admin_url( 'admin.php' )
@@ -549,9 +579,9 @@ class TURNKEYDIR_Google_OAuth {
      * @return array|false Message data or false
      */
     public function get_message() {
-        $message = get_transient( 'turnkeydir_google_oauth_message' );
+        $message = get_transient( 'turnkeydir_google_oauth_message_' . get_current_user_id() );
         if ( $message ) {
-            delete_transient( 'turnkeydir_google_oauth_message' );
+            delete_transient( 'turnkeydir_google_oauth_message_' . get_current_user_id() );
         }
         return $message;
     }
@@ -811,5 +841,4 @@ class TURNKEYDIR_Google_OAuth {
     }
 }
 
-// Initialize the OAuth handler
-add_action( 'init', array( 'TURNKEYDIR_Google_OAuth', 'init' ) );
+// Hooks are registered once, from TURNKEYDIR_Core::run().

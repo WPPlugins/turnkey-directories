@@ -8,6 +8,17 @@
 (function($) {
     'use strict';
     
+    // Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     // Wait for DOM to be ready
     $(document).ready(function() {
         
@@ -105,62 +116,6 @@
         setTimeout(forceRemoveSidebars, 500);
         
         // ============================================
-        // EXPANDABLE BUSINESS HOURS
-        // ============================================
-        
-        // Initialize business hours toggle
-        function initBusinessHoursToggle() {
-            // Check if we already have a toggle (if not, create one)
-            if ($('.glass-hours-toggle').length === 0 && $('.glass-hours-table, .glass-hours-list').length > 0) {
-                const $hoursTable = $('.glass-hours-table, .glass-hours-list').first();
-                const $todayRow = $hoursTable.find('.glass-hours-today');
-                
-                // Show only today's hours initially on mobile
-                if (window.innerWidth <= 768) {
-                    // Clone today's hours
-                    if ($todayRow.length > 0) {
-                        const todayText = $todayRow.text().trim();
-                        const $hoursSection = $hoursTable.closest('.glass-hours-section');
-                        
-                        // Create compact view
-                        const $compactView = $('<div class="glass-hours-compact"></div>').html(todayText);
-                        
-                        // Create toggle button
-                        const $toggleBtn = $('<div class="glass-hours-toggle">' +
-                            '<span class="glass-hours-toggle-text">See All Hours</span>' +
-                            '<span class="glass-hours-toggle-icon">▼</span>' +
-                            '</div>');
-                        
-                        // Wrap table and make it expandable
-                        $hoursTable.wrap('<div class="glass-hours-expanded"></div>');
-                        
-                        // Insert compact view and toggle button
-                        $hoursSection.prepend($toggleBtn).prepend($compactView);
-                    }
-                }
-            }
-            
-            // Handle toggle click
-            $(document).on('click', '.glass-hours-toggle', function(e) {
-                e.preventDefault();
-                const $toggle = $(this);
-                const $expanded = $toggle.siblings('.glass-hours-expanded');
-                const $compact = $toggle.siblings('.glass-hours-compact');
-                
-                $toggle.toggleClass('expanded');
-                $expanded.toggleClass('show');
-                $compact.toggle();
-                
-                // Update text
-                if ($toggle.hasClass('expanded')) {
-                    $toggle.find('.glass-hours-toggle-text').text('Show Less');
-                } else {
-                    $toggle.find('.glass-hours-toggle-text').text('See All Hours');
-                }
-            });
-        }
-        
-        // ============================================
         // IMAGE GALLERY LIGHTBOX
         // ============================================
         
@@ -169,8 +124,9 @@
             if ($('.glass-lightbox').length === 0) {
                 const $lightbox = $('<div class="glass-lightbox" style="display: none;">' +
                     '<div class="glass-lightbox-close">✕</div>' +
-                    '<img class="glass-lightbox-image" src="" alt="Business Image">' +
+                    '<img class="glass-lightbox-image" src="" alt="">' +
                     '</div>');
+                $lightbox.find('.glass-lightbox-image').attr('alt', tkdT('Business Image'));
                 $('body').append($lightbox);
             }
             
@@ -228,61 +184,22 @@
         }
         
         // ============================================
-        // EXPANDABLE DESCRIPTION
-        // ============================================
-        
-        function initExpandableDescription() {
-            const $description = $('.glass-about-content, .glass-description-content');
-            
-            if ($description.length > 0 && window.innerWidth <= 768) {
-                $description.each(function() {
-                    const $desc = $(this);
-                    const text = $desc.text().trim();
-                    
-                    // If description is longer than 300 characters, truncate it
-                    if (text.length > 300 && !$desc.hasClass('expanded')) {
-                        const shortText = text.substring(0, 300) + '...';
-                        const fullText = text;
-                        
-                        $desc.data('full-text', fullText);
-                        $desc.data('short-text', shortText);
-                        $desc.text(shortText);
-                        
-                        // Add "Read More" button if it doesn't exist
-                        if ($desc.siblings('.glass-read-more-btn').length === 0) {
-                            const $readMore = $('<button class="glass-read-more-btn">Read More</button>');
-                            $desc.after($readMore);
-                        }
-                    }
-                });
-            }
-            
-            // Handle "Read More" click
-            $(document).on('click', '.glass-read-more-btn', function(e) {
-                e.preventDefault();
-                const $btn = $(this);
-                const $desc = $btn.siblings('.glass-about-content, .glass-description-content');
-                
-                if ($desc.hasClass('expanded')) {
-                    $desc.text($desc.data('short-text'));
-                    $desc.removeClass('expanded');
-                    $btn.text('Read More');
-                } else {
-                    $desc.text($desc.data('full-text'));
-                    $desc.addClass('expanded');
-                    $btn.text('Show Less');
-                }
-            });
-        }
-        
-        // ============================================
         // SMOOTH SCROLL TO SECTIONS
         // ============================================
         
         function initSmoothScroll() {
             // Smooth scroll for anchor links
             $('a[href^="#"]').on('click', function(e) {
-                const target = $(this.getAttribute('href'));
+                const href = this.getAttribute('href');
+                if (!href || href.length <= 1) {
+                    return;
+                }
+                let target;
+                try {
+                    target = $(href);
+                } catch (err) {
+                    return;
+                }
                 if (target.length) {
                     e.preventDefault();
                     $('html, body').stop().animate({
@@ -398,7 +315,7 @@
         // ============================================
         
         function initReviewsLoadMore() {
-            const $reviews = $('.glass-review, .glass-review-card');
+            const $reviews = $('.glass-reviews-list .glass-review-item');
             
             if ($reviews.length > 3 && window.innerWidth <= 768) {
                 // Hide reviews after the 3rd one
@@ -412,9 +329,10 @@
                         'background: rgba(59, 130, 246, 0.15); color: #3b82f6; ' +
                         'border: none; border-radius: 12px; font-size: 15px; ' +
                         'font-weight: 600; cursor: pointer;' +
-                        '">Load More Reviews</button>');
+                        '"></button>');
+                    $loadMoreBtn.attr('type', 'button').text(tkdT('Load More Reviews'));
                     
-                    $('.glass-reviews-section').append($loadMoreBtn);
+                    $('.glass-reviews-list').first().after($loadMoreBtn);
                 }
             }
             
@@ -465,9 +383,7 @@
         // ============================================
         
         function init() {
-            initBusinessHoursToggle();
             initImageGallery();
-            initExpandableDescription();
             initSmoothScroll();
             initClickToCall();
             initLazyLoadImages();
@@ -490,7 +406,6 @@
                 
                 // Re-initialize features that depend on screen size
                 if (window.innerWidth <= 768) {
-                    initBusinessHoursToggle();
                     initStickyQuickActions();
                 }
             }, 250);

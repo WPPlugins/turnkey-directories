@@ -1,45 +1,53 @@
-/* TURNKEYDIR Setup Wizard tab script. Externalized from admin/partials/tabs/setup-wizard.php for WordPress.org compliance. Behavior unchanged. */
+/* TURNKEYDIR Setup Wizard tab script. Externalized from admin/partials/tabs/setup-wizard.php for WordPress.org compliance.
+ * "Run full setup again" clears the setup progress only (TURNKEYDIR_Installation_Wizard::reset_progress()):
+ * the Google connection, Mapillary key, listings and scrape results are kept.
+ * The spinner styles live in admin/css/turnkeydir-admin-extracted.css. */
 (function($) {
     'use strict';
-    
+
+    var L = window.turnkeydirSetupWizardTab || {};
+
     $(document).ready(function() {
-        // Restart wizard button (both #tkd-restart-wizard and #tkd-reset-wizard)
+        // #tkd-restart-wizard ("Run full setup again"); #tkd-reset-wizard is
+        // the id older versions of the tab used.
         $('#tkd-restart-wizard, #tkd-reset-wizard').on('click', function(e) {
             e.preventDefault();
-            
-            if (!confirm(window.turnkeydirSetupWizardTab.confirmRestart)) {
+
+            if (!window.confirm(L.confirmRestart)) {
                 return;
             }
-            
+
             var $button = $(this);
-            var originalHtml = $button.html();
-            $button.prop('disabled', true).html('<span class="dashicons dashicons-update tkd-spin"></span> ' + window.turnkeydirSetupWizardTab.resetting);
-            
+            var original = $button.contents().clone();
+            $button.prop('disabled', true).empty().append(
+                $('<span class="dashicons dashicons-update tkd-spin" aria-hidden="true"></span>'),
+                document.createTextNode(' ' + (L.resetting || ''))
+            );
+
+            function restore() {
+                $button.prop('disabled', false).empty().append(original);
+            }
+
             $.ajax({
-                url: ajaxurl,
+                url: window.ajaxurl,
                 type: 'POST',
                 data: {
                     action: 'turnkeydir_restart_wizard',
-                    nonce: window.turnkeydirSetupWizardTab.nonce
+                    nonce: L.nonce
                 },
                 success: function(response) {
-                    if (response.success) {
-                        window.location.href = window.turnkeydirSetupWizardTab.redirectUrl;
+                    if (response && response.success) {
+                        window.location.href = (response.data && response.data.redirect) || L.redirectUrl;
                     } else {
-                        alert(response.data || window.turnkeydirSetupWizardTab.failedReset);
-                        $button.prop('disabled', false).html(originalHtml);
+                        window.alert((response && response.data) || L.failedReset);
+                        restore();
                     }
                 },
                 error: function() {
-                    alert(window.turnkeydirSetupWizardTab.networkError);
-                    $button.prop('disabled', false).html(originalHtml);
+                    window.alert(L.networkError);
+                    restore();
                 }
             });
         });
     });
-    
-    // Spinner animation
-    var style = document.createElement('style');
-    style.textContent = '@keyframes tkd-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } .tkd-spin { animation: tkd-spin 1s linear infinite; display: inline-block; }';
-    document.head.appendChild(style);
 })(jQuery);

@@ -9,35 +9,26 @@
  */
 (function () {
 'use strict';
-// State Page Functionality - Matching City Template
-document.addEventListener('DOMContentLoaded', function() {
-    // Animate statistics on scroll
-    if ('IntersectionObserver' in window) {
-        const statsObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    animateStatNumbers(entry.target);
-                    statsObserver.unobserve(entry.target);
-                }
-            });
-        });
-        
-        document.querySelectorAll('.tkd-stat-number').forEach(stat => {
-            statsObserver.observe(stat);
-        });
-    }
-    
-});
+// Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+var tkdT = function (text) {
+    var dict = window.turnkeydirI18n;
+    var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+    var args = Array.prototype.slice.call(arguments, 1), i = 0;
+    return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+        var v = n ? args[n - 1] : args[i++];
+        return v === undefined ? m : String(v);
+    }) : out;
+};
+
+// Stat count-up animation comes from turnkeydir-shared-functions.js.
 
 /**
  * Copy page URL to clipboard with notification
- * NOTE: Similar function exists in dynamic-city.php and dynamic-country.php
- * Future consolidation candidate - see Phase 11 review
  */
 function copyPageUrl(url) {
     if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(() => {
-            showNotification('Page URL copied to clipboard!', 'success');
+            showNotification(tkdT('Page URL copied to clipboard!'), 'success');
         }).catch(() => {
             fallbackCopyUrl(url);
         });
@@ -55,9 +46,9 @@ function fallbackCopyUrl(url) {
 
     try {
         document.execCommand('copy');
-        showNotification('Page URL copied to clipboard!', 'success');
+        showNotification(tkdT('Page URL copied to clipboard!'), 'success');
     } catch (err) {
-        showNotification('Failed to copy URL. Please copy manually: ' + url, 'error');
+        showNotification(tkdT('Failed to copy URL. Please copy manually: %s', url), 'error');
     }
 
     document.body.removeChild(tempInput);
@@ -150,50 +141,16 @@ function showNotification(message, type = 'info') {
     }, 4000);
 }
 
-/**
- * Animate stat numbers with counting effect
- * NOTE: Similar function exists in dynamic-city.php and dynamic-country.php
- * This version is simplified without percentage handling
- * Future consolidation candidate - see Phase 11 review
- */
-function animateStatNumbers(element) {
-    const text = element.textContent.trim();
-    
-    // Skip animation for non-numeric content
-    if (text.includes('<') || text.includes('%') || isNaN(parseFloat(text.replace(/,/g, '')))) {
-        return;
-    }
-    
-    const finalValue = parseFloat(text.replace(/,/g, ''));
-    const duration = 1500;
-    const increment = finalValue / (duration / 16);
-    let currentValue = 0;
-    
-    const timer = setInterval(() => {
-        currentValue += increment;
-        if (currentValue >= finalValue) {
-            currentValue = finalValue;
-            clearInterval(timer);
-        }
-        
-        if (finalValue % 1 === 0) {
-            element.textContent = Math.floor(currentValue).toLocaleString();
-        } else {
-            element.textContent = currentValue.toFixed(1);
-        }
-    }, 16);
-}
-
 // Handle unavailable actions (for disabled buttons)
 function handleUnavailableAction(actionType) {
     const messages = {
-        'phone': 'Phone number not available for this business.',
-        'website': 'Website not available for this business.',
-        'directions': 'Address not available for directions.',
-        'booking': 'Online booking not available for this business.'
+        'phone': tkdT('Phone number not available for this business.'),
+        'website': tkdT('Website not available for this business.'),
+        'directions': tkdT('Address not available for directions.'),
+        'booking': tkdT('Online booking not available for this business.')
     };
 
-    alert(messages[actionType] || 'This action is not available.');
+    alert(messages[actionType] || tkdT('This action is not available.'));
 }
 
 // Delegated bindings replacing the former inline onclick attributes

@@ -9,6 +9,17 @@
  */
                         // Progressive loading: show thumbnail first, load embed on click
                         (function() {
+                            // Translated UI text (keys are the English strings; see turnkeydir_js_i18n_strings() in PHP).
+                            var tkdT = function (text) {
+                                var dict = window.turnkeydirI18n;
+                                var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+                                var args = Array.prototype.slice.call(arguments, 1), i = 0;
+                                return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+                                    var v = n ? args[n - 1] : args[i++];
+                                    return v === undefined ? m : String(v);
+                                }) : out;
+                            };
+                            
                             const container = document.querySelector('.mapillary-progressive-container');
                             if (!container) return;
                             
@@ -485,7 +496,7 @@
                                 // Handle iframe errors
                                 iframe.addEventListener('error', function() {
                                     if (spinner) {
-                                        spinner.innerHTML = '<p style="color: rgba(255,255,255,0.9); font-size: 0.9rem;">360° view unavailable</p>';
+                                        spinner.innerHTML = '<p style="color: rgba(255,255,255,0.9); font-size: 0.9rem;">' + tkdT('360° view unavailable') + '</p>';
                                     }
                                     // Remove active class on error
                                     container.classList.remove('mapillary-interactive-active');
@@ -533,7 +544,7 @@
                                         openFullscreenModal();
                                     } else {
                                         // Don't fallback to inline on mobile - just show error
-                                        alert('Street view is not available on mobile. Please use desktop view.');
+                                        alert(tkdT('Street view is not available on mobile. Please use desktop view.'));
                                     }
                                 } else {
                                     // Desktop: load inline

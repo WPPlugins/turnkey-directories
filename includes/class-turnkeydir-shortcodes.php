@@ -63,9 +63,10 @@ class TURNKEYDIR_Shortcodes {
             return $this->render_category_selection();
         }
 
-        // Route is handled by template_include filter in dynamic routing class
-        // This shortcode just ensures content exists for the base page
-        return '<div id="tkd-dynamic-content">Loading...</div>';
+        // On directory URLs the directory template renders the page itself
+        // (TURNKEYDIR_Router); nothing to add here. (Up to 3.1.3 this printed
+        // a "Loading..." box that nothing ever filled.)
+        return '';
     }
 
     /**
@@ -108,7 +109,7 @@ class TURNKEYDIR_Shortcodes {
 
         <div class="tkd-categories-grid">
             <?php foreach ($categories as $category): ?>
-                <a href="<?php echo esc_url(home_url('/' . str_replace(' ', '-', strtolower($category->business_niche)))); ?>"
+                <a href="<?php echo esc_url(home_url(user_trailingslashit(sanitize_title($category->business_niche)))); ?>"
                    class="tkd-category-card">
                     <div class="tkd-category-name">
                         <?php echo esc_html(ucwords($category->business_niche)); ?>
@@ -145,15 +146,15 @@ class TURNKEYDIR_Shortcodes {
         global $wpdb;
         $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
 
+        // A to Z, after paid placement and the image tier, as on directory
+        // pages (TURNKEYDIR_Listing_Image::order_by(), added after prepare()).
         $businesses = $wpdb->get_results($wpdb->prepare(
-            "SELECT * FROM {$table_name} 
-             WHERE business_niche = %s AND state = %s AND city = %s 
-             ORDER BY sponsored DESC, business_name ASC 
-             LIMIT 10",
+            "SELECT * FROM {$table_name}
+             WHERE business_niche = %s AND state = %s AND city = %s",
             $atts['category'],
             $atts['state'],
             $atts['city']
-        ));
+        ) . ' ORDER BY ' . TURNKEYDIR_Listing_Image::order_by('name') . ' LIMIT 10');
 
         if (empty($businesses)) {
             return '<p>' . esc_html__('No businesses found for this location.', 'turnkey-directories') . '</p>';

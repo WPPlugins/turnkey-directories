@@ -1,0 +1,393 @@
+{
+  "generated_by": "tools/build-assets.mjs",
+  "bundles": [
+    {
+      "key": "8c10cecd4af364b2c08937f6ff7706fd",
+      "file": "turnkeydir-city-base.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-city-mobile.css",
+          "media": "(max-width: 768px)"
+        },
+        {
+          "file": "turnkeydir-dynamic-city-inline.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "c2d010b21680be52412d2ef4de0382c4",
+      "file": "turnkeydir-city-base-compat.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-city-mobile.css",
+          "media": "(max-width: 768px)"
+        },
+        {
+          "file": "turnkeydir-dynamic-city-inline.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-theme-compat.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "41d7586124934895be160c3e438102b5",
+      "file": "turnkeydir-city-main.css",
+      "sources": [
+        {
+          "file": "turnkeydir-card-unified.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-city-template.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-a11y.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "fb080342da1606e4907834451e4201ab",
+      "file": "turnkeydir-core.css",
+      "sources": [
+        {
+          "file": "turnkeydir-niche-widget.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-critical.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-bundle.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "95ca1b50fed1c3278620dfe60168d81a",
+      "file": "turnkeydir-country-base.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-country-mobile.css",
+          "media": "(max-width: 768px)"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "5758adecf37da45bf0879ff33925c72b",
+      "file": "turnkeydir-country-base-compat.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-country-mobile.css",
+          "media": "(max-width: 768px)"
+        },
+        {
+          "file": "turnkeydir-theme-compat.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "f61d66e3a99a8e06dad9f4fb5091ebe9",
+      "file": "turnkeydir-country-main.css",
+      "sources": [
+        {
+          "file": "turnkeydir-card-unified.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-country-template-1.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-country-template-2.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-a11y.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "81242eaf2e41f72d42c9b654545d0850",
+      "file": "turnkeydir-listing-base.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-business-listing.css",
+          "media": "(max-width: 768px)"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "f0be22ca4745876bddf2bac4b7fdf119",
+      "file": "turnkeydir-listing-base-compat.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-business-listing.css",
+          "media": "(max-width: 768px)"
+        },
+        {
+          "file": "turnkeydir-theme-compat.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "7e2c2d77cb882e6d00f9c225e00048f0",
+      "file": "turnkeydir-listing-main.css",
+      "sources": [
+        {
+          "file": "turnkeydir-card-unified.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-listing-template.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-single-listing-inline.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-a11y.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "3423d1b0c65cad26ab8012c30266e391",
+      "file": "turnkeydir-niche-base.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "7b3d0fed0c3d04cacbc5be1dffa4c0d0",
+      "file": "turnkeydir-niche-base-compat.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-theme-compat.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "e878951bda3c12101327382dc80ecbb9",
+      "file": "turnkeydir-niche-cards.css",
+      "sources": [
+        {
+          "file": "turnkeydir-card-unified.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-modern-niche.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "a522280d8f8e64eff3ecc2650a180f69",
+      "file": "turnkeydir-niche-main.css",
+      "sources": [
+        {
+          "file": "turnkeydir-modern-niche-static.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-category-pages.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-modern-niche-extracted.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-a11y.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "7659d6169e1ac318e4dd9d024bd7ac9a",
+      "file": "turnkeydir-niche-search.css",
+      "sources": [
+        {
+          "file": "turnkeydir-search-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-search-mobile.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "3255d508ca17460242b4f9cd331457e0",
+      "file": "turnkeydir-state-base.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-state-mobile.css",
+          "media": "(max-width: 768px)"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "6b73e039e932519015b6c60d09776d1b",
+      "file": "turnkeydir-state-base-compat.css",
+      "sources": [
+        {
+          "file": "turnkeydir-layout-fixes.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-mobile-enhancements.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-state-mobile.css",
+          "media": "(max-width: 768px)"
+        },
+        {
+          "file": "turnkeydir-theme-compat.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-typography-unified.css",
+          "media": "all"
+        }
+      ]
+    },
+    {
+      "key": "7d739a2e756226b7edebdf59e542964c",
+      "file": "turnkeydir-state-main.css",
+      "sources": [
+        {
+          "file": "turnkeydir-card-unified.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-state-template.css",
+          "media": "all"
+        },
+        {
+          "file": "turnkeydir-a11y.css",
+          "media": "all"
+        }
+      ]
+    }
+  ]
+}

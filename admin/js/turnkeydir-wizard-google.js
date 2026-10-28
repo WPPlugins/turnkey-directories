@@ -8,6 +8,21 @@
 
     var L = window.turnkeydirWizardGoogle || {};
 
+    /* The Google callback URL is fixed (it is registered at Google), so it
+     * cannot carry this page's return=dashboard flag: copy the flag from this
+     * (opener) page onto the redirect, so "Back to dashboard" still shows. */
+    function keepReturnFlag(path) {
+        try {
+            var ret = new URLSearchParams(window.location.search).get('return');
+            if (!ret) { return path; }
+            var url = new URL(path, window.location.origin);
+            url.searchParams.set('return', ret);
+            return url.pathname + url.search;
+        } catch (e) {
+            return path;
+        }
+    }
+
     /* ── OAuth popup completion (this window IS the popup) ──
      * The OAuth callback redirects the popup to the wizard page with
      * popup=1&oauth=<result>. Notify the opener and close; the opener
@@ -106,8 +121,9 @@
                     $wait.remove();
                     // Navigate to the wizard URL the popup landed on (same-origin
                     // path built by our own callback) to show the connected state.
-                    if (typeof ev.data.redirect === 'string' && ev.data.redirect.charAt(0) === '/') {
-                        window.location.href = ev.data.redirect;
+                    var target = ev.data.redirect;
+                    if (typeof target === 'string' && target.charAt(0) === '/' && target.charAt(1) !== '/') {
+                        window.location.href = keepReturnFlag(target);
                     } else {
                         window.location.reload();
                     }

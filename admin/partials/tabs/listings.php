@@ -27,6 +27,17 @@ if ( ! defined( 'ABSPATH' ) ) {
             <p class="tkd-header-desc"><?php esc_html_e( 'View and manage all business listings in your directory.', 'turnkey-directories' ); ?></p>
         </div>
         <div class="tkd-header-actions">
+            <?php
+            // Starts the fast street-view search for listings never checked
+            // (admin/js/turnkeydir-mapillary-progress.js). The outcome shows
+            // in #tkd-ls-notices (turnkeydir-listings-dashboard.js, with a
+            // link to the progress in Settings > Integrations).
+            ?>
+            <button type="button" class="tkd-btn-compact" id="tkd-ls-find-street" data-tkd-fast-start="missing"
+                    title="<?php esc_attr_e( 'Look for street-view photos of the listings that have not been checked yet', 'turnkey-directories' ); ?>">
+                <span class="dashicons dashicons-camera"></span>
+                <?php esc_html_e( 'Find street-view photos', 'turnkey-directories' ); ?>
+            </button>
             <button type="button" class="tkd-btn-compact" id="tkd-ls-export-all">
                 <span class="dashicons dashicons-download"></span>
                 <span class="tkd-ls-export-label"><?php esc_html_e( 'Export All', 'turnkey-directories' ); ?></span>
@@ -62,6 +73,8 @@ if ( ! defined( 'ABSPATH' ) ) {
             <div class="tkd-ls-kpi-body">
                 <div class="tkd-ls-kpi-label"><?php esc_html_e( 'With Images', 'turnkey-directories' ); ?></div>
                 <div class="tkd-ls-kpi-value skeleton" id="tkd-ls-kpi-images">&nbsp;</div>
+                <?php // Filled by the script: "Street view: N" (listings that show a street-view photo). ?>
+                <div class="tkd-ls-kpi-sub" id="tkd-ls-kpi-street"></div>
             </div>
         </div>
         <div class="tkd-ls-kpi-card tkd-ls-kpi-edited">
@@ -147,6 +160,22 @@ if ( ! defined( 'ABSPATH' ) ) {
                     <option value="boosted"><?php esc_html_e( 'Priority Boost', 'turnkey-directories' ); ?></option>
                 </select>
             </div>
+            <div class="tkd-ls-filter-group">
+                <label for="tkd-ls-filter-image"><?php esc_html_e( 'Image', 'turnkey-directories' ); ?></label>
+                <?php
+                // The script adds the number of listings to each option
+                // (data-label = the text without it). Short labels, so the
+                // chosen one fits the box; the title says more.
+                ?>
+                <select id="tkd-ls-filter-image" class="tkd-ls-select">
+                    <option value=""><?php esc_html_e( 'All', 'turnkey-directories' ); ?></option>
+                    <option value="img_owner" data-label="<?php esc_attr_e( 'Owner\'s image', 'turnkey-directories' ); ?>" title="<?php esc_attr_e( 'An image chosen by you or by the business owner', 'turnkey-directories' ); ?>"><?php esc_html_e( 'Owner\'s image', 'turnkey-directories' ); ?></option>
+                    <option value="img_street" data-label="<?php esc_attr_e( 'Street view', 'turnkey-directories' ); ?>" title="<?php esc_attr_e( 'Street-view photo', 'turnkey-directories' ); ?>"><?php esc_html_e( 'Street view', 'turnkey-directories' ); ?></option>
+                    <option value="img_photo" data-label="<?php esc_attr_e( 'Imported photo', 'turnkey-directories' ); ?>" title="<?php esc_attr_e( 'Photo from imported data', 'turnkey-directories' ); ?>"><?php esc_html_e( 'Imported photo', 'turnkey-directories' ); ?></option>
+                    <option value="img_none" data-label="<?php esc_attr_e( 'No image', 'turnkey-directories' ); ?>"><?php esc_html_e( 'No image', 'turnkey-directories' ); ?></option>
+                    <option value="no_coords" data-label="<?php esc_attr_e( 'No location', 'turnkey-directories' ); ?>" title="<?php esc_attr_e( 'No map location, so no street-view photo can be found', 'turnkey-directories' ); ?>"><?php esc_html_e( 'No location', 'turnkey-directories' ); ?></option>
+                </select>
+            </div>
         </div>
         <div class="tkd-ls-filter-actions">
             <button type="button" class="tkd-btn-compact tkd-btn-primary" id="tkd-ls-filter-apply"><?php esc_html_e( 'Apply Filters', 'turnkey-directories' ); ?></button>
@@ -156,6 +185,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
     <!-- Select All Banner -->
     <div class="tkd-ls-select-all-banner" id="tkd-ls-select-all-banner" style="display:none;"></div>
+
+    <?php // Shown by the script while a column header sorts the table. ?>
+    <p class="tkd-ls-sort-note" id="tkd-ls-sort-note" hidden>
+        <?php esc_html_e( 'Paid listings stay first, then listings are grouped by image, as on your directory pages.', 'turnkey-directories' ); ?>
+        <a href="#" id="tkd-ls-sort-default"><?php esc_html_e( 'Back to the default order', 'turnkey-directories' ); ?></a>
+    </p>
 
     <!-- Table Card -->
     <div class="tkd-ls-table-card">

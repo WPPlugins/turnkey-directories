@@ -68,6 +68,22 @@
     flex-shrink: 0;
 }
 
+/* Four buttons with the Pro add-on (Find street-view photos, Export All,
+   Add New Listing, Bulk Upload): they wrap to a second line, right-aligned,
+   instead of pushing the page wider on laptop screens. */
+@media (min-width: 783px) {
+    .tkd-listings-dashboard .tkd-header-actions {
+        flex-shrink: 1;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        min-width: 0;
+    }
+
+    .tkd-listings-dashboard .tkd-header-left {
+        flex-shrink: 0;
+    }
+}
+
 /* ─── Buttons ────────────────────────────────────────────────── */
 
 .tkd-listings-dashboard .tkd-btn {
@@ -208,6 +224,19 @@
     color: #1f2937;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
+}
+
+/* Second line of a KPI card ("Street view: 1,234"); the space is kept
+   while it loads so the cards don't jump. */
+.tkd-ls-kpi-sub {
+    min-height: 16px;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 16px;
+    color: #6b7280;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* Skeleton loading for KPI */
@@ -387,6 +416,30 @@
     text-decoration: underline;
 }
 
+/* Note above the table while a column header sorts it */
+.tkd-ls-sort-note {
+    margin: 0 0 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--tkd-ls-text-secondary);
+}
+
+.tkd-ls-sort-note[hidden] {
+    display: none;
+}
+
+.tkd-ls-sort-note a {
+    margin-left: 4px;
+    color: var(--tkd-ls-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tkd-ls-sort-note a:hover,
+.tkd-ls-sort-note a:focus {
+    text-decoration: underline;
+}
+
 /* ─── Table ──────────────────────────────────────────────────── */
 
 .tkd-ls-table-card {
@@ -532,9 +585,22 @@
     color: #16a34a;
 }
 
+/* Image chosen by the directory owner or the business owner */
+.tkd-ls-img-owner {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+/* Photo from imported data */
+.tkd-ls-img-photo {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+/* No image: grey, crossed out */
 .tkd-ls-img-none {
-    background: #fef2f2;
-    color: #dc2626;
+    background: #f3f4f6;
+    color: #9ca3af;
 }
 
 .tkd-ls-img-none::after {
@@ -542,7 +608,7 @@
     position: absolute;
     width: 20px;
     height: 2px;
-    background: #dc2626;
+    background: #9ca3af;
     transform: rotate(-45deg);
     border-radius: 1px;
 }
@@ -838,10 +904,19 @@
     flex-shrink: 0;
 }
 
+/* A 32px tap target around the 18px icon; the negative margins keep the
+   notice as tall as before. */
 .tkd-ls-notice-dismiss {
-    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 32px;
+    min-height: 32px;
+    margin: -7px -8px -7px auto;
     background: none;
     border: none;
+    border-radius: 6px;
     cursor: pointer;
     color: inherit;
     opacity: 0.6;
@@ -869,6 +944,13 @@
     .tkd-listings-dashboard .tkd-analytics-header-bar {
         flex-direction: column;
         align-items: flex-start;
+    }
+
+    /* Export All / Add New Listing / Bulk Upload wrap onto a second line
+       instead of running off a phone screen. */
+    .tkd-listings-dashboard .tkd-header-actions {
+        flex-wrap: wrap;
+        width: 100%;
     }
 
     .tkd-ls-toolbar {

@@ -319,9 +319,46 @@ if ( ! function_exists( 'turnkeydir_el_svg' ) ) {
                                         <?php endif; ?>
 
                                         <?php if ($fname === 'working_hours') : ?>
+                                            <?php
+                                            // What the hours editor shows: the stored hours as the
+                                            // listing page reads them (JSON, "Monday: 8AM - 7PM"
+                                            // lines, "Mon-Fri: 9-5", …), one time range per day.
+                                            $turnkeydir_week      = array();
+                                            $turnkeydir_week_days = array(1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday');
+                                            $turnkeydir_hhmm      = function ($minutes) {
+                                                $minutes = ((int) $minutes) % 1440;
+                                                return sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+                                            };
+                                            foreach (TURNKEYDIR_Hours::parse((string) $current_val) as $turnkeydir_day_number => $turnkeydir_day_spec) {
+                                                if (!isset($turnkeydir_week_days[$turnkeydir_day_number])) {
+                                                    continue;
+                                                }
+                                                $turnkeydir_day_name = $turnkeydir_week_days[$turnkeydir_day_number];
+                                                if ('closed' === $turnkeydir_day_spec) {
+                                                    $turnkeydir_week[$turnkeydir_day_name] = 'Closed';
+                                                } elseif ('open24' === $turnkeydir_day_spec) {
+                                                    $turnkeydir_week[$turnkeydir_day_name] = array('open' => '00:00', 'close' => '23:59');
+                                                } elseif (is_array($turnkeydir_day_spec) && $turnkeydir_day_spec) {
+                                                    $turnkeydir_first = reset($turnkeydir_day_spec);
+                                                    $turnkeydir_last  = end($turnkeydir_day_spec);
+                                                    $turnkeydir_week[$turnkeydir_day_name] = array('open' => $turnkeydir_hhmm($turnkeydir_first[0]), 'close' => $turnkeydir_hhmm($turnkeydir_last[1]));
+                                                }
+                                            }
+                                            // Days the stored hours leave out ("Mon-Fri: 9AM-6PM,
+                                            // Sun: Closed" has no Saturday) are closed, as on the
+                                            // listing page.
+                                            if ($turnkeydir_week) {
+                                                foreach ($turnkeydir_week_days as $turnkeydir_day_name) {
+                                                    if (!isset($turnkeydir_week[$turnkeydir_day_name])) {
+                                                        $turnkeydir_week[$turnkeydir_day_name] = 'Closed';
+                                                    }
+                                                }
+                                            }
+                                            ?>
                                             <div id="tkd-hours-editor" class="tkd-el-hours-grid"></div>
                                             <input type="hidden" id="working_hours" name="working_hours"
-                                                   value="<?php echo esc_attr($current_val); ?>">
+                                                   value="<?php echo esc_attr($current_val); ?>"
+                                                   data-week="<?php echo esc_attr(wp_json_encode((object) $turnkeydir_week)); ?>">
 
                                         <?php elseif ($field['type'] === 'textarea') : ?>
                                             <textarea id="<?php echo esc_attr($fname); ?>"
@@ -353,6 +390,28 @@ if ( ! function_exists( 'turnkeydir_el_svg' ) ) {
                 </div>
                 <?php endforeach; ?>
 
+                <?php
+                /**
+                 * Action: turnkeydir_edit_listing_sections — extra admin-only
+                 * sections after the field sections (Pro: private "Contacts &
+                 * details"). Print them with the .tkd-el-section markup above.
+                 * This is inside the edit form: Save posts any input here too
+                 * and stores it if its name is a listing field (phone,
+                 * email_1, site, ...), so never reuse those names; use links
+                 * or your own AJAX for actions. Keep wide content (tables,
+                 * long e-mails or links) scrolling inside the panel, e.g. a
+                 * wrapper with
+                 * "width: 0; min-width: 100%; overflow-x: auto" (a plain
+                 * overflow-x wrapper is not enough): otherwise the whole
+                 * layout grows to fit it and scrolls sideways.
+                 *
+                 * @since 3.1.4
+                 * @param int    $listing_id Listing id.
+                 * @param object $listing    Listing row (stdClass) with the admin's edits applied.
+                 */
+                do_action( 'turnkeydir_edit_listing_sections', (int) $listing_id, $listing );
+                ?>
+
             </div>
 
             <!-- ═══ SIDEBAR ═══ -->
@@ -368,7 +427,9 @@ if ( ! function_exists( 'turnkeydir_el_svg' ) ) {
                     </div>
                     <div class="tkd-el-preview-card">
                         <?php
-                        $preview_img = $listing->custom_featured_image ?? $listing->mapillary_image_url ?? '';
+                        // The image the listing shows on the site (never a viewer
+                        // page, a marker or an expired photo link).
+                        $preview_img = turnkeydir_listing_image($listing, 'admin')['url'];
                         ?>
                         <?php if (!empty($preview_img)) : ?>
                             <img id="tkd-preview-img" class="tkd-el-preview-img"
@@ -393,8 +454,39 @@ if ( ! function_exists( 'turnkeydir_el_svg' ) ) {
                     </div>
                 </div>
 
-                <!-- Image Upload -->
-                <div class="tkd-el-section">
+                <?php
+                // The listing's image: which one the site shows now, the
+                // directory owner's own image (upload, paste, remove), the
+                // street-view photo (found automatically; "Look up now"
+                // searches at once) and the imported photo (read-only).
+                $turnkeydir_image_labels = array(
+                    'owner'     => __('Owner image', 'turnkey-directories'),
+                    'mapillary' => __('Street view', 'turnkey-directories'),
+                    'photo'     => __('Imported photo', 'turnkey-directories'),
+                    'none'      => __('Placeholder', 'turnkey-directories'),
+                );
+                $turnkeydir_image_now = turnkeydir_listing_image($listing, 'admin');
+                // The label follows the tier (what the site shows). A street
+                // view stored as a viewer link whose picture isn't cached yet
+                // has no picture here (the admin preview would show the next
+                // image in line): the placeholder shows instead.
+                $turnkeydir_tier_keys    = array('owner', 'mapillary', 'photo', 'none');
+                $turnkeydir_image_key    = $turnkeydir_tier_keys[(int) $turnkeydir_image_now['tier']] ?? $turnkeydir_image_now['source'];
+                $turnkeydir_image_label  = $turnkeydir_image_labels[$turnkeydir_image_key] ?? $turnkeydir_image_labels['none'];
+                if ('mapillary' === $turnkeydir_image_key && ('mapillary' !== $turnkeydir_image_now['source'] || '' === $turnkeydir_image_now['url'])) {
+                    $turnkeydir_image_now['url'] = '';
+                    // Its picture is fetched with the Mapillary token: without
+                    // one (or with Mapillary off) it never arrives.
+                    $turnkeydir_image_label      = TURNKEYDIR_Mapillary_API::has_token()
+                        ? __('Street view (picture not ready yet)', 'turnkey-directories')
+                        : __('Street view (no picture until Mapillary is set up)', 'turnkey-directories');
+                }
+                $turnkeydir_own_image = trim((string) ($listing->custom_featured_image ?? ''));
+                $turnkeydir_street    = TURNKEYDIR_Mapillary_API::listing_street_status($listing);
+                $turnkeydir_imported  = TURNKEYDIR_Listing_Image::imported_photo_url($listing);
+                ?>
+                <!-- Image -->
+                <div class="tkd-el-section tkd-el-image-panel" id="tkd-image-panel">
                     <div class="tkd-el-section-header">
                         <h3 class="tkd-el-section-title">
                             <span class="tkd-el-icon tkd-el-icon-section"><?php turnkeydir_el_svg( $svg_icons['image'] ); ?></span>
@@ -402,6 +494,23 @@ if ( ! function_exists( 'turnkeydir_el_svg' ) ) {
                         </h3>
                     </div>
                     <div class="tkd-el-section-body">
+                        <div class="tkd-el-image-now">
+                            <div class="tkd-el-image-now-thumb" id="tkd-image-now-thumb">
+                                <?php if ('' !== $turnkeydir_image_now['url']) : ?>
+                                    <img id="tkd-image-now-img" src="<?php echo esc_url($turnkeydir_image_now['url']); ?>" alt="">
+                                <?php else : ?>
+                                    <img id="tkd-image-now-img" alt="" hidden>
+                                <?php endif; ?>
+                                <span class="tkd-el-image-now-empty" id="tkd-image-now-empty"<?php echo '' !== $turnkeydir_image_now['url'] ? ' hidden' : ''; ?>><span class="tkd-el-icon"><?php turnkeydir_el_svg( $svg_icons['no-image'] ); ?></span></span>
+                            </div>
+                            <div class="tkd-el-image-now-text">
+                                <span class="tkd-el-image-now-caption"><?php esc_html_e('Shown now', 'turnkey-directories'); ?></span>
+                                <span class="tkd-el-image-source" id="tkd-image-source" data-source="<?php echo esc_attr($turnkeydir_image_key); ?>"><?php echo esc_html($turnkeydir_image_label); ?></span>
+                            </div>
+                        </div>
+                        <p class="tkd-el-dropzone-hint tkd-el-image-order"><?php esc_html_e('Your own image is shown first, then the street-view photo, then the imported photo.', 'turnkey-directories'); ?></p>
+
+                        <h4 class="tkd-el-image-subhead"><?php esc_html_e('Your image', 'turnkey-directories'); ?></h4>
                         <div class="tkd-el-dropzone" id="tkd-dropzone">
                             <span class="tkd-el-icon tkd-el-dropzone-icon"><?php turnkeydir_el_svg( $svg_icons['upload'] ); ?></span>
                             <p class="tkd-el-dropzone-text">
@@ -447,26 +556,59 @@ if ( ! function_exists( 'turnkeydir_el_svg' ) ) {
                             </div>
                         </div>
 
-                        <div class="tkd-el-field-group" style="margin-top: 12px;">
-                            <label for="mapillary_image_url"><?php esc_html_e('Or paste image URL', 'turnkey-directories'); ?></label>
-                            <input type="url" id="mapillary_image_url" name="mapillary_image_url"
-                                   value="<?php echo esc_attr($listing->mapillary_image_url ?? ''); ?>"
+                        <?php
+                        // The listing's own image (uploaded above, pasted here, or
+                        // chosen by the business owner). Saved to the listing
+                        // itself; an emptied field removes it. The street-view
+                        // photo is found automatically and isn't edited here.
+                        ?>
+                        <div class="tkd-el-field-group tkd-el-paste-url">
+                            <label for="custom_featured_image"><?php esc_html_e('Or paste image URL', 'turnkey-directories'); ?></label>
+                            <input type="url" id="custom_featured_image" name="custom_featured_image"
+                                   value="<?php echo esc_attr((string) ($listing->custom_featured_image ?? '')); ?>"
                                    placeholder="https://">
-                        </div>
-
-                        <?php if (!empty($listing->custom_featured_image)): ?>
-                        <div class="tkd-el-field-group" style="margin-top: 12px; padding: 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px;">
-                            <label style="font-weight: 600; color: #92400e;">
-                                <span class="dashicons dashicons-star-filled" style="color: #f59e0b; font-size: 14px; width: 14px; height: 14px; vertical-align: text-top;"></span>
-                                <?php esc_html_e('Owner Custom Image (overrides above)', 'turnkey-directories'); ?>
-                            </label>
-                            <input type="url" name="custom_featured_image"
-                                   value="<?php echo esc_attr($listing->custom_featured_image); ?>"
-                                   style="margin-top: 4px;">
-                            <p style="margin: 4px 0 0; font-size: 11px; color: #92400e;">
-                                <?php esc_html_e('Image supplied for this listing. Clear this field to revert to the default image.', 'turnkey-directories'); ?>
+                            <?php // The value shown: Save changes the image only when the field above was changed here. ?>
+                            <input type="hidden" id="custom_featured_image_shown" name="custom_featured_image_shown"
+                                   value="<?php echo esc_attr((string) ($listing->custom_featured_image ?? '')); ?>">
+                            <p class="tkd-el-dropzone-hint">
+                                <?php esc_html_e('A pasted link is used after you save.', 'turnkey-directories'); ?>
                             </p>
                         </div>
+                        <div class="tkd-el-image-actions">
+                            <button type="button" class="tkd-el-btn tkd-el-btn-danger" id="tkd-remove-custom-image"<?php echo '' === $turnkeydir_own_image ? ' hidden' : ''; ?>>
+                                <span class="tkd-el-icon"><?php turnkeydir_el_svg( $svg_icons['x'] ); ?></span>
+                                <?php esc_html_e('Remove custom image', 'turnkey-directories'); ?>
+                            </button>
+                        </div>
+
+                        <h4 class="tkd-el-image-subhead"><?php esc_html_e('Street view', 'turnkey-directories'); ?></h4>
+                        <p class="tkd-el-street-status" id="tkd-street-status" data-state="<?php echo esc_attr($turnkeydir_street['state']); ?>">
+                            <span class="tkd-el-street-dot" aria-hidden="true"></span>
+                            <span id="tkd-street-text"><?php echo esc_html($turnkeydir_street['text']); ?></span>
+                        </p>
+                        <div class="tkd-el-image-actions">
+                            <button type="button" class="tkd-el-btn" id="tkd-street-lookup"<?php echo $turnkeydir_street['can_lookup'] ? '' : ' hidden'; ?>>
+                                <span class="tkd-el-icon"><?php turnkeydir_el_svg( $svg_icons['search'] ); ?></span>
+                                <span class="tkd-el-street-lookup-label"><?php esc_html_e('Look up now', 'turnkey-directories'); ?></span>
+                            </button>
+                            <?php if ('' !== $turnkeydir_street['link']) : ?>
+                                <a class="tkd-el-btn" id="tkd-street-settings" href="<?php echo esc_url($turnkeydir_street['link']); ?>"><?php esc_html_e('Open Mapillary settings', 'turnkey-directories'); ?></a>
+                            <?php endif; ?>
+                        </div>
+                        <p class="tkd-el-dropzone-hint" id="tkd-street-hint"<?php echo $turnkeydir_street['can_lookup'] ? '' : ' hidden'; ?>>
+                            <?php esc_html_e('Uses the saved map location. Found photos are shown when the listing has no image of its own.', 'turnkey-directories'); ?>
+                        </p>
+
+                        <h4 class="tkd-el-image-subhead"><?php esc_html_e('Imported photo', 'turnkey-directories'); ?></h4>
+                        <?php if ('' !== $turnkeydir_imported) : ?>
+                            <div class="tkd-el-image-now">
+                                <a class="tkd-el-image-now-thumb" href="<?php echo esc_url($turnkeydir_imported); ?>" target="_blank" rel="noopener noreferrer">
+                                    <img src="<?php echo esc_url($turnkeydir_imported); ?>" alt="<?php esc_attr_e('Imported photo', 'turnkey-directories'); ?>" loading="lazy">
+                                </a>
+                                <p class="tkd-el-dropzone-hint"><?php esc_html_e('From your imported data. It can\'t be changed here; it is shown when there is no other image.', 'turnkey-directories'); ?></p>
+                            </div>
+                        <?php else : ?>
+                            <p class="tkd-el-dropzone-hint"><?php esc_html_e('No imported photo.', 'turnkey-directories'); ?></p>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -561,10 +703,3 @@ if ( ! function_exists( 'turnkeydir_el_svg' ) ) {
 
 </div>
 
-<?php
-wp_enqueue_script( 'turnkeydir-edit-listing-data', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-edit-listing-data.js', array(), TURNKEYDIR_VERSION, true );
-wp_add_inline_script( 'turnkeydir-edit-listing-data', 'window.turnkeydirEditListingData = ' . wp_json_encode( array(
-	'overriddenFields' => array_keys( $overrides ),
-	'originalValues'   => (array) $original_listing,
-), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
-?>

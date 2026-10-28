@@ -1,6 +1,17 @@
 (function($) {
     'use strict';
 
+    // Translated UI text (keys are the English strings; see turnkeydir_admin_js_i18n_strings() in PHP).
+    var tkdT = function (text) {
+        var dict = window.turnkeydirAdminI18n;
+        var out = (dict && typeof dict[text] === 'string') ? dict[text] : text;
+        var args = Array.prototype.slice.call(arguments, 1), i = 0;
+        return args.length ? out.replace(/%(?:(\d+)\$)?s/g, function (m, n) {
+            var v = n ? args[n - 1] : args[i++];
+            return v === undefined ? m : String(v);
+        }) : out;
+    };
+
     var P = window.turnkeydir_edit_params || {};
     var formDirty = false;
     var isSaving = false;
@@ -17,6 +28,7 @@
         initSectionToggles();
         initWorkingHoursEditor();
         initImageDropzone();
+        initImagePanel();
         initLocationMap();
         initFieldRevert();
         initUnsavedWarning();
@@ -176,11 +188,11 @@
             var extOk = validExts.indexOf(ext) !== -1;
 
             if (!typeOk && !extOk) {
-                showMessage('error', 'Invalid file type. Supported: JPEG, PNG, GIF, WebP, HEIC, AVIF, BMP, TIFF.');
+                showMessage('error', escHtml(tkdT('Invalid file type. Supported: JPEG, PNG, GIF, WebP, HEIC, AVIF, BMP, TIFF.')));
                 return;
             }
             if (file.size > maxSize) {
-                showMessage('error', 'File is too large. Maximum size is 50MB.');
+                showMessage('error', escHtml(tkdT('File is too large. Maximum size is 50MB.')));
                 return;
             }
 
@@ -236,25 +248,25 @@
                     $fill.removeClass('indeterminate').css('width', '0%');
 
                     if (response.success) {
-                        var $previewImg = $('#tkd-preview-img');
-                        if ($previewImg.is('img')) {
-                            $previewImg.attr('src', response.data.url);
-                        } else {
-                            $previewImg.replaceWith(
-                                '<img id="tkd-preview-img" class="tkd-el-preview-img" src="' +
-                                escHtml(response.data.url) + '" alt="Business Image">'
-                            );
-                        }
-                        $('#mapillary_image_url').val(response.data.url);
-                        showMessage('success', response.data.message);
+                        showImage(response.data.image || { url: response.data.url, source: 'owner', tier: 0 });
+                        // Already saved as the listing's own image; the field
+                        // shows it, so Save keeps it. "Shown now" shows it and
+                        // "Remove custom image" removes it: the file preview
+                        // (whose x only clears the file field) goes away.
+                        $('#custom_featured_image, #custom_featured_image_shown').val(response.data.url);
+                        $('#tkd-remove-custom-image').prop('hidden', false);
+                        $fileInput.val('');
+                        $preview.hide();
+                        $dropzone.show();
+                        showMessage('success', escHtml(response.data.message));
                     } else {
                         showMessage('error', response.data || P.upload_error || 'Upload failed.');
                     }
                 },
-                error: function() {
+                error: function(xhr) {
                     $progress.hide();
                     $fill.removeClass('indeterminate').css('width', '0%');
-                    showMessage('error', P.upload_error || 'Upload failed.');
+                    showMessage('error', escHtml(errorText(xhr, P.upload_error || 'Upload failed.')));
                 }
             });
         }
@@ -264,6 +276,150 @@
             if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
             return (bytes / 1048576).toFixed(1) + ' MB';
         }
+    }
+
+    // ─── Featured Image panel ───────────────────────────────────
+    // "Shown now" (where the image comes from), Remove custom image
+    // (AJAX turnkeydir_clear_listing_image) and the street-view status with
+    // "Look up now" (AJAX turnkeydir_mapillary_check_listing). Both answer
+    // with the image the listing shows now (TURNKEYDIR_Listing_Image::resolve()).
+
+    function initImagePanel() {
+        if (!$('#tkd-image-panel').length) return;
+
+        $('#tkd-remove-custom-image').on('click', function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            if ($btn.prop('disabled') || !confirm(P.remove_confirm || 'Remove the custom image?')) {
+                return;
+            }
+            $btn.prop('disabled', true);
+            $.ajax({
+                url: P.ajax_url,
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    action: 'turnkeydir_clear_listing_image',
+                    nonce: $('#nonce').val(),
+                    listing_id: $('input[name="listing_id"]').val()
+                },
+                success: function(response) {
+                    if (response && response.success) {
+                        showImage(response.data);
+                        // Nothing left to save for the image field.
+                        $('#custom_featured_image, #custom_featured_image_shown').val('');
+                        $('#tkd-upload-preview').hide();
+                        $('#tkd-dropzone').show();
+                        $btn.prop('hidden', true);
+                        showMessage('success', escHtml(response.data.message));
+                    } else {
+                        showMessage('error', escHtml((response && response.data) || P.remove_error || 'The image could not be removed.'));
+                    }
+                },
+                error: function(xhr) {
+                    showMessage('error', escHtml(errorText(xhr, P.remove_error || 'The image could not be removed.')));
+                },
+                complete: function() {
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
+
+        $('#tkd-street-lookup').on('click', function(e) {
+            e.preventDefault();
+            var $btn = $(this);
+            if ($btn.prop('disabled')) return;
+            var $label = $btn.find('.tkd-el-street-lookup-label');
+            var label = $label.text();
+            $btn.prop('disabled', true).addClass('is-busy');
+            $label.text(P.lookup_busy || 'Looking up...');
+            $.ajax({
+                url: P.ajax_url,
+                type: 'POST',
+                dataType: 'json',
+                // The search may first wait for the background job (15 s).
+                timeout: 60000,
+                data: {
+                    action: 'turnkeydir_mapillary_check_listing',
+                    nonce: $('#nonce').val(),
+                    listing_id: $('input[name="listing_id"]').val()
+                },
+                success: function(response) {
+                    if (response && response.success) {
+                        var d = response.data;
+                        showStreetStatus(d.street);
+                        showImage(d.image);
+                        // success only when a photo was found; info when there
+                        // is none nearby; error when the lookup didn't work.
+                        showMessage(d.message_type || (d.ok ? 'success' : 'error'), escHtml(d.message));
+                    } else {
+                        showMessage('error', escHtml((response && response.data) || P.lookup_error || 'Mapillary could not be reached.'));
+                    }
+                },
+                error: function(xhr) {
+                    showMessage('error', escHtml(errorText(xhr, P.lookup_error || 'Mapillary could not be reached.')));
+                },
+                complete: function() {
+                    $btn.prop('disabled', false).removeClass('is-busy');
+                    $label.text(label);
+                }
+            });
+        });
+    }
+
+    // The image the listing shows (resolve() result: url, source, tier, ...),
+    // in the Preview card and the panel's "Shown now". The label follows the
+    // tier (what the site shows): a street-view photo stored as a viewer link
+    // whose picture isn't cached yet has no picture here (the admin context
+    // gives the next image in line), so "Shown now" shows the placeholder
+    // with "Street view (picture not ready yet)".
+    function showImage(image) {
+        if (!image) return;
+        var keys = ['owner', 'mapillary', 'photo', 'none'];
+        var preview = image.url || '';
+        var url = preview;
+        var source = keys[parseInt(image.tier, 10)] || image.source || 'none';
+        var labels = P.image_labels || {};
+        var label = labels[source] || labels.none || source;
+        if (source === 'mapillary' && (image.source !== 'mapillary' || !url)) {
+            url = '';
+            label = labels.mapillary_pending || label;
+        }
+
+        var $previewImg = $('#tkd-preview-img');
+        if (preview) {
+            if ($previewImg.is('img')) {
+                $previewImg.attr('src', preview);
+            } else {
+                $previewImg.replaceWith(
+                    '<img id="tkd-preview-img" class="tkd-el-preview-img" src="' +
+                    escHtml(preview) + '" alt="' + escHtml(tkdT('Business Image')) + '">'
+                );
+            }
+        } else if ($previewImg.is('img')) {
+            $previewImg.replaceWith(
+                '<div id="tkd-preview-img" class="tkd-el-no-image">' +
+                    '<span class="tkd-el-icon tkd-el-icon-placeholder">' + $('#tkd-image-now-empty .tkd-el-icon').html() + '</span>' +
+                '</div>'
+            );
+        }
+
+        var $now = $('#tkd-image-now-img');
+        if (url) {
+            $now.attr('src', url).prop('hidden', false);
+        } else {
+            $now.removeAttr('src').prop('hidden', true);
+        }
+        $('#tkd-image-now-empty').prop('hidden', !!url);
+        $('#tkd-image-source').attr('data-source', source).text(label);
+    }
+
+    // The street-view status line (listing_street_status(): state, text, can_lookup).
+    function showStreetStatus(street) {
+        if (!street) return;
+        $('#tkd-street-status').attr('data-state', street.state || 'unchecked');
+        $('#tkd-street-text').text(street.text || '');
+        $('#tkd-street-lookup, #tkd-street-hint').prop('hidden', !street.can_lookup);
     }
 
     // ─── Working Hours Editor ───────────────────────────────────
@@ -286,7 +442,10 @@
         ];
 
         var rawVal = $hidden.val();
-        var hours = parseHoursData(rawVal);
+        // The stored hours as the server reads them (every format imports
+        // store); the browser's own reading only when that is missing.
+        var week = $hidden.data('week');
+        var hours = (week && typeof week === 'object' && !$.isEmptyObject(week)) ? week : parseHoursData(rawVal);
 
         $.each(days, function(i, day) {
             var dayInfo = getDayInfo(hours, day.key);
@@ -297,11 +456,11 @@
                     '<span class="tkd-el-hours-day">' + escHtml(day.label) + '</span>' +
                     '<div class="tkd-el-hours-times">' +
                         '<input type="time" class="tkd-hours-open" value="' + dayInfo.open + '"' + (isClosed ? ' disabled' : '') + '>' +
-                        '<span class="tkd-el-hours-sep">to</span>' +
+                        '<span class="tkd-el-hours-sep">' + escHtml(tkdT('to')) + '</span>' +
                         '<input type="time" class="tkd-hours-close" value="' + dayInfo.close + '"' + (isClosed ? ' disabled' : '') + '>' +
                     '</div>' +
                     '<label class="tkd-el-hours-closed-label">' +
-                        '<input type="checkbox" class="tkd-hours-closed"' + (isClosed ? ' checked' : '') + '> Closed' +
+                        '<input type="checkbox" class="tkd-hours-closed"' + (isClosed ? ' checked' : '') + '> ' + escHtml(tkdT('Closed')) +
                     '</label>' +
                 '</div>';
 
@@ -339,6 +498,9 @@
             var raw = parsed[dayKey];
             if (!raw) {
                 return { open: '09:00', close: '17:00', closed: false };
+            }
+            if (typeof raw === 'object' && raw.open && raw.close) {
+                return { open: String(raw.open), close: String(raw.close), closed: false };
             }
             if (typeof raw === 'string') {
                 var lc = raw.toLowerCase().trim();
@@ -410,7 +572,9 @@
             return h + ':' + m + period;
         }
 
-        serializeHours();
+        // The stored hours are posted unchanged until a day is edited (a
+        // Save with no changes must not rewrite them in the editor's format
+        // or replace hours it can't read with 9-5).
     }
 
     // ─── Field Revert ───────────────────────────────────────────
@@ -448,12 +612,12 @@
                         $field.trigger('input');
                         showMessage('success', response.data.message);
                     } else {
-                        showMessage('error', response.data || 'Failed to revert.');
+                        showMessage('error', response.data || escHtml(tkdT('Failed to revert.')));
                         $btn.prop('disabled', false);
                     }
                 },
                 error: function() {
-                    showMessage('error', 'Failed to revert field.');
+                    showMessage('error', escHtml(tkdT('Failed to revert field.')));
                     $btn.prop('disabled', false);
                 }
             });
@@ -469,7 +633,7 @@
 
         $(window).on('beforeunload', function() {
             if (formDirty && !isSaving) {
-                return 'You have unsaved changes. Are you sure you want to leave?';
+                return tkdT('You have unsaved changes. Are you sure you want to leave?');
             }
         });
     }
@@ -509,9 +673,10 @@
         var map = L.map('tkd-location-map').setView([lat, lng], 13);
         window._turnkeydirMap = map;
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        var tiles = (window.turnkeydirMapTiles || { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19 });
+        L.tileLayer(tiles.url, {
+            maxZoom: tiles.maxZoom,
+            attribution: tiles.attribution
         }).addTo(map);
 
         var marker = L.marker([lat, lng], { draggable: true }).addTo(map);
@@ -538,7 +703,7 @@
             if (!query) return;
 
             var $status = $('#tkd-location-search-status');
-            $status.text('Searching...').show();
+            $status.text(tkdT('Searching...')).show();
 
             $.ajax({
                 url: P.ajax_url,
@@ -567,12 +732,12 @@
                         }
                         markDirty();
                     } else {
-                        $status.text('No results found').show();
+                        $status.text(tkdT('No results found')).show();
                         setTimeout(function() { $status.hide(); }, 3000);
                     }
                 },
                 error: function() {
-                    $status.text('Search failed').show();
+                    $status.text(tkdT('Search failed')).show();
                     setTimeout(function() { $status.hide(); }, 3000);
                 }
             });
@@ -650,10 +815,25 @@
 
     // ─── Utility ────────────────────────────────────────────────
 
+    // The server's own message of a refused request (e.g. HTTP 403 "Security
+    // check failed." when the session expired), else $fallback. Plain text.
+    function errorText(xhr, fallback) {
+        var r = xhr && xhr.responseJSON;
+        var d = r && r.data;
+        if (d && typeof d === 'object' && d.message) {
+            return String(d.message);
+        }
+        if (typeof d === 'string' && d) {
+            return d;
+        }
+        return fallback;
+    }
+
     function escHtml(str) {
         var div = document.createElement('div');
         div.appendChild(document.createTextNode(str || ''));
-        return div.innerHTML;
+        // Also escape quotes: the result is used inside attribute values too.
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
 })(jQuery);

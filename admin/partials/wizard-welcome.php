@@ -2,6 +2,9 @@
 /**
  * Wizard Step 1: Welcome — compact above-fold layout
  *
+ * Shows the three setup sections as cards: any of them can be opened on its
+ * own, or the guided setup walks through them in order.
+ *
  * @package TurnKey_Directories
  */
 
@@ -11,13 +14,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 // -- This file is included from TURNKEYDIR_Installation_Wizard::render_wizard_page() — method scope, not global.
 
-
-
-$wizard       = new TURNKEYDIR_Installation_Wizard();
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$current_step = isset( $_GET['step'] ) ? absint( $_GET['step'] ) : 1;
-$current_step = min( max( 1, $current_step ), $wizard->get_total_steps() );
+// $wizard / $current_step are set by render_wizard_page().
+if ( ! isset( $wizard ) || ! ( $wizard instanceof TURNKEYDIR_Installation_Wizard ) ) {
+    $wizard = TURNKEYDIR_Installation_Wizard::instance();
+}
+$current_step = $wizard->get_current_step();
 $progress     = $wizard->get_progress();
+
+$wizard_completed = (bool) get_option( 'turnkeydir_wizard_completed', false );
+$resume_slug      = $wizard->get_resume_slug();
+$steps            = $wizard->get_steps();
+$show_resume      = ! $wizard_completed && $resume_slug !== reset( $steps ) && in_array( $resume_slug, $steps, true );
+// The guided setup always walks on to the next step (never back to the
+// dashboard, even when this page was opened from there).
+$first_slug       = $wizard->get_next_slug( $wizard->get_current_slug() );
+$guided_url       = '' !== $first_slug ? $wizard->get_step_url( $first_slug ) : $wizard->next_url();
 ?>
 <div class="tkd-wizard-wrap">
     <div class="tkd-wizard-header">
@@ -36,44 +47,27 @@ $progress     = $wizard->get_progress();
     <div class="tkd-wizard-content">
         <div class="tkd-wizard-step-content">
             <h2><?php esc_html_e( 'Welcome!', 'turnkey-directories' ); ?></h2>
-            <p><?php esc_html_e( 'This wizard will configure your directory in a few minutes:', 'turnkey-directories' ); ?></p>
+            <p><?php esc_html_e( 'Setup has three parts. Do them in order, or open just the one you want:', 'turnkey-directories' ); ?></p>
 
-            <ul class="tkd-wizard-features">
-                <li>
-                    <span class="dashicons dashicons-admin-links"></span>
-                    <div>
-                        <strong><?php esc_html_e( 'Google Integration', 'turnkey-directories' ); ?></strong>
-                        <p><?php esc_html_e( 'Search Console & Analytics', 'turnkey-directories' ); ?></p>
-                    </div>
-                </li>
-                <li>
-                    <span class="dashicons dashicons-camera"></span>
-                    <div>
-                        <strong><?php esc_html_e( 'Mapillary Setup', 'turnkey-directories' ); ?></strong>
-                        <p><?php esc_html_e( 'Free street view images', 'turnkey-directories' ); ?></p>
-                    </div>
-                </li>
-                <li>
-                    <span class="dashicons dashicons-upload"></span>
-                    <div>
-                        <strong><?php esc_html_e( 'Add Your Listings', 'turnkey-directories' ); ?></strong>
-                        <p><?php esc_html_e( 'Add your first listings manually; add-ons can import in bulk', 'turnkey-directories' ); ?></p>
-                    </div>
-                </li>
-                <li>
-                    <span class="dashicons dashicons-networking"></span>
-                    <div>
-                        <strong><?php esc_html_e( 'Sitemap Generation', 'turnkey-directories' ); ?></strong>
-                        <p><?php esc_html_e( 'Auto-generate for search engines', 'turnkey-directories' ); ?></p>
-                    </div>
-                </li>
-            </ul>
+            <?php
+            // The toolbar (included just before this partial) already read
+            // the sections for this request.
+            $turnkeydir_section_cards = isset( $toolbar_sections ) && is_array( $toolbar_sections ) ? $toolbar_sections : $wizard->get_sections();
+            include TURNKEYDIR_PLUGIN_DIR . 'admin/partials/wizard-section-cards.php';
+            ?>
+
+            <p class="tkd-wizard-welcome-note"><?php esc_html_e( 'When you finish, a sitemap is made for search engines automatically.', 'turnkey-directories' ); ?></p>
 
             <div class="tkd-wizard-actions">
-                <button type="button" class="tkd-btn-compact tkd-btn-primary tkd-wizard-next">
-                    <?php esc_html_e( 'Get Started', 'turnkey-directories' ); ?>
-                </button>
-                <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=turnkeydir-wizard&skip=1' ), 'turnkeydir_skip_wizard' ) ); ?>" class="tkd-btn-compact">
+                <a href="<?php echo esc_url( $guided_url ); ?>" class="tkd-btn-compact tkd-btn-primary tkd-wizard-next">
+                    <?php esc_html_e( 'Start guided setup', 'turnkey-directories' ); ?>
+                </a>
+                <?php if ( $show_resume ) : ?>
+                    <a href="<?php echo esc_url( $wizard->get_step_url( $resume_slug ) ); ?>" class="tkd-btn-compact tkd-wizard-resume">
+                        <?php esc_html_e( 'Continue where you left off', 'turnkey-directories' ); ?>
+                    </a>
+                <?php endif; ?>
+                <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=turnkeydir-wizard&skip=1' ), 'turnkeydir_skip_wizard' ) ); ?>" class="tkd-btn-compact tkd-btn-secondary">
                     <?php esc_html_e( 'Skip Setup', 'turnkey-directories' ); ?>
                 </a>
             </div>

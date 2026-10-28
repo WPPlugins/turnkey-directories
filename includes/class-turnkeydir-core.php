@@ -56,11 +56,12 @@ class TURNKEYDIR_Core {
         // provided by the separate Pro add-on, which registers all of its own
         // routes, hooks and cron events; this plugin ships none of that code.
 
-        // Initialize installation wizard
-        new TURNKEYDIR_Installation_Wizard();
+        // Initialize installation wizard (the shared instance registers its hooks)
+        TURNKEYDIR_Installation_Wizard::instance();
         
-        // Initialize dynamic routing system
+        // Directory data queries + URL router
         require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-dynamic-routing.php';
+        require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-router.php';
         
         // Initialize shortcodes
         require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-shortcodes.php';
@@ -86,21 +87,26 @@ class TURNKEYDIR_Core {
         // Cache class - load early for use by other components
         require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-cache.php';
 
+        // Slug → stored-value resolver used by every directory query.
+        require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-route-registry.php';
+
         // The database-optimizer utility class was removed in 3.0.7 together
         // with the manual Database admin screen (its only caller). The
         // performance indexes it offered are created automatically on
         // activation and in the 2.6 upgrade step by
         // TURNKEYDIR_Performance_Cache::create_performance_indexes().
 
-        // Business meta class (custom fields)
-        require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-business-meta.php';
-        
         // Hooks documentation class
         require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-hooks.php';
         
         // Core include classes
         require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-mapillary-api.php';
-        require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-mapillary-batch-processor.php';
+        // Decides which image a listing shows (owner image, street view,
+        // imported photo, placeholder) for every page, card, feed and SEO tag.
+        require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-listing-image.php';
+        // One-time update of 3.1.4: moves images kept in old places and
+        // stores every listing's image tier (database step 3.0).
+        require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-image-migration.php';
         // Shared listing-creation core (slug/sanitize/single-row insert +
         // Mapillary machinery). Used by the manual "Add a Listing" form here in
         // Free and by the bulk CSV/XLSX importer in the Pro add-on.
@@ -155,10 +161,6 @@ class TURNKEYDIR_Core {
         require_once TURNKEYDIR_PLUGIN_DIR . 'public/class-turnkeydir-listing.php';
         require_once TURNKEYDIR_PLUGIN_DIR . 'public/class-turnkeydir-directory.php';
         
-        // Include composer autoloader if available
-        if (file_exists(TURNKEYDIR_PLUGIN_DIR . 'vendor/autoload.php')) {
-            require_once TURNKEYDIR_PLUGIN_DIR . 'vendor/autoload.php';
-        }
     }
 
     /**
@@ -168,7 +170,7 @@ class TURNKEYDIR_Core {
         $admin = new TURNKEYDIR_Admin();
         
         // Admin menu and pages
-        add_action('admin_menu', array($admin, 'add_admin_menu'));
+        // (add_admin_menu is hooked by TURNKEYDIR_Admin's constructor.)
         add_action('admin_enqueue_scripts', array($admin, 'enqueue_styles'));
         add_action('admin_enqueue_scripts', array($admin, 'enqueue_scripts'));
         
@@ -199,14 +201,14 @@ class TURNKEYDIR_Core {
      * Register security-specific hooks
      */
     private function register_security_hooks() {
-        // Add security headers to all requests
-        add_action('send_headers', array('TURNKEYDIR_Security', 'add_security_headers'));
+        // Lock this plugin's REST namespace (turnkeydir/*) to logged-in users,
+        // checked on the route WordPress actually dispatches.
+        add_filter('rest_pre_dispatch', array($this, 'restrict_rest_routes'), 10, 3);
         
-        // Lock down REST API for non-logged in users
-        add_filter('rest_authentication_errors', array($this, 'restrict_rest_api'));
-        
-        // Register a route to view security logs for admins
-        add_action('admin_init', array($this, 'register_security_log_view'));
+        // Register the (hidden) Security Logs admin page. Must be admin_menu:
+        // WordPress checks page access before admin_init, so a page added
+        // there always answered "not allowed" (403).
+        add_action('admin_menu', array($this, 'register_security_log_view'));
         
         // Security checks during plugin activation (the activator fires
         // 'turnkeydir_plugin_activated' at the end of activate()).
@@ -265,52 +267,74 @@ class TURNKEYDIR_Core {
     }
     
     /**
-     * Restrict REST API to authenticated users
-     * 
-     * @param WP_Error|null $result Error from another authentication handler, null if no error
-     * @return WP_Error|null|bool WP_Error if authentication error, null if authentication
-     *                              was not handled, true if authentication succeeded.
+     * Kept for add-ons written against 3.1.3 and earlier; the check moved to
+     * restrict_rest_routes(), which sees the dispatched route instead of the
+     * raw request URI.
+     *
+     * @param WP_Error|null|bool $result Result from earlier authentication handlers.
+     * @return WP_Error|null|bool Unchanged.
      */
     public function restrict_rest_api($result) {
-        // If a previous authentication check was applied, pass that result along
-        if (null !== $result) {
+        return $result;
+    }
+
+    /**
+     * Require a logged-in user for every route in the turnkeydir/ namespace,
+     * except endpoints that authenticate themselves (add-on webhook receivers
+     * that verify their own signatures, registered through the
+     * `turnkeydir_rest_public_endpoints` filter).
+     *
+     * Up to 3.1.3 this matched "/wp-json/turnkeydir/" against the request
+     * URI, which ?rest_route=, URL-encoding or a different letter case
+     * bypassed, and an allow-listed string anywhere in the URL unlocked
+     * every route.
+     *
+     * @param mixed           $result  Response to short-circuit with, or null.
+     * @param WP_REST_Server  $server  Server instance.
+     * @param WP_REST_Request $request Request.
+     * @return mixed
+     */
+    public function restrict_rest_routes($result, $server, $request) {
+        if (null !== $result || !($request instanceof WP_REST_Request)) {
             return $result;
         }
 
-        // Only restrict this plugin's own REST namespace. The free plugin
-        // registers no turnkeydir/ routes of its own (the external-integrations REST
-        // API was removed in 3.0.7); this guard remains so any add-on that
-        // registers turnkeydir/ routes gets them locked to logged-in users by default.
-        if (strpos(turnkeydir_request_uri(), '/wp-json/turnkeydir/') !== false) {
-            $request_uri = turnkeydir_request_uri();
+        $route = trim(strtolower((string) preg_replace('#/+#', '/', $request->get_route())), '/');
+        if (0 !== strpos($route . '/', 'turnkeydir/')) {
+            return $result;
+        }
 
-            // Endpoints that authenticate themselves and must be reachable by
-            // unauthenticated callers (add-on webhook receivers that verify
-            // their own signatures). Add-ons register these via the
-            // `turnkeydir_rest_public_endpoints` filter — the Pro add-on uses it for
-            // its Stripe / Lemon Squeezy webhook routes. Anything not listed
-            // here is 401'd before its callback runs.
-            $self_authenticating_endpoints = apply_filters(
-                'turnkeydir_rest_public_endpoints',
-                array()
-            );
-            foreach ($self_authenticating_endpoints as $endpoint) {
-                if (strpos($request_uri, $endpoint) !== false) {
-                    return $result;
-                }
-            }
-
-            // Require WordPress authentication for any other turnkeydir/ route.
-            if (!is_user_logged_in()) {
-                return new WP_Error(
-                    'rest_not_logged_in',
-                    __('You must be logged in to access this endpoint.', 'turnkey-directories'),
-                    array('status' => 401)
-                );
+        foreach ((array) apply_filters('turnkeydir_rest_public_endpoints', array()) as $endpoint) {
+            if ($route === self::normalize_rest_route((string) $endpoint)) {
+                return $result;
             }
         }
 
+        if (!is_user_logged_in()) {
+            return new WP_Error(
+                'rest_not_logged_in',
+                __('You must be logged in to access this endpoint.', 'turnkey-directories'),
+                array('status' => 401)
+            );
+        }
+
         return $result;
+    }
+
+    /**
+     * Allow-list entry ("/wp-json/turnkeydir/v1/x/", "turnkeydir/v1/x") →
+     * route ("turnkeydir/v1/x").
+     *
+     * @param string $endpoint Endpoint URL path or route.
+     * @return string
+     */
+    private static function normalize_rest_route($endpoint) {
+        $endpoint = strtolower((string) preg_replace('#/+#', '/', (string) $endpoint));
+        $pos      = strpos($endpoint, 'turnkeydir/');
+        if (false !== $pos) {
+            $endpoint = substr($endpoint, $pos);
+        }
+        return trim($endpoint, '/');
     }
 
     /**
@@ -368,16 +392,15 @@ class TURNKEYDIR_Core {
      */
     private function define_public_hooks() {
         $public = new TURNKEYDIR_Public();
-        
-        // Register scripts and styles
+
+        // Register scripts and styles (registered once, here — the public
+        // class no longer hooks them a second time).
         add_action('wp_enqueue_scripts', array($public, 'enqueue_styles'));
         add_action('wp_enqueue_scripts', array($public, 'enqueue_scripts'));
-        
-        // Register URL rewrite rules
-        add_action('init', array($public, 'register_rewrite_rules'));
-        
-        // Handle template loading
-        add_filter('template_include', array($public, 'template_loader'));
+        add_action('wp_head', array($public, 'print_mobile_layout_css'), 999);
+
+        // Directory URLs: claimed at request time, no rewrite rules.
+        TURNKEYDIR_Router::init();
     }
     
     /**
@@ -391,6 +414,7 @@ class TURNKEYDIR_Core {
         // Register scheduled tasks for cache management
         add_action('turnkeydir_preload_caches', array('TURNKEYDIR_Performance_Cache', 'preload_critical_caches'));
         add_action('turnkeydir_cleanup_old_caches', array($this, 'cleanup_old_cache_transients'));
+        add_action('turnkeydir_cleanup_old_caches', array('TURNKEYDIR_Utils', 'cleanup_exports'));
         
         // Register daily analytics sync from Google APIs
         add_action('turnkeydir_sync_analytics', array('TURNKEYDIR_Analytics_Fetcher', 'sync_all'));
@@ -405,27 +429,16 @@ class TURNKEYDIR_Core {
     }
     
     /**
-     * Clean up old cache transients to prevent database bloat
+     * Remove expired transients (weekly cron).
+     *
+     * Deletes each expired value together with its timeout row. The previous
+     * version deleted only the `_transient_timeout_` rows, which left the
+     * value rows behind with no expiry — turning expired cache entries into
+     * permanent ones.
      */
     public function cleanup_old_cache_transients() {
-        global $wpdb;
-        
-        // Remove expired transients older than 1 week
-        $week_ago = time() - WEEK_IN_SECONDS;
-        
-        // PR-20 (audit §6, LikeWildcardsInQuery ERROR): build the LIKE
-        // pattern through $wpdb->esc_like() and pass it as a %s
-        // placeholder so PCP can verify the wildcards are intentional.
-        $like = $wpdb->esc_like( '_transient_timeout_turnkeydir_' ) . '%';
-        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- {$wpdb->options} is the core table property; values are prepared placeholders; scheduled maintenance query.
-        $deleted = $wpdb->query( $wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value < %d",
-            $like,
-            $week_ago
-        ));
-        
-        if ($deleted) {
-            turnkeydir_debug_log("Performance: Cleaned up {$deleted} expired cache transients");
+        if (function_exists('delete_expired_transients')) {
+            delete_expired_transients();
         }
     }
 } 

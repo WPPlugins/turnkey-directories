@@ -26,6 +26,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class TURNKEYDIR_Admin {
 
     /**
+     * SQL: the listing has a usable location (the street-view search needs
+     * one). Manage Listings' "No location" filter is NOT (this).
+     */
+    private const LISTING_COORDS_SQL = 'latitude IS NOT NULL AND longitude IS NOT NULL AND latitude != 0 AND longitude != 0';
+
+    /**
      * Settings module instance
      * @var TURNKEYDIR_Admin_Settings
      */
@@ -46,9 +52,6 @@ class TURNKEYDIR_Admin {
         
         // Hook admin menu
         add_action('admin_menu', array($this, 'add_admin_menu'));
-        
-        // Hook admin init (modules handle their own init hooks)
-        add_action('admin_init', array($this, 'admin_init'));
         
         // Admin CSS attached to core's always-enqueued 'common' stylesheet via
         // wp_add_inline_style (wp.org: no raw inline style; admin screens are
@@ -93,13 +96,21 @@ class TURNKEYDIR_Admin {
         
         // Only load on plugin pages
         if (strpos($screen->id, 'turnkeydir') !== false) {
-            $version = TURNKEYDIR_VERSION;
+            // The dashboard tab being rendered ('' off the dashboard page),
+            // by the same rule admin-tabs.php uses, so a tab's assets load
+            // whenever that tab is shown (e.g. ?tab=Analytics).
+            $current_tab = turnkeydir_admin_current_tab();
+
+            // Our own files are versioned by plugin version + file time
+            // (turnkeydir_asset_version) so a rebuilt file is never served
+            // stale from a browser or page cache; bundled vendor files keep
+            // their library version.
             // PR-20 (audit §6, OffloadedContent ERROR): Inter is bundled
             // under public/vendor/inter/ and served locally; no external
             // font host is contacted on any admin pageview.
             wp_enqueue_style('turnkeydir-inter-font', TURNKEYDIR_PLUGIN_URL . 'public/vendor/inter/inter.css', array(), '4.0.0');
-            wp_enqueue_style('turnkeydir-admin', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-admin.css', array('turnkeydir-inter-font'), $version);
-            wp_enqueue_style('turnkeydir-admin-tabs', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-admin-tabs.css', array('turnkeydir-admin'), $version);
+            wp_enqueue_style('turnkeydir-admin', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-admin.css', array('turnkeydir-inter-font'), turnkeydir_asset_version('admin/css/turnkeydir-admin.css'));
+            wp_enqueue_style('turnkeydir-admin-tabs', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-admin-tabs.css', array('turnkeydir-admin'), turnkeydir_asset_version('admin/css/turnkeydir-admin-tabs.css'));
 
             // Expose the dashboard brand color as a CSS variable on every TurnkeyDir
             // admin page so admin-side highlights follow the user's chosen brand
@@ -115,7 +126,7 @@ class TURNKEYDIR_Admin {
                 ':root { --tkd-accent-color: %s; --tkd-accent-rgb: %d, %d, %d; }',
                 esc_attr($accent_hex), $accent_r, $accent_g, $accent_b
             ));
-            wp_enqueue_style('turnkeydir-ui-components', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-ui-components.css', array('turnkeydir-admin-tabs'), $version);
+            wp_enqueue_style('turnkeydir-ui-components', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-ui-components.css', array('turnkeydir-admin-tabs'), turnkeydir_asset_version('admin/css/turnkeydir-ui-components.css'));
 
             // wp.org Plugin Check (NoInlineStyles): static CSS that previously
             // lived as inline style blocks inside the admin partials
@@ -124,28 +135,21 @@ class TURNKEYDIR_Admin {
             // single cacheable stylesheet. Loaded on every TurnkeyDir admin page; the
             // class selectors are scoped to each partial's markup so the unused
             // rules are inert where that partial isn't rendered.
-            wp_enqueue_style('turnkeydir-admin-extracted', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-admin-extracted.css', array('turnkeydir-admin-tabs'), $version);
+            wp_enqueue_style('turnkeydir-admin-extracted', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-admin-extracted.css', array('turnkeydir-admin-tabs'), turnkeydir_asset_version('admin/css/turnkeydir-admin-extracted.css'));
 
             // Mobile / tablet polish — loads last so it can override base layout rules.
-            wp_enqueue_style('turnkeydir-admin-mobile', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-admin-mobile.css', array('turnkeydir-admin-tabs', 'turnkeydir-ui-components'), $version);
-            
-            // Add wizard styles for wizard page
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-            if (isset($_GET['page']) && $_GET['page'] === 'turnkeydir-wizard') {
-                wp_enqueue_style('turnkeydir-wizard', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-wizard.css', array(), TURNKEYDIR_VERSION);
-                wp_enqueue_style('turnkeydir-wizard-animations', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-wizard-animations.css', array('turnkeydir-wizard'), TURNKEYDIR_VERSION);
-            }
-            
+            wp_enqueue_style('turnkeydir-admin-mobile', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-admin-mobile.css', array('turnkeydir-admin-tabs', 'turnkeydir-ui-components'), turnkeydir_asset_version('admin/css/turnkeydir-admin-mobile.css'));
+
+            // (Wizard styles: TURNKEYDIR_Installation_Wizard::enqueue_wizard_assets().)
+
             // Analytics dashboard styles
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-            if (isset($_GET['page']) && $_GET['page'] === 'turnkeydir-dashboard' && isset($_GET['tab']) && $_GET['tab'] === 'analytics') {
-                wp_enqueue_style('turnkeydir-analytics-dashboard', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-analytics-dashboard.css', array('turnkeydir-admin'), TURNKEYDIR_VERSION);
+            if ($current_tab === 'analytics') {
+                wp_enqueue_style('turnkeydir-analytics-dashboard', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-analytics-dashboard.css', array('turnkeydir-admin'), turnkeydir_asset_version('admin/css/turnkeydir-analytics-dashboard.css'));
             }
-            
+
             // Listings dashboard styles
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-            if (isset($_GET['page']) && $_GET['page'] === 'turnkeydir-dashboard' && isset($_GET['tab']) && $_GET['tab'] === 'listings') {
-                wp_enqueue_style('turnkeydir-listings-dashboard', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-listings-dashboard.css', array('turnkeydir-admin'), TURNKEYDIR_VERSION);
+            if ($current_tab === 'listings') {
+                wp_enqueue_style('turnkeydir-listings-dashboard', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-listings-dashboard.css', array('turnkeydir-admin'), turnkeydir_asset_version('admin/css/turnkeydir-listings-dashboard.css'));
             }
             
             // Edit listing page styles
@@ -157,14 +161,14 @@ class TURNKEYDIR_Admin {
                 // same time. The map renderer in admin/js/turnkeydir-edit-listing.js
                 // is forward-compatible.
                 wp_enqueue_style('turnkeydir-leaflet', TURNKEYDIR_PLUGIN_URL . 'public/vendor/leaflet/leaflet.css', array(), '1.9.4');
-                wp_enqueue_style('turnkeydir-edit-listing', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-edit-listing.css', array('turnkeydir-admin', 'turnkeydir-leaflet'), TURNKEYDIR_VERSION);
+                wp_enqueue_style('turnkeydir-edit-listing', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-edit-listing.css', array('turnkeydir-admin', 'turnkeydir-leaflet'), turnkeydir_asset_version('admin/css/turnkeydir-edit-listing.css'));
             }
 
             // Add New Listing page styles — reuse the edit-listing stylesheet so
             // the create form matches the edit form's look.
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
             if (isset($_GET['page']) && $_GET['page'] === 'turnkeydir-add-listing') {
-                wp_enqueue_style('turnkeydir-edit-listing', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-edit-listing.css', array('turnkeydir-admin'), TURNKEYDIR_VERSION);
+                wp_enqueue_style('turnkeydir-edit-listing', TURNKEYDIR_PLUGIN_URL . 'admin/css/turnkeydir-edit-listing.css', array('turnkeydir-admin'), turnkeydir_asset_version('admin/css/turnkeydir-edit-listing.css'));
             }
         }
     }
@@ -181,19 +185,22 @@ class TURNKEYDIR_Admin {
             // (TURNKEYDIR_Installation_Wizard::enqueue_wizard_assets) with the full
             // params set — no duplicate registration here.
 
+            // The dashboard tab being rendered ('' off the dashboard page);
+            // same rule as admin-tabs.php.
+            $current_tab = turnkeydir_admin_current_tab();
+
             // Add tabs script for dashboard
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
             if (isset($_GET['page']) && $_GET['page'] === 'turnkeydir-dashboard') {
-                wp_enqueue_script('turnkeydir-admin-tabs', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-admin-tabs.js', array('jquery'), TURNKEYDIR_VERSION, true);
+                wp_enqueue_script('turnkeydir-admin-tabs', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-admin-tabs.js', array('jquery'), turnkeydir_asset_version('admin/js/turnkeydir-admin-tabs.js'), true);
                 // Drawer + responsive toggles for tablets/phones.
-                wp_enqueue_script('turnkeydir-admin-mobile', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-admin-mobile.js', array('jquery', 'turnkeydir-admin-tabs'), TURNKEYDIR_VERSION, true);
-                
+                wp_enqueue_script('turnkeydir-admin-mobile', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-admin-mobile.js', array('jquery', 'turnkeydir-admin-tabs'), turnkeydir_asset_version('admin/js/turnkeydir-admin-mobile.js'), true);
+
                 // Keywords dashboard scripts moved to the Pro add-on
                 // (TURNKEYDIR_Keywords_Admin::enqueue_assets) — Phase 3, step 5.
 
                 // Analytics dashboard scripts (only on analytics tab)
-                // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-                if (isset($_GET['tab']) && $_GET['tab'] === 'analytics') {
+                if ($current_tab === 'analytics') {
                     // PR-20 (audit §6, OffloadedContent ERROR): Chart.js +
                     // jsvectormap are now bundled under public/vendor/.
                     wp_enqueue_script('turnkeydir-chartjs', TURNKEYDIR_PLUGIN_URL . 'public/vendor/chartjs/chart.umd.min.js', array(), '4.5.1', true);
@@ -203,8 +210,8 @@ class TURNKEYDIR_Admin {
                     wp_enqueue_script('turnkeydir-jsvectormap', TURNKEYDIR_PLUGIN_URL . 'public/vendor/jsvectormap/jsvectormap.min.js', array(), '1.7.0', true);
                     wp_enqueue_script('turnkeydir-jsvectormap-world', TURNKEYDIR_PLUGIN_URL . 'public/vendor/jsvectormap/maps/world.js', array('turnkeydir-jsvectormap'), '1.7.0', true);
 
-                    wp_enqueue_script('turnkeydir-analytics-dashboard', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-analytics-dashboard.js', array('jquery', 'turnkeydir-chartjs'), TURNKEYDIR_VERSION, true);
-                    wp_enqueue_script('turnkeydir-analytics-map', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-analytics-map.js', array('turnkeydir-analytics-dashboard', 'turnkeydir-jsvectormap-world'), TURNKEYDIR_VERSION, true);
+                    wp_enqueue_script('turnkeydir-analytics-dashboard', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-analytics-dashboard.js', array('jquery', 'turnkeydir-chartjs'), turnkeydir_asset_version('admin/js/turnkeydir-analytics-dashboard.js'), true);
+                    wp_enqueue_script('turnkeydir-analytics-map', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-analytics-map.js', array('turnkeydir-analytics-dashboard', 'turnkeydir-jsvectormap-world'), turnkeydir_asset_version('admin/js/turnkeydir-analytics-map.js'), true);
                     wp_localize_script('turnkeydir-analytics-dashboard', 'turnkeydir_analytics_params', array(
                         'ajax_url' => admin_url('admin-ajax.php'),
                         'nonce'    => wp_create_nonce('turnkeydir_analytics_nonce'),
@@ -233,14 +240,14 @@ class TURNKEYDIR_Admin {
                 // (TURNKEYDIR_Link_Building_Admin::enqueue_assets) - Phase 3, step 7.
 
                 // Listings dashboard scripts
-                // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-                if (isset($_GET['tab']) && $_GET['tab'] === 'listings') {
-                    wp_enqueue_script('turnkeydir-listings-dashboard', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-listings-dashboard.js', array('jquery'), TURNKEYDIR_VERSION, true);
+                if ($current_tab === 'listings') {
+                    wp_enqueue_script('turnkeydir-listings-dashboard', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-listings-dashboard.js', array('jquery'), turnkeydir_asset_version('admin/js/turnkeydir-listings-dashboard.js'), true);
                     wp_localize_script('turnkeydir-listings-dashboard', 'turnkeydir_listings_params', array(
                         'ajax_url'     => admin_url('admin-ajax.php'),
                         'nonce'        => wp_create_nonce('turnkeydir_listings_nonce'),
                         'export_nonce' => wp_create_nonce('turnkeydir_export_nonce'),
                         'delete_nonce' => wp_create_nonce('turnkeydir_delete_nonce'),
+                        'delete_all_nonce' => wp_create_nonce('turnkeydir_delete_all_listings'),
                         'import_url'   => admin_url('admin.php?page=turnkeydir-add-listing'),
                         'i18n'         => array(
                             'loading'          => __('Loading listings...', 'turnkey-directories'),
@@ -270,7 +277,7 @@ class TURNKEYDIR_Admin {
                 // PR-20 (audit §6, OffloadedContent ERROR): Leaflet bundled
                 // locally — bumped to 1.9.4 (the upstream stable release).
                 wp_enqueue_script('turnkeydir-leaflet', TURNKEYDIR_PLUGIN_URL . 'public/vendor/leaflet/leaflet.js', array(), '1.9.4', true);
-                wp_enqueue_script('turnkeydir-edit-listing', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-edit-listing.js', array('jquery', 'turnkeydir-leaflet'), TURNKEYDIR_VERSION, true);
+                wp_enqueue_script('turnkeydir-edit-listing', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-edit-listing.js', array('jquery', 'turnkeydir-leaflet'), turnkeydir_asset_version('admin/js/turnkeydir-edit-listing.js'), true);
                 
                 wp_localize_script('turnkeydir-edit-listing', 'turnkeydir_edit_params', array(
                     'ajax_url' => admin_url('admin-ajax.php'),
@@ -282,6 +289,23 @@ class TURNKEYDIR_Admin {
                     'upload_complete' => __('Image uploaded successfully!', 'turnkey-directories'),
                     'upload_error' => __('An error occurred during upload', 'turnkey-directories'),
                     'revert_confirm' => __('Revert this field to its original value?', 'turnkey-directories'),
+                    // Featured Image panel: where the image shown comes from
+                    // (TURNKEYDIR_Listing_Image::resolve() source), Remove, Look up now.
+                    'image_labels' => array(
+                        'owner'     => __('Owner image', 'turnkey-directories'),
+                        'mapillary' => __('Street view', 'turnkey-directories'),
+                        'photo'     => __('Imported photo', 'turnkey-directories'),
+                        'none'      => __('Placeholder', 'turnkey-directories'),
+                        // A street view stored as a viewer link whose picture isn't cached yet
+                        // (fetched with the Mapillary token: without one it never arrives).
+                        'mapillary_pending' => TURNKEYDIR_Mapillary_API::has_token()
+                            ? __('Street view (picture not ready yet)', 'turnkey-directories')
+                            : __('Street view (no picture until Mapillary is set up)', 'turnkey-directories'),
+                    ),
+                    'remove_confirm' => __('Remove the custom image? The listing shows its street-view photo, imported photo or placeholder again.', 'turnkey-directories'),
+                    'remove_error'   => __('The image could not be removed.', 'turnkey-directories'),
+                    'lookup_busy'    => __('Looking up...', 'turnkey-directories'),
+                    'lookup_error'   => __('Mapillary could not be reached. Try again later.', 'turnkey-directories'),
                     'days' => array(
                         'monday'    => __('Monday', 'turnkey-directories'),
                         'tuesday'   => __('Tuesday', 'turnkey-directories'),
@@ -297,13 +321,23 @@ class TURNKEYDIR_Admin {
             // Add New Listing page script — handles the create form's AJAX submit.
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
             if (isset($_GET['page']) && $_GET['page'] === 'turnkeydir-add-listing') {
-                wp_enqueue_script('turnkeydir-add-listing', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-add-listing.js', array('jquery'), TURNKEYDIR_VERSION, true);
+                wp_enqueue_script('turnkeydir-add-listing', TURNKEYDIR_PLUGIN_URL . 'admin/js/turnkeydir-add-listing.js', array('jquery'), turnkeydir_asset_version('admin/js/turnkeydir-add-listing.js'), true);
+                // Wizard mode (?from=wizard): a saved listing offers
+                // "Continue setup", "Add another" and "Edit this listing"
+                // instead of jumping to the editor.
+                $wizard_context = $this->add_listing_wizard_context();
                 wp_localize_script('turnkeydir-add-listing', 'turnkeydir_add_params', array(
-                    'ajax_url'           => admin_url('admin-ajax.php'),
-                    'nonce'              => wp_create_nonce('turnkeydir_nonce'),
-                    'create_in_progress' => __('Creating listing...', 'turnkey-directories'),
-                    'create_complete'    => __('Listing created successfully!', 'turnkey-directories'),
-                    'create_error'       => __('An error occurred while creating the listing', 'turnkey-directories'),
+                    'ajax_url'            => admin_url('admin-ajax.php'),
+                    'nonce'               => wp_create_nonce('turnkeydir_nonce'),
+                    'create_in_progress'  => __('Creating listing...', 'turnkey-directories'),
+                    'create_complete'     => __('Listing created successfully!', 'turnkey-directories'),
+                    'create_error'        => __('An error occurred while creating the listing', 'turnkey-directories'),
+                    'wizard_mode'         => $wizard_context['active'] ? '1' : '',
+                    'wizard_continue_url' => $wizard_context['continue_url'],
+                    'listing_created'     => __('Listing created', 'turnkey-directories'),
+                    'continue_setup'      => $wizard_context['to_dashboard'] ? __('Back to dashboard', 'turnkey-directories') : __('Continue setup →', 'turnkey-directories'),
+                    'add_another'         => __('Add another', 'turnkey-directories'),
+                    'edit_listing'        => __('Edit this listing', 'turnkey-directories'),
                 ));
             }
         }
@@ -353,6 +387,11 @@ class TURNKEYDIR_Admin {
         // when that plugin isn't active) so no layer can store this page.
         if ($turnkeydir_dashboard_hook) {
             add_action('load-' . $turnkeydir_dashboard_hook, array($this, 'dashboard_no_cache'));
+            // A dashboard URL without ?tab= (the WP menu item, the wizard's
+            // skip / finish links) is redirected once to the same URL with
+            // the default tab added, so every tab-keyed asset loader —
+            // including add-on versions that read ?tab= directly — sees it.
+            add_action('load-' . $turnkeydir_dashboard_hook, array($this, 'redirect_to_default_tab'));
         }
 
 
@@ -406,6 +445,9 @@ class TURNKEYDIR_Admin {
                     $title = __('Add New Listing', 'turnkey-directories');
                 }
             });
+            // Never cached: the Back button must not restore a stale form
+            // (or a half-finished "Creating listing..." state).
+            add_action('load-' . $turnkeydir_add_hook, 'turnkeydir_admin_send_nocache');
         }
     }
     
@@ -478,55 +520,73 @@ class TURNKEYDIR_Admin {
     // via the turnkeydir_render_admin_tab action.)
 
     /**
-     * Render the dashboard page
-     */
-    /**
      * Emit no-cache headers for the TurnkeyDir dashboard page (wired to the
      * load-{hook} action in add_admin_menu). Prevents any caching layer from
-     * storing or serving a stale/truncated copy of the dashboard tabs — a
-     * blank body with a stray character was observed until a hard refresh on
-     * a LiteSpeed host. WordPress already no-caches admin pages; this reasserts
-     * it and adds LiteSpeed Cache's own signal (a no-op without that plugin).
+     * storing or serving a stale/truncated copy of the dashboard tabs.
+     *
+     * Since 3.1.4 the work lives in turnkeydir_admin_send_nocache() (also
+     * used by the setup wizard and Add Listing pages); this method stays for
+     * anything that hooked or called it.
      */
     public function dashboard_no_cache() {
-        // WordPress's standard admin no-cache headers (Expires / Cache-Control /
-        // Pragma). Runs on load-{hook}, before any output, so headers_sent() is
-        // false here.
-        nocache_headers();
-
-        // Reassert the strongest directives explicitly across every caching
-        // layer. The Upgrade tab renders the largest body of any tab (a full
-        // pricing table), so it is the one a stale/truncated cached copy shows
-        // up on first — the "blank body with a stray character until a hard
-        // refresh" report. nocache_headers() alone was not enough because:
-        //   - it does not guarantee "no-store" on every WP version, and
-        //     "no-store" is what stops the BROWSER from ever keeping a copy
-        //     (hence a hard refresh was the only thing that fixed it); and
-        //   - Hostinger and similar hosts run LiteSpeed at the WEB-SERVER level,
-        //     which honours the X-LiteSpeed-Cache-Control RESPONSE HEADER but
-        //     never sees the litespeed_control_set_nocache PLUGIN action below.
-        if ( ! headers_sent() ) {
-            header( 'Cache-Control: no-cache, no-store, must-revalidate, max-age=0', true );
-            header( 'Pragma: no-cache', true );
-            header( 'Expires: 0', true );
-            // Server-level LiteSpeed (LSCache in the web server) obeys this even
-            // when the LiteSpeed Cache plugin is not the caching layer.
-            header( 'X-LiteSpeed-Cache-Control: no-cache, no-store', true );
-        }
-
-        // LiteSpeed Cache PLUGIN signal (a no-op when that plugin isn't active).
-        do_action( 'litespeed_control_set_nocache', 'TurnkeyDir dashboard is a dynamic admin page' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- invoking LiteSpeed Cache's own integration hook.
+        turnkeydir_admin_send_nocache();
     }
 
+    /**
+     * Send a dashboard request without ?tab= (or with an empty one) to the
+     * same URL with the default tab added (load-{hook} of the dashboard).
+     *
+     * The dashboard renders a default tab when ?tab= is missing, but asset
+     * loaders that read ?tab= directly (add-on versions that predate
+     * turnkeydir_admin_current_tab()) then load nothing — e.g. the Pro Ad
+     * Banners panel showed as plain text on the default Settings tab. After
+     * this redirect the URL always names the tab that is shown. Plain GET
+     * page views only; every other query argument is kept, and the target
+     * always carries a non-empty tab, so it can never redirect again.
+     *
+     * @since 3.1.4
+     */
+    public function redirect_to_default_tab() {
+        if (headers_sent() || wp_doing_ajax() || wp_doing_cron() || (defined('REST_REQUEST') && REST_REQUEST) || (defined('WP_CLI') && WP_CLI)) {
+            return;
+        }
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : '';
+        if ('GET' !== $method) {
+            return;
+        }
+
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view routing; the redirect only adds the default tab to the same URL.
+        if (isset($_GET['tab']) && is_scalar($_GET['tab']) && '' !== sanitize_key(wp_unslash($_GET['tab']))) {
+            return;
+        }
+        $tab = turnkeydir_admin_current_tab();
+        if ('' === $tab) {
+            return; // Not the dashboard page.
+        }
+
+        // Every other query argument exactly as received (keys and values
+        // are re-encoded by http_build_query); 'tab' replaces any empty or
+        // malformed one in place, or is appended.
+        $args = wp_unslash($_GET); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only re-encoded into the same-site redirect URL below (wp_safe_redirect validates it); never output or stored.
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        $args['tab'] = $tab;
+
+        // Relative to the requested admin.php (wp_validate_redirect() adds
+        // the path), so the browser stays on the host it used — admin_url()
+        // could name a different host, which wp_safe_redirect() would reject
+        // and send to the WordPress dashboard instead. If a wp_redirect
+        // filter cancels the redirect, the default tab simply renders.
+        if (wp_safe_redirect('admin.php?' . http_build_query($args, '', '&', PHP_QUERY_RFC3986), 302, 'TurnKey Directories')) {
+            exit;
+        }
+    }
+
+    /**
+     * Render the dashboard page
+     */
     public function render_dashboard() {
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        // Get listing counts from listings module
-        $total_listings = $this->listings->get_listings_count();
-        $edited_listings = $this->listings->get_edited_listings_count();
-        
-        // Include the new tabbed interface
+        // Include the tabbed interface (each tab loads its own data).
+
         include TURNKEYDIR_PLUGIN_DIR . 'admin/partials/admin-tabs.php';
     }
 
@@ -545,7 +605,45 @@ class TURNKEYDIR_Admin {
             wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'turnkey-directories'));
         }
         $editable_fields = TURNKEYDIR_Listing_Editor::get_editable_fields();
+        // Opened from the setup wizard's data step (?from=wizard): the
+        // breadcrumb and Cancel go back there.
+        $wizard_context = $this->add_listing_wizard_context();
         include TURNKEYDIR_PLUGIN_DIR . 'admin/partials/add-listing.php';
+    }
+
+    /**
+     * Wizard mode of the Add New Listing page (?from=wizard, set by the
+     * wizard's "Add a Listing Manually" card).
+     *
+     * @return array active (bool), back_url (the wizard's data step),
+     *               continue_url (the step after it, or the dashboard's
+     *               Setup tab when the wizard was opened from there) and
+     *               to_dashboard (bool).
+     */
+    private function add_listing_wizard_context() {
+        $context = array(
+            'active'       => false,
+            'back_url'     => '',
+            'continue_url' => '',
+            'to_dashboard' => false,
+        );
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only display routing; no state change.
+        $from   = isset($_GET['from']) && is_scalar($_GET['from']) ? sanitize_key(wp_unslash($_GET['from'])) : '';
+        $return = isset($_GET['return']) && is_scalar($_GET['return']) && 'dashboard' === sanitize_key(wp_unslash($_GET['return']));
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        if ('wizard' !== $from || !method_exists('TURNKEYDIR_Installation_Wizard', 'instance')) {
+            return $context;
+        }
+
+        $wizard = TURNKEYDIR_Installation_Wizard::instance();
+        $args   = $return ? array('return' => 'dashboard') : array();
+        $next   = $wizard->get_next_slug('data-import');
+
+        $context['active']       = true;
+        $context['to_dashboard'] = $return;
+        $context['back_url']     = $wizard->get_step_url('data-import', $args);
+        $context['continue_url'] = ($return || '' === $next) ? $wizard->get_dashboard_url() : $wizard->get_step_url($next);
+        return $context;
     }
 
     /**
@@ -557,7 +655,10 @@ class TURNKEYDIR_Admin {
         add_action('wp_ajax_turnkeydir_create_listing', array('TURNKEYDIR_Listing_Editor', 'ajax_create_listing'));
         add_action('wp_ajax_turnkeydir_upload_image', array($this, 'ajax_upload_image'));
         add_action('wp_ajax_turnkeydir_revert_field', array('TURNKEYDIR_Listing_Editor', 'ajax_revert_field'));
-        
+        add_action('wp_ajax_turnkeydir_clear_listing_image', array('TURNKEYDIR_Listing_Editor', 'ajax_clear_listing_image'));
+        // Edit Listing's "Look up now" (street-view photo of one listing).
+        add_action('wp_ajax_turnkeydir_mapillary_check_listing', array('TURNKEYDIR_Listing_Editor', 'ajax_mapillary_check_listing'));
+
         // Geocoding handlers
         add_action('wp_ajax_turnkeydir_geocode_address', array($this, 'ajax_geocode_address'));
         add_action('wp_ajax_turnkeydir_reverse_geocode', array($this, 'ajax_reverse_geocode'));
@@ -768,17 +869,24 @@ class TURNKEYDIR_Admin {
         }
 
         $url = $movefile['url'];
-        
-        // Delegate override save to the single source of truth
-        $save_result = TURNKEYDIR_Listing_Editor::save_listing($listing_id, array('mapillary_image_url' => $url));
-        
+
+        // The listing's own image, stored in the main table (up to 3.1.3 it
+        // became an override of the street-view column, which directory
+        // cards and the order of listings never saw).
+        $save_result = TURNKEYDIR_Listing_Image::set_custom_image($listing_id, $url, 'admin');
+
         if (is_wp_error($save_result)) {
+            if (!empty($movefile['file'])) {
+                wp_delete_file($movefile['file']);
+            }
             wp_send_json_error($save_result->get_error_message());
         }
-        
+
         wp_send_json_success(array(
             'message' => __('Image uploaded successfully.', 'turnkey-directories'),
-            'url' => $url
+            'url' => $url,
+            // The image the listing shows now (TURNKEYDIR_Listing_Image::resolve(), admin).
+            'image' => TURNKEYDIR_Listing_Image::resolve(TURNKEYDIR_Listing_Editor::get_listing($listing_id), 'admin'),
         ));
     }
 
@@ -793,15 +901,15 @@ class TURNKEYDIR_Admin {
     public function add_image_mime_types($mimes) {
         $is_turnkeydir_context = false;
 
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only routing check (which plugin screen or AJAX action is running); no state change; the AJAX handlers verify their own nonces.
         if (wp_doing_ajax()) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing check; the AJAX handlers themselves verify nonces.
             $action = isset($_REQUEST['action']) ? sanitize_key(wp_unslash($_REQUEST['action'])) : '';
             $is_turnkeydir_context = (strpos($action, 'turnkeydir_') === 0);
         } elseif (is_admin()) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing check.
             $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
             $is_turnkeydir_context = (strpos($page, 'turnkeydir-') === 0);
         }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
 
         if (!$is_turnkeydir_context) {
             return $mimes;
@@ -833,110 +941,62 @@ class TURNKEYDIR_Admin {
 
         $page     = isset($_POST['page']) ? max(1, absint($_POST['page'])) : 1;
         $per_page = isset($_POST['per_page']) ? min(100, max(5, absint($_POST['per_page']))) : 20;
-        $search   = isset($_POST['search']) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
-        $category = isset($_POST['category']) ? sanitize_text_field( wp_unslash( $_POST['category'] ) ) : '';
-        $country  = isset($_POST['country']) ? sanitize_text_field( wp_unslash( $_POST['country'] ) ) : '';
-        $state_f  = isset($_POST['state']) ? sanitize_text_field( wp_unslash( $_POST['state'] ) ) : '';
-        $city     = isset($_POST['city']) ? sanitize_text_field( wp_unslash( $_POST['city'] ) ) : '';
-        $status   = isset($_POST['status']) ? sanitize_text_field( wp_unslash( $_POST['status'] ) ) : '';
-        $orderby  = isset($_POST['orderby']) ? sanitize_text_field( wp_unslash( $_POST['orderby'] ) ) : 'business_name';
+        // Default: the order of the directory pages (paid placement, image
+        // tier, claimed, rating, reviews, name). Column sorts keep paid
+        // placement and the image tier first.
+        $orderby  = isset($_POST['orderby']) ? sanitize_key( wp_unslash( $_POST['orderby'] ) ) : 'recommended';
         $order    = isset($_POST['order']) && 'DESC' === strtoupper(sanitize_text_field(wp_unslash($_POST['order']))) ? 'DESC' : 'ASC';
 
-        $allowed_orderby = array('business_name', 'business_niche', 'city', 'state', 'country', 'is_edited');
-        if ($orderby === 'has_image') {
-            $orderby = 'business_name';
-        }
+        $allowed_orderby = array('recommended', 'business_name', 'business_niche', 'city', 'state', 'country', 'is_edited', 'has_image');
         if (!in_array($orderby, $allowed_orderby, true)) {
-            $orderby = 'business_name';
+            $orderby = 'recommended';
         }
 
-        $where  = array();
-        $values = array();
+        // The listing's image tier (stored, or worked out while the one-time
+        // image update of 3.1.4 runs): 0 owner image, 1 street view,
+        // 2 imported photo, 3 none.
+        $tier_sql   = TURNKEYDIR_Listing_Image::tier_sql();
+        $coords_sql = self::LISTING_COORDS_SQL;
 
-        if ($search !== '') {
-            $like     = '%' . $wpdb->esc_like($search) . '%';
-            $where[]  = '(business_name LIKE %s OR business_niche LIKE %s OR city LIKE %s)';
-            $values[] = $like;
-            $values[] = $like;
-            $values[] = $like;
-        }
-        if ($category !== '') {
-            $where[]  = 'business_niche = %s';
-            $values[] = $category;
-        }
-        if ($country !== '') {
-            $where[]  = 'country = %s';
-            $values[] = $country;
-        }
-        if ($state_f !== '') {
-            $where[]  = 'state = %s';
-            $values[] = $state_f;
-        }
-        if ($city !== '') {
-            $where[]  = 'city = %s';
-            $values[] = $city;
-        }
-        if ($status === 'edited') {
-            $where[] = 'is_edited = 1';
-        } elseif ($status === 'default') {
-            $where[] = 'is_edited = 0';
-        } elseif ($status === 'claimed') {
-            $where[] = 'claimed = 1';
-        } elseif ($status === 'sponsored') {
-            $where[] = 'sponsored = 1';
-        } elseif ($status === 'verified') {
-            $where[] = 'verified = 1';
-        } elseif ($status === 'boosted') {
-            // priority_boost is a TINYINT flag today; >= 1 also tolerates a
-            // future weighted value without changing this filter.
-            $where[] = 'priority_boost >= 1';
-        }
-
-        $where_clause = !empty($where) ? 'WHERE ' . implode(' AND ', $where) : '';
+        // Search box and filters (the same conditions "Select all" + Delete
+        // or Export use).
+        $conditions     = $this->listing_filter_conditions();
+        $where_prepared = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
 
         // Total count
-        $count_sql = "SELECT COUNT(*) FROM $table_name $where_clause";
-        if (!empty($values)) {
-            $count_sql = $wpdb->prepare($count_sql, $values);
-        }
-        $total = (int) $wpdb->get_var($count_sql);
+        $total = (int) $wpdb->get_var("SELECT COUNT(*) FROM $table_name $where_prepared");
 
-        // Paginated data — mirrors the proven older-version query structure.
-        // The CASE is inlined directly in ORDER BY, matching the working
-        // pattern. "Displayable image" mirrors TURNKEYDIR_Utils::has_displayable_image:
-        // non-empty AND not hosted on a blocked host (turnkeydir_blocked_image_hosts —
-        // the plugin never renders images from those hosts).
+        // Paginated data, in the order of the directory pages (paid
+        // placement, then image tier) — TURNKEYDIR_Listing_Image::order_by()
+        // for the default order, column_order_by() for a column header.
         $pg_offset = ($page - 1) * $per_page;
-        $blocked_hosts_sql = '';
-        foreach (turnkeydir_blocked_image_hosts() as $blocked_host) {
-            $blocked_hosts_sql .= $wpdb->prepare(' AND mapillary_image_url NOT LIKE %s', '%' . $wpdb->esc_like($blocked_host) . '%');
-        }
+        $order_sql = 'recommended' === $orderby
+            ? TURNKEYDIR_Listing_Image::order_by('recommended')
+            : TURNKEYDIR_Listing_Image::column_order_by($orderby, $order);
 
-        $data_sql = "SELECT id, business_name, business_niche, country, state, city, slug, mapillary_image_url, is_edited
-                     FROM $table_name $where_clause
-                     ORDER BY CASE WHEN mapillary_image_url IS NOT NULL AND mapillary_image_url != '' AND mapillary_image_url != '0'{$blocked_hosts_sql} THEN 0 ELSE 1 END,
-                     $orderby $order
-                     LIMIT %d OFFSET %d";
+        // The image columns TURNKEYDIR_Listing_Image needs for the image icon.
+        $image_columns = 'mapillary_image_url, custom_featured_image, photo'
+            . (TURNKEYDIR_Mapillary_API::has_key_column() ? ', mapillary_image_key' : '');
 
-        $prepared_values = $values;
-        $prepared_values[] = $per_page;
-        $prepared_values[] = $pg_offset;
+        $data_sql = "SELECT id, business_name, business_niche, country, state, city, slug, {$image_columns}, is_edited
+                     FROM $table_name $where_prepared
+                     ORDER BY {$order_sql}
+                     LIMIT " . (int) $per_page . ' OFFSET ' . (int) $pg_offset;
 
-        $listings_raw = $wpdb->get_results($wpdb->prepare($data_sql, $prepared_values));
+        $listings_raw = $wpdb->get_results($data_sql);
 
         $listings = array();
-        foreach ($listings_raw as $l) {
-            $url = isset($l->mapillary_image_url) ? trim($l->mapillary_image_url) : '';
-            // Match the front-end renderer: a non-empty column is NOT "an image"
-            // if it holds a Google URL (the single-listing template discards
-            // those), otherwise the row shows green but renders nothing.
-            $has_image = TURNKEYDIR_Utils::has_displayable_image($url);
-
-            if ($has_image) {
-                $is_user_upload = (strpos($url, 'turnkeydir-listings') !== false || strpos($url, 'turnkeydir-imports') !== false);
-                $image_type = $is_user_upload ? 'uploaded' : 'mapillary';
-            } else {
-                $image_type = 'none';
+        foreach ((array) $listings_raw as $l) {
+            // The same image the site shows for the listing (owner image,
+            // street view, imported photo or none) and its sort group.
+            $image      = TURNKEYDIR_Listing_Image::resolve($l, 'admin');
+            $image_type = 'none';
+            if (TURNKEYDIR_Listing_Image::TIER_OWNER === $image['tier']) {
+                $image_type = 'uploaded';
+            } elseif (TURNKEYDIR_Listing_Image::TIER_STREET === $image['tier']) {
+                $image_type = 'mapillary';
+            } elseif (TURNKEYDIR_Listing_Image::TIER_PHOTO === $image['tier']) {
+                $image_type = 'photo';
             }
 
             $listings[] = array(
@@ -948,19 +1008,38 @@ class TURNKEYDIR_Admin {
                 'city'           => $l->city,
                 'is_edited'      => $l->is_edited,
                 'image_type'     => $image_type,
+                'image_source'   => $image['source'],
+                'image_tier'     => $image['tier'],
                 'view_url'       => home_url('/' . $l->slug . '/'),
                 'edit_url'       => admin_url('admin.php?page=turnkeydir-edit-listing&id=' . $l->id),
             );
         }
 
-        // KPI stats (same displayable-image definition as above)
-        $kpi_sql = "SELECT
+        // KPI stats and the counts next to the Image filter (whole directory).
+        $kpis = (array) $wpdb->get_row("SELECT
             COUNT(*) AS total,
-            SUM(CASE WHEN is_edited = 1 THEN 1 ELSE 0 END) AS edited,
-            SUM(CASE WHEN mapillary_image_url IS NOT NULL AND mapillary_image_url != '' AND mapillary_image_url != '0'{$blocked_hosts_sql} THEN 1 ELSE 0 END) AS with_images,
+            COALESCE(SUM(CASE WHEN is_edited = 1 THEN 1 ELSE 0 END), 0) AS edited,
+            COALESCE(SUM(CASE WHEN {$coords_sql} THEN 0 ELSE 1 END), 0) AS no_coords,
             COUNT(DISTINCT business_niche) AS categories
-            FROM $table_name";
-        $kpis = $wpdb->get_row($kpi_sql, ARRAY_A);
+            FROM $table_name", ARRAY_A);
+
+        // Listings per image tier, worked out once per row. "With images" =
+        // owner image, street view or imported photo; listings whose tier
+        // isn't worked out yet (9, for a minute or so after bulk changes)
+        // count in no group.
+        $tier_counts = array_fill_keys(array(TURNKEYDIR_Listing_Image::TIER_OWNER, TURNKEYDIR_Listing_Image::TIER_STREET, TURNKEYDIR_Listing_Image::TIER_PHOTO, TURNKEYDIR_Listing_Image::TIER_NONE), 0);
+        foreach ((array) $wpdb->get_results("SELECT {$tier_sql} AS image_group, COUNT(*) AS listings FROM $table_name GROUP BY image_group", ARRAY_A) as $group) {
+            $group_tier = (int) $group['image_group'];
+            if (isset($tier_counts[$group_tier])) {
+                $tier_counts[$group_tier] = (int) $group['listings'];
+            }
+        }
+        $kpis['img_owner']   = $tier_counts[TURNKEYDIR_Listing_Image::TIER_OWNER];
+        $kpis['street_view'] = $tier_counts[TURNKEYDIR_Listing_Image::TIER_STREET];
+        $kpis['img_street']  = $kpis['street_view']; // Keyed like the Image filter options.
+        $kpis['img_photo']   = $tier_counts[TURNKEYDIR_Listing_Image::TIER_PHOTO];
+        $kpis['img_none']    = $tier_counts[TURNKEYDIR_Listing_Image::TIER_NONE];
+        $kpis['with_images'] = $kpis['img_owner'] + $kpis['street_view'] + $kpis['img_photo'];
 
         // Filter dropdown values (cached)
         $filters = $this->get_cached_listing_filters();
@@ -988,26 +1067,99 @@ class TURNKEYDIR_Admin {
     }
 
     /**
+     * The Manage Listings search box and filters sent with this request
+     * (search, category, country, state, city, status, image) as SQL
+     * conditions on the listings table. The table, "Select all" + Delete and
+     * "Select all" + Export all use them, so they act on the same listings.
+     *
+     * Values go through $wpdb->prepare() (LIKE patterns as placeholder
+     * values); the Image filter is built from constants and int-cast values,
+     * without a % sign. Unknown values are ignored. Callers check the nonce
+     * and the capability first.
+     *
+     * @return string[] Conditions to join with AND (empty: no filter set).
+     */
+    private function listing_filter_conditions() {
+        global $wpdb;
+
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- every caller verifies its nonce and manage_options before calling this.
+        $search   = isset($_POST['search']) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
+        $category = isset($_POST['category']) ? sanitize_text_field( wp_unslash( $_POST['category'] ) ) : '';
+        $country  = isset($_POST['country']) ? sanitize_text_field( wp_unslash( $_POST['country'] ) ) : '';
+        $state_f  = isset($_POST['state']) ? sanitize_text_field( wp_unslash( $_POST['state'] ) ) : '';
+        $city     = isset($_POST['city']) ? sanitize_text_field( wp_unslash( $_POST['city'] ) ) : '';
+        $status   = isset($_POST['status']) ? sanitize_text_field( wp_unslash( $_POST['status'] ) ) : '';
+        $image_f  = isset($_POST['image']) ? sanitize_key( wp_unslash( $_POST['image'] ) ) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+
+        $where = array();
+
+        if ($search !== '') {
+            $like    = '%' . $wpdb->esc_like($search) . '%';
+            $where[] = $wpdb->prepare('(business_name LIKE %s OR business_niche LIKE %s OR city LIKE %s)', $like, $like, $like);
+        }
+        if ($category !== '') {
+            $where[] = $wpdb->prepare('business_niche = %s', $category);
+        }
+        if ($country !== '') {
+            $where[] = $wpdb->prepare('country = %s', $country);
+        }
+        if ($state_f !== '') {
+            $where[] = $wpdb->prepare('state = %s', $state_f);
+        }
+        if ($city !== '') {
+            $where[] = $wpdb->prepare('city = %s', $city);
+        }
+        if ($status === 'edited') {
+            $where[] = 'is_edited = 1';
+        } elseif ($status === 'default') {
+            $where[] = 'is_edited = 0';
+        } elseif ($status === 'claimed') {
+            $where[] = 'claimed = 1';
+        } elseif ($status === 'sponsored') {
+            $where[] = 'sponsored = 1';
+        } elseif ($status === 'verified') {
+            $where[] = 'verified = 1';
+        } elseif ($status === 'boosted') {
+            // priority_boost is a TINYINT flag today; >= 1 also tolerates a
+            // future weighted value without changing this filter.
+            $where[] = 'priority_boost >= 1';
+        }
+
+        // Image filter (image tier: stored, or worked out while the one-time
+        // image update of 3.1.4 runs).
+        $image_tiers = array(
+            'img_owner'  => TURNKEYDIR_Listing_Image::TIER_OWNER,
+            'img_street' => TURNKEYDIR_Listing_Image::TIER_STREET,
+            'img_photo'  => TURNKEYDIR_Listing_Image::TIER_PHOTO,
+            'img_none'   => TURNKEYDIR_Listing_Image::TIER_NONE,
+        );
+        if (isset($image_tiers[$image_f])) {
+            $where[] = TURNKEYDIR_Listing_Image::tier_sql() . ' = ' . (int) $image_tiers[$image_f];
+        } elseif ('no_coords' === $image_f) {
+            // No usable location: the street-view search can never run.
+            $where[] = 'NOT (' . self::LISTING_COORDS_SQL . ')';
+        }
+
+        return $where;
+    }
+
+    /**
      * Get cached filter dropdown values for listings dashboard
      */
     private function get_cached_listing_filters() {
-        $cached = get_transient('turnkeydir_listing_filters');
-        if ($cached !== false) {
-            return $cached;
-        }
+        // Cleared with every listing change (TURNKEYDIR_Cache generation).
+        return TURNKEYDIR_Cache::remember('admin_listing_filters', function () {
+            global $wpdb;
+            $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
 
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-
-        $filters = array(
-            'categories' => $wpdb->get_col("SELECT DISTINCT business_niche FROM $table_name WHERE business_niche != '' ORDER BY business_niche ASC"),
-            'countries'  => $wpdb->get_col("SELECT DISTINCT country FROM $table_name WHERE country != '' ORDER BY country ASC"),
-            'states'     => $wpdb->get_col("SELECT DISTINCT state FROM $table_name WHERE state != '' ORDER BY state ASC"),
-            'cities'     => $wpdb->get_col("SELECT DISTINCT city FROM $table_name WHERE city != '' ORDER BY city ASC"),
-        );
-
-        set_transient('turnkeydir_listing_filters', $filters, 5 * MINUTE_IN_SECONDS);
-        return $filters;
+            return array(
+                'categories' => $wpdb->get_col("SELECT DISTINCT business_niche FROM $table_name WHERE business_niche != '' ORDER BY business_niche ASC"),
+                'countries'  => $wpdb->get_col("SELECT DISTINCT country FROM $table_name WHERE country != '' ORDER BY country ASC"),
+                'states'     => $wpdb->get_col("SELECT DISTINCT state FROM $table_name WHERE state != '' ORDER BY state ASC"),
+                'cities'     => $wpdb->get_col("SELECT DISTINCT city FROM $table_name WHERE city != '' ORDER BY city ASC"),
+            );
+        }, HOUR_IN_SECONDS);
     }
 
     /**
@@ -1080,111 +1232,42 @@ class TURNKEYDIR_Admin {
                 return;
             }
             
-            $listing_ids = array_map('intval', $_POST['listing_ids']);
+            $listing_ids = array_values(array_unique(array_filter(array_map('intval', $_POST['listing_ids']))));
             
             if (empty($listing_ids)) {
                 wp_send_json_error( esc_html__('No valid listings selected for deletion.', 'turnkey-directories'));
                 return;
             }
-            
-            // Delete listings
-            global $wpdb;
-            $listings_table = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-            $overrides_table = $wpdb->prefix . 'turnkeydir_listing_overrides';
-            
-            // First check if the tables exist
-            $listings_table_exists = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $listings_table)) === $listings_table;
-            $overrides_table_exists = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $overrides_table)) === $overrides_table;
-            
-            if (!$listings_table_exists) {
+
+            if (!$this->listings_table_exists()) {
                 wp_send_json_error( esc_html__('Listings table does not exist. Please deactivate and reactivate the plugin.', 'turnkey-directories'));
                 return;
             }
-            
-            // Start transaction
-            $wpdb->query('START TRANSACTION');
-            
+
             try {
-                // Prepare placeholders for the IN clause
-                $placeholders = implode(',', array_fill(0, count($listing_ids), '%d'));
-                
-                // Get slugs for cache clearing (with error handling)
-                if (!empty($placeholders)) {
-                    $query = $wpdb->prepare(
-                        "SELECT id, slug FROM $listings_table WHERE id IN ($placeholders)",
-                        $listing_ids
-                    );
-                    $listings = $wpdb->get_results($query);
-                    
-                    // Check for database error
-                    if ($wpdb->last_error) {
-                        throw new Exception("Database error fetching listings: " . $wpdb->last_error);
-                    }
-                }
-                
-                // Delete from overrides table first if it exists
-                if ($overrides_table_exists) {
-                    $wpdb->query($wpdb->prepare(
-                        "DELETE FROM $overrides_table WHERE listing_id IN ($placeholders)",
-                        $listing_ids
-                    ));
-                    
-                    // Check for database error
-                    if ($wpdb->last_error) {
-                        throw new Exception("Database error deleting from overrides: " . $wpdb->last_error);
-                    }
-                }
-                
-                // Delete from listings table
-                $deleted = $wpdb->query($wpdb->prepare(
-                    "DELETE FROM $listings_table WHERE id IN ($placeholders)",
-                    $listing_ids
-                ));
-                
-                // Check for database error
-                if ($wpdb->last_error) {
-                    throw new Exception("Database error deleting listings: " . $wpdb->last_error);
-                }
-                
-                // Commit transaction
-                $wpdb->query('COMMIT');
-
-                // Clear cache for deleted listings if the Directory class exists
-                if (class_exists('TURNKEYDIR_Directory') && isset($listings) && is_array($listings)) {
-                    foreach ($listings as $listing) {
-                        if (isset($listing->id) && isset($listing->slug)) {
-                            TURNKEYDIR_Directory::clear_listing_cache($listing->id, $listing->slug);
-                        }
-                    }
-
-                    // Also clear the directory cache
-                    TURNKEYDIR_Directory::clear_cache();
-                }
-
-                delete_transient('turnkeydir_listing_filters');
-
-                // Listing lifecycle: consumed by the sitemap auto-regenerate
-                // (once per request) and the documented per-listing add-on hook.
-                foreach ($listing_ids as $deleted_id) {
-                    do_action('turnkeydir_listing_deleted', (int) $deleted_id);
-                    do_action('turnkeydir_after_listing_delete', (int) $deleted_id);
-                }
-
-                wp_send_json_success(array(
-                    'message' => sprintf(
-                        /* translators: %d: number of listings deleted */
-                        _n( '%d listing deleted successfully.', '%d listings deleted successfully.', $deleted, 'turnkey-directories' ),
-                        $deleted
-                    )
-                ));
-                
+                $result = $this->delete_listing_ids($listing_ids);
             } catch (Exception $e) {
                 turnkeydir_debug_log("Delete Error", $e->getMessage());
-                
-                // Rollback on error
-                $wpdb->query('ROLLBACK');
                 wp_send_json_error( esc_html__('An error occurred while deleting listings.', 'turnkey-directories') . ' ' . $e->getMessage());
+                return;
             }
+
+            if (empty($result['ids'])) {
+                wp_send_json_error(
+                    _n(
+                        'This listing is protected and was not deleted (for example, its owner has an active paid subscription).',
+                        'These listings are protected and were not deleted (for example, their owners have an active paid subscription).',
+                        count($listing_ids),
+                        'turnkey-directories'
+                    )
+                );
+                return;
+            }
+
+            wp_send_json_success(array(
+                'message' => $this->listings_deleted_message($result['deleted'], $result['kept']),
+                'kept'    => $result['kept'],
+            ));
         } catch (Exception $outer_e) {
             turnkeydir_debug_log("Critical Error", $outer_e->getMessage());
             wp_send_json_error( esc_html__('A critical error occurred during deletion.', 'turnkey-directories') . ' ' . $outer_e->getMessage());
@@ -1192,14 +1275,183 @@ class TURNKEYDIR_Admin {
     }
 
     /**
+     * Whether the listings table exists.
+     *
+     * @return bool
+     */
+    private function listings_table_exists() {
+        global $wpdb;
+        $listings_table = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+        return $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $listings_table)) === $listings_table;
+    }
+
+    /**
+     * Delete listings by ID, the way the Delete bulk action does: listings
+     * an add-on protects (turnkeydir_deletable_listing_ids, e.g. an owner
+     * with an active paid subscription) are kept; the others are deleted
+     * with their overrides in one transaction, caches are cleared and the
+     * per-listing hooks fire.
+     *
+     * @param int[] $listing_ids Listing IDs (positive integers).
+     * @param bool  $bulk        Part of a long run (delete_filtered_listings()):
+     *                           no page-cache purge per listing; the caller
+     *                           asks for one full purge per step instead.
+     * @return array{deleted:int, kept:int, ids:int[]} ids: the listings that
+     *               could be deleted (empty: all of them are protected).
+     * @throws Exception On a database error (the transaction is rolled back).
+     */
+    private function delete_listing_ids($listing_ids, $bulk = false) {
+        global $wpdb;
+
+        /**
+         * Filters which of the selected listings may be deleted. Add-ons
+         * remove listings that must be kept, e.g. listings whose owner
+         * has an active paid subscription.
+         *
+         * @since 3.1.4
+         * @param int[] $listing_ids Selected listing ids.
+         */
+        $deletable = array_values(array_intersect($listing_ids, array_map('intval', (array) apply_filters('turnkeydir_deletable_listing_ids', $listing_ids))));
+        $kept      = count($listing_ids) - count($deletable);
+        if (empty($deletable)) {
+            return array('deleted' => 0, 'kept' => $kept, 'ids' => array());
+        }
+        $listing_ids = $deletable;
+
+        /**
+         * Fires before listings are deleted, while their rows still exist.
+         *
+         * @since 3.1.4
+         * @param int[] $listing_ids Listing ids about to be deleted.
+         */
+        do_action('turnkeydir_before_listings_delete', $listing_ids);
+
+        $listings_table  = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+        $overrides_table = $wpdb->prefix . 'turnkeydir_listing_overrides';
+        $overrides_table_exists = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $overrides_table)) === $overrides_table;
+
+        // Start transaction
+        $wpdb->query('START TRANSACTION');
+
+        try {
+            // Prepare placeholders for the IN clause
+            $placeholders = implode(',', array_fill(0, count($listing_ids), '%d'));
+
+            // Get slugs for cache clearing (with error handling)
+            $listings = $wpdb->get_results($wpdb->prepare(
+                "SELECT id, slug FROM $listings_table WHERE id IN ($placeholders)",
+                $listing_ids
+            ));
+            if ($wpdb->last_error) {
+                throw new Exception("Database error fetching listings: " . $wpdb->last_error);
+            }
+
+            // Delete from overrides table first if it exists
+            if ($overrides_table_exists) {
+                $wpdb->query($wpdb->prepare(
+                    "DELETE FROM $overrides_table WHERE listing_id IN ($placeholders)",
+                    $listing_ids
+                ));
+                if ($wpdb->last_error) {
+                    throw new Exception("Database error deleting from overrides: " . $wpdb->last_error);
+                }
+            }
+
+            // Delete from listings table
+            $deleted = (int) $wpdb->query($wpdb->prepare(
+                "DELETE FROM $listings_table WHERE id IN ($placeholders)",
+                $listing_ids
+            ));
+            if ($wpdb->last_error) {
+                throw new Exception("Database error deleting listings: " . $wpdb->last_error);
+            }
+
+            // Commit transaction
+            $wpdb->query('COMMIT');
+        } catch (Exception $e) {
+            // Rollback on error
+            $wpdb->query('ROLLBACK');
+            throw $e;
+        }
+
+        // Clear cache for deleted listings if the Directory class exists
+        // (each one queues a full page-cache purge; a bulk run purges once
+        // per step instead).
+        if (class_exists('TURNKEYDIR_Directory') && is_array($listings)) {
+            if (!$bulk) {
+                foreach ($listings as $listing) {
+                    if (isset($listing->id) && isset($listing->slug)) {
+                        TURNKEYDIR_Directory::clear_listing_cache($listing->id, $listing->slug);
+                    }
+                }
+            }
+
+            // Also clear the directory cache
+            TURNKEYDIR_Directory::clear_cache();
+        }
+
+        delete_transient('turnkeydir_listing_filters');
+
+        // Listing lifecycle: consumed by the sitemap auto-regenerate
+        // (once per request) and the documented per-listing add-on hook.
+        foreach ($listing_ids as $deleted_id) {
+            do_action('turnkeydir_listing_deleted', (int) $deleted_id);
+            do_action('turnkeydir_after_listing_delete', (int) $deleted_id);
+        }
+
+        return array('deleted' => $deleted, 'kept' => $kept, 'ids' => $listing_ids);
+    }
+
+    /**
+     * "N listings deleted successfully." plus the number of protected
+     * listings that were kept.
+     *
+     * @param int $deleted Listings deleted.
+     * @param int $kept    Protected listings kept.
+     * @return string
+     */
+    private function listings_deleted_message($deleted, $kept) {
+        $message = sprintf(
+            /* translators: %d: number of listings deleted */
+            _n( '%d listing deleted successfully.', '%d listings deleted successfully.', $deleted, 'turnkey-directories' ),
+            $deleted
+        );
+        if ($kept > 0) {
+            $message .= ' ' . sprintf(
+                /* translators: %d: number of listings kept */
+                _n( '%d protected listing was kept (for example, its owner has an active paid subscription).', '%d protected listings were kept (for example, their owners have an active paid subscription).', $kept, 'turnkey-directories' ),
+                $kept
+            );
+        }
+        return $message;
+    }
+
+    /**
      * AJAX handler for deleting ALL listings (select-all-global)
      */
     public function ajax_delete_all_listings() {
-        if (!isset($_POST['nonce']) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'turnkeydir_delete_nonce')) {
+        // Own nonce action: a nonce leaked for single-row deletes must not
+        // authorise wiping the whole directory.
+        if (!isset($_POST['nonce']) || !wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'turnkeydir_delete_all_listings')) {
             wp_send_json_error( esc_html__('Security check failed.', 'turnkey-directories'));
         }
         if (!current_user_can('manage_options')) {
             wp_send_json_error( esc_html__('Permission denied.', 'turnkey-directories'));
+        }
+
+        // "Select all N listings" while a search or filter is active: delete
+        // only the listings that match (never the whole directory). The
+        // script sends scope=filtered then; if the filters can't be read,
+        // nothing is deleted.
+        $conditions = $this->listing_filter_conditions();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified above.
+        $scope = isset($_POST['scope']) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : '';
+        if ('filtered' === $scope || !empty($conditions)) {
+            if (empty($conditions)) {
+                wp_send_json_error( esc_html__('Nothing was deleted: the filters could not be read. Reload the page and try again.', 'turnkey-directories'));
+            }
+            $this->delete_filtered_listings($conditions);
+            return;
         }
 
         try {
@@ -1207,17 +1459,27 @@ class TURNKEYDIR_Admin {
             $listings_table  = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
             $overrides_table = $wpdb->prefix . 'turnkeydir_listing_overrides';
 
+            /**
+             * Filters listings that "delete all" must keep, e.g. listings
+             * whose owner has an active paid subscription.
+             *
+             * @since 3.1.4
+             * @param int[] $listing_ids Protected listing ids.
+             */
+            $protected = array_values(array_unique(array_filter(array_map('intval', (array) apply_filters('turnkeydir_protected_listing_ids', array())))));
+            $keep_sql  = $protected ? ' WHERE id NOT IN (' . implode(',', $protected) . ')' : '';
+
             $wpdb->query('START TRANSACTION');
 
             $overrides_exists = $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $overrides_table)) === $overrides_table;
             if ($overrides_exists) {
-                $wpdb->query("DELETE FROM $overrides_table");
+                $wpdb->query("DELETE FROM $overrides_table" . ($protected ? ' WHERE listing_id NOT IN (' . implode(',', $protected) . ')' : ''));
                 if ($wpdb->last_error) {
                     throw new Exception($wpdb->last_error);
                 }
             }
 
-            $deleted = $wpdb->query("DELETE FROM $listings_table");
+            $deleted = $wpdb->query("DELETE FROM $listings_table" . $keep_sql);
             if ($wpdb->last_error) {
                 throw new Exception($wpdb->last_error);
             }
@@ -1233,17 +1495,106 @@ class TURNKEYDIR_Admin {
             // for the sitemap regenerate + any add-on listeners.
             do_action('turnkeydir_listing_deleted', 0);
 
+            $message = sprintf(
+                /* translators: %d: number of listings deleted */
+                _n( '%d listing deleted successfully.', '%d listings deleted successfully.', $deleted, 'turnkey-directories' ),
+                $deleted
+            );
+            if ($protected) {
+                $message .= ' ' . sprintf(
+                    /* translators: %d: number of listings kept */
+                    _n( '%d protected listing was kept (for example, its owner has an active paid subscription).', '%d protected listings were kept (for example, their owners have an active paid subscription).', count($protected), 'turnkey-directories' ),
+                    count($protected)
+                );
+            }
             wp_send_json_success(array(
-                'message' => sprintf(
-                    /* translators: %d: number of listings deleted */
-                    _n( '%d listing deleted successfully.', '%d listings deleted successfully.', $deleted, 'turnkey-directories' ),
-                    $deleted
-                ),
+                'message' => $message,
+                'kept'    => count($protected),
             ));
         } catch (Exception $e) {
             $wpdb->query('ROLLBACK');
             wp_send_json_error( esc_html__('An error occurred while deleting listings.', 'turnkey-directories') . ' ' . $e->getMessage());
         }
+    }
+
+    /**
+     * "Select all" + Delete with a search or filter active: delete the
+     * listings that match, 200 at a time in ID order, like the Delete bulk
+     * action (protected listings are kept; per-listing hooks fire). Stops
+     * after about 15 seconds; the script then calls again with the returned
+     * cursor until done is true. deleted_total / kept_total count over all
+     * calls (the script sends back what it was given).
+     *
+     * @param string[] $conditions From listing_filter_conditions() (not empty).
+     * @return void Sends the JSON response.
+     */
+    private function delete_filtered_listings($conditions) {
+        global $wpdb;
+        $listings_table = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+        if (!$this->listings_table_exists()) {
+            wp_send_json_error( esc_html__('Listings table does not exist. Please deactivate and reactivate the plugin.', 'turnkey-directories'));
+        }
+
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the caller verified the nonce and manage_options.
+        $cursor  = isset($_POST['cursor']) ? absint($_POST['cursor']) : 0;
+        $deleted = isset($_POST['deleted_total']) ? absint($_POST['deleted_total']) : 0;
+        $kept    = isset($_POST['kept_total']) ? absint($_POST['kept_total']) : 0;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+
+        $where    = implode(' AND ', $conditions);
+        $deadline = microtime(true) + 15;
+        $done     = false;
+        $error    = '';
+        $removed  = 0; // In this step.
+
+        // Directory caches are invalidated once per step, not once or twice
+        // per listing (each deleted listing's hooks ask for it again).
+        TURNKEYDIR_Cache::defer_flush();
+        try {
+            do {
+                // The conditions were prepared in listing_filter_conditions().
+                $ids = array_map('intval', (array) $wpdb->get_col(
+                    "SELECT id FROM $listings_table WHERE ($where) AND id > " . (int) $cursor . ' ORDER BY id ASC LIMIT 200'
+                ));
+                if ($wpdb->last_error) {
+                    throw new Exception($wpdb->last_error);
+                }
+                if (empty($ids)) {
+                    $done = true;
+                    break;
+                }
+                // Protected listings stay behind the cursor: never read twice.
+                $cursor = max($ids);
+                $result = $this->delete_listing_ids($ids, true);
+                $deleted += $result['deleted'];
+                $kept    += $result['kept'];
+                $removed += $result['deleted'];
+            } while (microtime(true) < $deadline);
+        } catch (Throwable $e) {
+            $error = $e->getMessage();
+        }
+        if ($removed > 0 && class_exists('TURNKEYDIR_Listing_Image')) {
+            // The whole page cache, at most once every 10 minutes (a purge
+            // asked for sooner runs when the 10 minutes are up).
+            TURNKEYDIR_Listing_Image::purge_all_pages();
+        }
+        TURNKEYDIR_Cache::end_deferred_flush();
+
+        if ('' !== $error) {
+            turnkeydir_debug_log("Delete Error", $error);
+            wp_send_json_error( esc_html__('An error occurred while deleting listings.', 'turnkey-directories') . ' ' . $error
+                . ($deleted > 0 ? ' ' . $this->listings_deleted_message($deleted, $kept) : ''));
+        }
+
+        wp_send_json_success(array(
+            'done'          => $done,
+            'cursor'        => $cursor,
+            'deleted_total' => $deleted,
+            'kept_total'    => $kept,
+            'kept'          => $kept,
+            'message'       => $done ? $this->listings_deleted_message($deleted, $kept) : '',
+        ));
     }
 
     /**
@@ -1267,17 +1618,23 @@ class TURNKEYDIR_Admin {
             $listings_table  = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
             $overrides_table = $wpdb->prefix . 'turnkeydir_listing_overrides';
 
+            // "Select all N listings" while a search or filter is active
+            // sends the filters: export only the listings that match.
+            $conditions = $this->listing_filter_conditions();
+            $where      = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
+
             $batch_size     = 1000;
             $offset         = 0;
             $all_listings   = array();
-            $total_listings = (int) $wpdb->get_var("SELECT COUNT(*) FROM $listings_table");
+            $total_listings = (int) $wpdb->get_var("SELECT COUNT(*) FROM $listings_table $where");
             $overrides_exists = ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $overrides_table)) === $overrides_table);
 
             while (true) {
-                $batch_listings = $wpdb->get_results($wpdb->prepare(
-                    "SELECT * FROM $listings_table ORDER BY id ASC LIMIT %d OFFSET %d",
-                    $batch_size, $offset
-                ), ARRAY_A);
+                // The conditions were prepared in listing_filter_conditions().
+                $batch_listings = $wpdb->get_results(
+                    "SELECT * FROM $listings_table $where ORDER BY id ASC LIMIT " . (int) $batch_size . ' OFFSET ' . (int) $offset,
+                    ARRAY_A
+                );
 
                 if (empty($batch_listings)) {
                     break;
@@ -1297,7 +1654,7 @@ class TURNKEYDIR_Admin {
             }
 
             $csv      = $this->generate_csv($all_listings);
-            $filename = 'all-listings-export-' . gmdate('Y-m-d') . '.csv';
+            $filename = ($conditions ? 'listings-export-' : 'all-listings-export-') . gmdate('Y-m-d') . '.csv';
             $result   = $this->save_export_file($csv, $filename);
             $result['count'] = count($all_listings);
 
@@ -1349,17 +1706,11 @@ class TURNKEYDIR_Admin {
      * Save CSV string to a temp file in uploads and return download info.
      */
     private function save_export_file($csv, $filename) {
-        $upload_dir = wp_upload_dir();
-        $export_dir = $upload_dir['basedir'] . '/turnkeydir-exports';
-
-        if (!file_exists($export_dir)) {
-            wp_mkdir_p($export_dir);
+        $export_dir = TURNKEYDIR_Utils::export_dir();
+        if ('' === $export_dir) {
+            wp_send_json_error( esc_html__('Could not write export file.', 'turnkey-directories'));
         }
-
-        $htaccess = $export_dir . '/.htaccess';
-        if (!file_exists($htaccess)) {
-            file_put_contents($htaccess, "Options -Indexes\n");
-        }
+        TURNKEYDIR_Utils::cleanup_exports();
 
         $token     = wp_generate_password(16, false);
         $safe_name = sanitize_file_name($filename);
@@ -1474,6 +1825,8 @@ class TURNKEYDIR_Admin {
         if (!in_array('id', $selected_fields)) {
             array_unshift($selected_fields, 'id');
         }
+        // The stored image tier is worked out from the image columns: not data.
+        $selected_fields = array_values(array_diff($selected_fields, array('image_tier')));
 
         $csv = '';
 
@@ -1512,11 +1865,6 @@ class TURNKEYDIR_Admin {
         return $value;
     }
 
-    /**
-     * Admin init hook — settings registration is handled by TURNKEYDIR_Admin_Settings
-     */
-    public function admin_init() {
-    }
 
     /**
      * AJAX handler for saving settings from the dashboard Settings tab.
@@ -1525,7 +1873,7 @@ class TURNKEYDIR_Admin {
     public function ajax_save_settings() {
         check_ajax_referer('turnkeydir_save_settings', 'nonce');
         if (!current_user_can('manage_options')) {
-            wp_send_json_error('Permission denied');
+            wp_send_json_error(__('Permission denied', 'turnkey-directories'));
         }
 
         // Plain text options. The Mapillary client token was previously
@@ -1557,10 +1905,9 @@ class TURNKEYDIR_Admin {
             'turnkeydir_mapillary_enable',
             'turnkeydir_font_italic',
             'turnkeydir_export_include_headers',
-            // Front-end opt-ins. All render as hidden-0 + checkbox-1 pairs in
-            // the Settings form, so the !empty() loop below saves 0 when
-            // unchecked and 1 when checked.
+            // Front-end opt-ins (hidden-0 + checkbox-1 pairs in the form).
             'turnkeydir_show_powered_by',
+            'turnkeydir_schema_imported_ratings',
         );
         $color_options = array(
             'turnkeydir_main_background_color',
@@ -1594,8 +1941,13 @@ class TURNKEYDIR_Admin {
                 update_option($key, intval($_POST[$key]));
             }
         }
+        // Every checkbox is paired with a hidden 0 field, so a setting that
+        // is missing from the request was not on the submitted form and
+        // keeps its value.
         foreach ($bool_options as $key) {
-            update_option($key, !empty($_POST[$key]) ? 1 : 0);
+            if (isset($_POST[$key])) {
+                update_option($key, !empty($_POST[$key]) ? 1 : 0);
+            }
         }
         foreach ($color_options as $key) {
             if (isset($_POST[$key])) {
@@ -1612,11 +1964,7 @@ class TURNKEYDIR_Admin {
             if (!in_array($mode, $allowed_view_modes, true)) {
                 $mode = 'classic';
             }
-            $old_mode = get_option('turnkeydir_mapillary_view_mode', 'classic');
             update_option('turnkeydir_mapillary_view_mode', $mode);
-            if ($mode !== $old_mode && function_exists('wp_cache_flush')) {
-                wp_cache_flush();
-            }
         }
 
         // The GA4 visitor-tracking tag (Measurement ID + tracking toggles)
@@ -1679,8 +2027,6 @@ class TURNKEYDIR_Admin {
             }
         }
 
-        update_option('turnkeydir_typography_cache_buster', time());
-
         // The color/typography values are emitted INLINE in the page HTML
         // (wp_add_inline_style), so a full-page cache (LiteSpeed etc.) keeps
         // serving the old values until purged — the file-version cache buster
@@ -1693,506 +2039,214 @@ class TURNKEYDIR_Admin {
         wp_send_json_success(array('message' => __('Settings saved successfully.', 'turnkey-directories')));
     }
 
-    /**
-     * Sanitize color value and clear cache to force style updates
-     * 
-     * @param string $color Color value to sanitize
-     * @return string Sanitized color value
-     */
-    public function sanitize_color_and_clear_cache($color) {
-        // Clear any existing caches to force style refresh
-        if (function_exists('wp_cache_flush')) {
-            wp_cache_flush();
-        }
-        
-        // Clear object cache
-        wp_cache_delete('turnkeydir_dynamic_styles', 'turnkeydir');
-        
-        // Clear any page caches
-        if (function_exists('wp_cache_clear_cache')) {
-            wp_cache_clear_cache();
-        }
-        
-        // Clear plugin cache
-        delete_transient('turnkeydir_color_cache');
-        
-        // Sanitize the color
-        return sanitize_hex_color($color);
-    }
+
 
     /**
-     * Sanitize export fields array
-     * 
-     * @param array $fields Array of field names to sanitize
-     * @return array Sanitized field names
-     */
-    public function sanitize_export_fields($fields) {
-        if (!is_array($fields)) {
-            return array();
-        }
-        
-        // Get all valid fields from the field definitions
-        require_once TURNKEYDIR_PLUGIN_DIR . 'includes/class-turnkeydir-activator.php';
-        $all_field_definitions = TURNKEYDIR_Activator::get_all_possible_listing_fields();
-        $valid_fields = array_column($all_field_definitions, 'name');
-        
-        return array_intersect($fields, $valid_fields);
-    }
-
-    /**
-     * Force update all listing slugs to match the new URL structure
-     * This is added for backwards compatibility when upgrading from older versions
-     * 
-     * @param bool $force Whether to force update all slugs even if they seem correct
-     * @return int Number of listings updated
+     * Repair listing slugs after an update (admin_init, once per version).
+     *
+     * Only empty slugs are filled and duplicate slugs de-duplicated
+     * (-2, -3, …), in batches of up to 500 rows per admin page load until
+     * done. Existing, unique slugs are never rewritten: they are the listing
+     * URLs search engines have indexed. (Up to 3.1.3 this rebuilt every slug
+     * from name/location after each update, which bypassed the
+     * turnkeydir_listing_slug filter and stripped de-duplication suffixes,
+     * making same-named businesses unreachable.)
+     *
+     * @param bool $force Run even if this version already completed (the
+     *                    repair itself is unchanged).
+     * @return int Number of listings updated.
      */
     public function update_all_slugs($force = false) {
-        // Only run if we have permission
         if (!current_user_can('manage_options')) {
             return 0;
         }
-
-        // Once-per-plugin-version guard: this is a migration routine, not a
-        // per-request job. Hooked on admin_init, an unguarded run meant a
-        // full-table scan (and a possible rewrite flush) on every admin page
-        // load. The slug format only changes with a plugin update, so one
-        // pass per installed version is sufficient; $force bypasses.
         if (!$force && get_option('turnkeydir_slugs_migrated_version') === TURNKEYDIR_VERSION) {
             return 0;
         }
 
         global $wpdb;
         $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        // Get all listings
-        // SECURITY NOTE: Static query with no user input - table name from constant
-        $listings = $wpdb->get_results("SELECT id, business_name, business_niche, country, state, city, slug FROM $table_name");
+        $updated    = 0;
+        $batch      = 500;
 
-        if (empty($listings)) {
-            update_option('turnkeydir_slugs_migrated_version', TURNKEYDIR_VERSION, false);
-            return 0;
+        // 1. Listings without a slug.
+        $missing = $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM {$table_name} WHERE slug IS NULL OR slug = '' LIMIT %d",
+            $batch
+        ));
+        foreach ((array) $missing as $listing) {
+            $slug = TURNKEYDIR_Listing_Core::unique_slug(TURNKEYDIR_Listing_Core::generate_slug($listing), $listing->id);
+            if (false !== $wpdb->update($table_name, array('slug' => $slug), array('id' => (int) $listing->id), array('%s'), array('%d'))) {
+                $updated++;
+            }
         }
-        
-        // Start a transaction
-        $wpdb->query('START TRANSACTION');
-        
-        try {
-            $updated = 0;
-            
-            foreach ($listings as $listing) {
-                // Format each component to create a clean URL
-                $business_niche = sanitize_title($listing->business_niche);
-                $country = sanitize_title($listing->country);
-                $state = sanitize_title($listing->state);
-                $city = sanitize_title($listing->city);
-                $business_name = sanitize_title($listing->business_name);
-                
-                // Add fallbacks for empty values
-                if (empty($business_niche)) $business_niche = 'uncategorized';
-                if (empty($country)) $country = 'unknown-country';
-                if (empty($state)) $state = 'unknown-state';
-                if (empty($city)) $city = 'unknown-city';
-                
-                // Build the new slug with all components in the correct order
-                $new_slug = sprintf(
-                    '%s/%s/%s/%s/%s',
-                    $business_niche,
-                    $country,
-                    $state,
-                    $city,
-                    $business_name
-                );
-                
-                // Check if we need to update this slug
-                $needs_update = $force || $listing->slug !== $new_slug;
-                
-                // If force is true or the current slug doesn't match the expected format
-                if ($needs_update) {
-                    // Update the database
-                    $result = $wpdb->update(
-                        $table_name,
-                        array('slug' => $new_slug),
-                        array('id' => $listing->id)
-                    );
-                    
-                    if ($result !== false) {
-                        $updated++;
-                    }
+
+        // 2. Duplicate slugs: the oldest listing keeps the URL, later ones get a suffix.
+        $duplicates = $wpdb->get_col($wpdb->prepare(
+            "SELECT slug FROM {$table_name} WHERE slug IS NOT NULL AND slug != '' GROUP BY slug HAVING COUNT(*) > 1 LIMIT %d",
+            $batch
+        ));
+        foreach ((array) $duplicates as $slug) {
+            $ids = $wpdb->get_col($wpdb->prepare("SELECT id FROM {$table_name} WHERE slug = %s ORDER BY id ASC", $slug));
+            array_shift($ids);
+            foreach ($ids as $id) {
+                $new_slug = TURNKEYDIR_Listing_Core::unique_slug($slug, (int) $id);
+                if (false !== $wpdb->update($table_name, array('slug' => $new_slug), array('id' => (int) $id), array('%s'), array('%d'))) {
+                    $updated++;
                 }
             }
-            
-            // Commit the transaction
-            $wpdb->query('COMMIT');
-
-            // Mark this plugin version as migrated so the admin_init hook
-            // becomes a cheap option read until the next update.
-            update_option('turnkeydir_slugs_migrated_version', TURNKEYDIR_VERSION, false);
-
-            // Force a rewrite rule flush when any slug changes
-            if ($updated > 0) {
-                update_option('turnkeydir_force_rewrites', time());
-                // Force an immediate flush if we can
-                if (function_exists('flush_rewrite_rules')) {
-                    flush_rewrite_rules(true);
-                }
-                // Only log when slugs actually changed. This runs on every
-                // admin_init, so logging the zero-case spammed debug.log.
-                turnkeydir_debug_log("Updated $updated listing slugs to new format");
-            }
-
-            return $updated;
-            
-        } catch (Exception $e) {
-            // Rollback on error
-            $wpdb->query('ROLLBACK');
-            turnkeydir_debug_log("Error: Failed to update slugs", $e->getMessage());
-            return 0;
         }
+
+        // Finished when nothing was left to repair in this pass.
+        if (count((array) $missing) < $batch && count((array) $duplicates) < $batch) {
+            update_option('turnkeydir_slugs_migrated_version', TURNKEYDIR_VERSION, false);
+        }
+
+        if ($updated > 0) {
+            TURNKEYDIR_Cache::flush();
+            turnkeydir_debug_log("Repaired $updated listing slugs");
+        }
+
+        return $updated;
     }
 
     /**
-     * AJAX handler for manually triggering Mapillary refresh
-     * 
-     * Supports two modes:
-     *   - mode=reset : Clear ALL stored Mapillary URLs and start fresh batch processing
-     *   - mode=missing : Only fetch images for listings that don't have one yet
+     * AJAX handler (turnkeydir_refresh_mapillary): Settings > Refresh Images
+     * of 3.1.3 and earlier. Since 3.1.4 it starts the fast street-view
+     * search (TURNKEYDIR_Mapillary_API::start_fast_pass()), which the
+     * Settings card now calls through turnkeydir_mapillary_fast_control:
+     *   - mode=reset (default): every listing with a location is searched
+     *     again in place (mode recheck). Stored photos are never emptied
+     *     first; a photo that is shown is only replaced by a newer one.
+     *   - mode=missing: listings that were never checked.
+     * Answers as before (total = listings left to check, stats) plus pass
+     * (TURNKEYDIR_Mapillary_API::fast_payload()).
      */
     public function ajax_refresh_mapillary() {
         check_admin_referer('turnkeydir_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
-            wp_send_json_error('Permission denied');
-            return;
-        }
-        
-        $mapillary_enabled = get_option('turnkeydir_mapillary_enable', false);
-        $mapillary_client_token = turnkeydir_get_secret('turnkeydir_mapillary_client_token', '');
-
-        if (!$mapillary_enabled || empty($mapillary_client_token)) {
-            wp_send_json_error('Mapillary integration is not enabled. Please enable it in Settings and add your client token.');
+            wp_send_json_error(__('Permission denied', 'turnkey-directories'));
             return;
         }
 
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        $mode = isset($_POST['mode']) ? sanitize_text_field( wp_unslash( $_POST['mode'] ) ) : 'reset';
-        
-        if ($mode === 'reset') {
-            $cleared = $wpdb->query("
-                UPDATE $table_name 
-                SET mapillary_image_url = NULL 
-                WHERE mapillary_image_url IS NOT NULL 
-                  AND mapillary_image_url != ''
-            ");
-            turnkeydir_debug_log("[Mapillary Refresh] Cleared $cleared stored URLs for full re-fetch");
-            $this->purge_mapillary_transients();
-        }
-        
-        $total_count = (int) $wpdb->get_var("
-            SELECT COUNT(*) FROM $table_name 
-            WHERE latitude IS NOT NULL AND longitude IS NOT NULL 
-            AND latitude != 0 AND longitude != 0
-            AND (mapillary_image_url IS NULL OR mapillary_image_url = '')
-        ");
-        
-        if ($total_count == 0) {
-            delete_option('turnkeydir_mapillary_queue');
-            wp_send_json_success(array(
-                'total' => 0,
-                'stats' => $this->get_mapillary_stats()
-            ));
+        $mode    = isset($_POST['mode']) ? sanitize_key(wp_unslash($_POST['mode'])) : 'reset';
+        $recheck = 'missing' !== $mode;
+        $started = TURNKEYDIR_Mapillary_API::start_fast_pass($recheck ? 'refresh' : 'manual', $recheck ? 'recheck' : 'missing');
+        if (is_wp_error($started)) {
+            wp_send_json_error($started->get_error_message());
             return;
         }
-        
-        // Store queue state -- the status poll endpoint drives processing
-        update_option('turnkeydir_mapillary_queue', array(
-            'status'  => 'running',
-            'started' => time(),
-            'updated' => time(),
-        ), false);
-        
-        $this->clear_mapillary_cron_events();
-        
+        if ('nothing' !== $started) {
+            // Per-listing lookups still queued are part of the search now.
+            $this->clear_mapillary_cron_events();
+        }
+
+        $pass = TURNKEYDIR_Mapillary_API::fast_payload(false);
         wp_send_json_success(array(
-            'total' => $total_count,
-            'stats' => $this->get_mapillary_stats()
+            'total' => 'nothing' === $started ? 0 : max(0, (int) $pass['total'] - (int) $pass['checked']),
+            'stats' => self::get_mapillary_stats(),
+            'pass'  => $pass,
         ));
     }
-    
+
     /**
-     * Lightweight status-only endpoint. Returns stats instantly, never calls the API.
+     * Lightweight status-only endpoint (Settings card of 3.1.3 and earlier):
+     * the card's numbers. Never calls the API. Always answers running =
+     * false: a Settings page still open from 3.1.3 sends a request every
+     * 300 ms (and asks for these numbers every 2 s) until it reads that,
+     * while the street-view search now runs in the background without it.
+     * The Settings card of 3.1.4 follows the search through
+     * turnkeydir_mapillary_fast_status instead.
      */
     public function ajax_mapillary_status() {
         check_admin_referer('turnkeydir_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
-            wp_send_json_error('Permission denied');
+            wp_send_json_error(__('Permission denied', 'turnkey-directories'));
             return;
         }
-        
-        $queue = get_option('turnkeydir_mapillary_queue', array());
-        $is_running = !empty($queue) && ($queue['status'] ?? '') === 'running';
-        
+
         wp_send_json_success(array(
-            'running' => $is_running,
-            'stats'   => $this->get_mapillary_stats(),
+            'running' => false,
+            'stats'   => self::get_mapillary_stats(),
         ));
     }
-    
+
     /**
-     * Dedicated processing endpoint. Processes ONE listing per call.
-     * Separated from status so a hanging API call can't block stat updates.
-     * The browser fires this with a short timeout and aborts if it takes too long.
+     * Processing endpoint of the Settings card of 3.1.3 and earlier (one
+     * listing per browser request). Kept for a page still open from before
+     * the update; it does nothing now: the fast street-view search works in
+     * the background. Answers done = true once the search is no longer
+     * running.
      */
     public function ajax_process_mapillary_one() {
-        @set_time_limit(15); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- per-image worker bound
         check_admin_referer('turnkeydir_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
-            wp_send_json_error('Permission denied');
+            wp_send_json_error(__('Permission denied', 'turnkey-directories'));
             return;
         }
-        
-        $queue = get_option('turnkeydir_mapillary_queue', array());
-        if (empty($queue) || ($queue['status'] ?? '') !== 'running') {
-            wp_send_json_success(array('done' => true));
-            return;
-        }
-        
-        $this->process_one_mapillary_listing();
-        
-        // Signal retry phase so the client can add extra delay between calls
-        $queue = get_option('turnkeydir_mapillary_queue', array());
-        $is_retrying = !empty($queue['retry_started']);
-        
-        wp_send_json_success(array('done' => false, 'retrying' => $is_retrying));
+
+        wp_send_json_success(array(
+            'done'     => !TURNKEYDIR_Mapillary_API::fast_running(),
+            'retrying' => false,
+        ));
     }
-    
+
     /**
-     * AJAX endpoint to stop the background Mapillary worker.
-     * Sets the queue status to 'stopped'; the worker checks this each iteration.
+     * AJAX endpoint to stop the street-view search (Settings card of 3.1.3
+     * and earlier): pauses the fast search; also stops a "Refresh Images"
+     * run left over from 3.1.3.
      */
     public function ajax_stop_mapillary() {
         check_admin_referer('turnkeydir_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
-            wp_send_json_error('Permission denied');
+            wp_send_json_error(__('Permission denied', 'turnkey-directories'));
             return;
         }
-        
+
         $queue = get_option('turnkeydir_mapillary_queue', array());
         if (!empty($queue)) {
             $queue['status'] = 'stopped';
             update_option('turnkeydir_mapillary_queue', $queue, false);
         }
-        
+        TURNKEYDIR_Mapillary_API::pause_fast_pass();
+
         wp_send_json_success(array(
-            'stats' => $this->get_mapillary_stats(),
+            'stats' => self::get_mapillary_stats(),
             'queue' => $queue,
         ));
     }
-    
+
     /**
-     * Process a single Mapillary listing inline.
-     * Called from the processing endpoint -- each browser call processes one listing.
-     * 
-     * Markers:
-     *   NULL/''  = not yet checked
-     *   'err'    = API error/timeout on first attempt (will be retried)
-     *   'err2'   = being retried (second attempt in progress)
-     *   '0'      = confirmed no Mapillary coverage (or failed after all retries)
-     *   URL      = has an image
-     * 
-     * Flow: unchecked -> 'err' on fail -> retry pass converts 'err' to 'err2' ->
-     *        'err2' on second fail -> mark '0' (give up) -> done
-     * 
-     * Pre-marks as 'err'/'err2' before calling the API so that if PHP dies
-     * mid-request, the listing is retried later instead of permanently lost.
+     * Street-view statistics for the Mapillary card on the Settings tab
+     * (shown when the page loads and refreshed while Refresh Images runs).
+     *
+     * with_images: listings with a street-view photo found: those that show
+     * it (image tier 1) and those whose owner image is shown instead (tier 0)
+     * that have one stored too. checked: every listing the street-view
+     * search has looked at (anything stored, also expired links it will
+     * renew), so the progress reaches 100% once all are done.
+     *
+     * @since 3.1.4 Static, so the Settings tab can show the same numbers.
+     * @return array{total_with_coords:int, with_images:int, no_coverage:int, errors:int, pending:int, checked:int, coverage:float|int}
      */
-    private function process_one_mapillary_listing() {
+    public static function get_mapillary_stats() {
         global $wpdb;
         $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        $token = turnkeydir_get_secret('turnkeydir_mapillary_client_token', '');
-        $coords_where = "latitude IS NOT NULL AND longitude IS NOT NULL AND latitude != 0 AND longitude != 0";
-        
-        if (empty($token)) return;
-        
-        // Phase 1: Process unchecked listings (NULL or empty)
-        $listing = $wpdb->get_row(
-            "SELECT id, latitude, longitude FROM $table_name 
-             WHERE $coords_where AND (mapillary_image_url IS NULL OR mapillary_image_url = '')
-             ORDER BY id ASC LIMIT 1"
-        );
-        $is_retry = false;
-        
-        if (!$listing) {
-            // Phase 2: Retry errored listings
-            // First, promote 'err' to 'err2' in bulk (marks start of retry pass)
-            $queue = get_option('turnkeydir_mapillary_queue', array());
-            if (empty($queue['retry_started'])) {
-                $err_count = (int) $wpdb->get_var(
-                    "SELECT COUNT(*) FROM $table_name WHERE $coords_where AND mapillary_image_url = 'err'"
-                );
-                if ($err_count > 0) {
-                    $wpdb->query("UPDATE $table_name SET mapillary_image_url = 'err2' WHERE $coords_where AND mapillary_image_url = 'err'");
-                    $queue['retry_started'] = true;
-                    $queue['retry_count'] = $err_count;
-                    $queue['updated'] = time();
-                    update_option('turnkeydir_mapillary_queue', $queue, false);
-                    turnkeydir_debug_log("[Mapillary] Starting retry pass for $err_count failed listings");
-                }
-            }
-            
-            $listing = $wpdb->get_row(
-                "SELECT id, latitude, longitude FROM $table_name 
-                 WHERE $coords_where AND mapillary_image_url = 'err2'
-                 ORDER BY id ASC LIMIT 1"
-            );
-            $is_retry = true;
-        }
-        
-        if (!$listing) {
-            // All done -- no unchecked, no errored listings left
-            $queue = get_option('turnkeydir_mapillary_queue', array());
-            $queue['status'] = 'done';
-            $queue['updated'] = time();
-            update_option('turnkeydir_mapillary_queue', $queue, false);
-            return;
-        }
-        
-        // Pre-mark: 'err' for first attempt, 'err2' stays for retries
-        if (!$is_retry) {
-            $wpdb->update($table_name, array('mapillary_image_url' => 'err'), array('id' => $listing->id), array('%s'), array('%d'));
-        }
-        
-        $lat = floatval($listing->latitude);
-        $lon = floatval($listing->longitude);
-        
-        // Use longer timeout for retries (6s vs 3s) to give the API a better chance
-        $timeout = $is_retry ? 6 : 3;
-        
-        $image_data = $this->fast_mapillary_lookup($lat, $lon, $token, $timeout);
-        
-        if ($image_data && isset($image_data['id'])) {
-            // Found an image
-            $thumb_url = $this->fast_mapillary_thumbnail($image_data['id'], $token, $timeout);
-            if (!empty($thumb_url)) {
-                $wpdb->update($table_name, array('mapillary_image_url' => $thumb_url), array('id' => $listing->id), array('%s'), array('%d'));
-            } else {
-                $embed_url = sprintf('https://www.mapillary.com/embed?image_key=%s&style=photo', esc_attr($image_data['id']));
-                $wpdb->update($table_name, array('mapillary_image_url' => $embed_url), array('id' => $listing->id), array('%s'), array('%d'));
-            }
-        } elseif ($image_data === null) {
-            // Confirmed no coverage (API returned 200 with empty results)
-            $wpdb->update($table_name, array('mapillary_image_url' => '0'), array('id' => $listing->id), array('%s'), array('%d'));
-        } elseif ($is_retry) {
-            // Second failure on retry -- give up and mark as no coverage
-            $wpdb->update($table_name, array('mapillary_image_url' => '0'), array('id' => $listing->id), array('%s'), array('%d'));
-            turnkeydir_debug_log("[Mapillary] Listing {$listing->id} failed twice, marking as no coverage");
-        }
-        // First-attempt API error: 'err' stays, will be retried in Phase 2
-        
-        $queue = get_option('turnkeydir_mapillary_queue', array());
-        $queue['updated'] = time();
-        update_option('turnkeydir_mapillary_queue', $queue, false);
-    }
-    
-    
-    /**
-     * Fast Mapillary image lookup with progressive bbox expansion.
-     * Uses small bounding boxes first to avoid API timeouts on large queries.
-     * 
-     * @param float $lat Latitude
-     * @param float $lon Longitude
-     * @param string $token Mapillary client token
-     * @param int $timeout HTTP timeout in seconds (default 3, use 6 for retries)
-     * @return array|null|false Image data array on success, null if no coverage, false on API error
-     */
-    private function fast_mapillary_lookup($lat, $lon, $token, $timeout = 3) {
-        // Single small bbox (~1km radius) -- keeps the API query fast
-        $bbox = sprintf(
-            '%f,%f,%f,%f',
-            $lon - 0.01, $lat - 0.01,
-            $lon + 0.01, $lat + 0.01
-        );
-        
-        $url = add_query_arg(array(
-            'access_token' => $token,
-            'fields'       => 'id',
-            'bbox'         => $bbox,
-            'limit'        => 1,
-        ), 'https://graph.mapillary.com/images');
-        
-        $response = wp_remote_get($url, array(
-            'timeout'     => $timeout,
-            'redirection' => 0,
-        ));
 
-        if (is_wp_error($response)) {
-            return false;
-        }
+        $coords_where = self::LISTING_COORDS_SQL;
 
-        $code = wp_remote_retrieve_response_code($response);
-        if ($code !== 200) {
-            return false;
-        }
-        
-        $data = json_decode(wp_remote_retrieve_body($response), true);
-        if (!empty($data['data'][0]['id'])) {
-            return $data['data'][0];
-        }
-        
-        return null;
-    }
-    
-    /**
-     * Fast Mapillary thumbnail fetch -- single attempt.
-     * 
-     * @param string $image_id Mapillary image ID
-     * @param string $token Mapillary client token
-     * @param int $timeout HTTP timeout in seconds (default 3, use 6 for retries)
-     */
-    private function fast_mapillary_thumbnail($image_id, $token, $timeout = 3) {
-        $url = add_query_arg(array(
-            'access_token' => $token,
-            'fields'       => 'thumb_1024_url,thumb_256_url',
-        ), 'https://graph.mapillary.com/' . $image_id);
-        
-        $response = wp_remote_get($url, array(
-            'timeout'     => $timeout,
-            'redirection' => 0,
-        ));
-
-        if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
-            return '';
-        }
-        
-        $data = json_decode(wp_remote_retrieve_body($response), true);
-        
-        if (!empty($data['thumb_1024_url'])) return $data['thumb_1024_url'];
-        if (!empty($data['thumb_256_url'])) return $data['thumb_256_url'];
-        return '';
-    }
-    
-    /**
-     * Get current Mapillary image statistics for the settings page
-     */
-    private function get_mapillary_stats() {
-        global $wpdb;
-        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-        
-        $coords_where = "latitude IS NOT NULL AND longitude IS NOT NULL AND latitude != 0 AND longitude != 0";
-        
         $total_with_coords = (int) $wpdb->get_var(
             "SELECT COUNT(*) FROM $table_name WHERE $coords_where"
         );
-        
+
+        // Street view found: shown (tier 1), or kept behind an owner image
+        // (tier 0 with a value stored in the street-view column).
         $with_images = (int) $wpdb->get_var(
             "SELECT COUNT(*) FROM $table_name WHERE $coords_where
-             AND mapillary_image_url IS NOT NULL 
-             AND mapillary_image_url != '' 
-             AND mapillary_image_url != '0'
-             AND mapillary_image_url != 'err'
-             AND mapillary_image_url != 'err2'"
+             AND mapillary_image_url IS NOT NULL AND TRIM(mapillary_image_url) NOT IN ('', '0', 'err', 'err2')
+             AND " . TURNKEYDIR_Listing_Image::tier_sql() . ' IN (' . (int) TURNKEYDIR_Listing_Image::TIER_OWNER . ', ' . (int) TURNKEYDIR_Listing_Image::TIER_STREET . ')'
         );
-        
+
         // Confirmed no Mapillary coverage (API returned 200 with empty results)
         $no_coverage = (int) $wpdb->get_var(
             "SELECT COUNT(*) FROM $table_name WHERE $coords_where
@@ -2206,41 +2260,22 @@ class TURNKEYDIR_Admin {
         );
         
         // Not yet checked (NULL or empty)
-        $pending = $total_with_coords - $with_images - $no_coverage - $errors;
-        
+        $pending = (int) $wpdb->get_var(
+            "SELECT COUNT(*) FROM $table_name WHERE $coords_where
+             AND (mapillary_image_url IS NULL OR TRIM(mapillary_image_url) = '')"
+        );
+
         $coverage = $total_with_coords > 0 ? round(($with_images / $total_with_coords) * 100, 1) : 0;
-        
+
         return array(
             'total_with_coords' => $total_with_coords,
             'with_images'       => $with_images,
             'no_coverage'       => $no_coverage,
             'errors'            => $errors,
             'pending'           => $pending,
+            'checked'           => max(0, $total_with_coords - $pending),
             'coverage'          => $coverage,
         );
-    }
-    
-    /**
-     * Purge all Mapillary-related transient caches from the database
-     */
-    private function purge_mapillary_transients() {
-        global $wpdb;
-        
-        $patterns = array(
-            '_transient_turnkeydir_thumb_',
-            '_transient_timeout_turnkeydir_thumb_',
-            '_transient_turnkeydir_mapillary_biz_',
-            '_transient_timeout_turnkeydir_mapillary_biz_',
-            '_transient_turnkeydir_mapillary_ajax_',
-            '_transient_timeout_turnkeydir_mapillary_ajax_',
-        );
-        
-        foreach ($patterns as $pattern) {
-            $wpdb->query($wpdb->prepare(
-                "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s",
-                $wpdb->esc_like($pattern) . '%'
-            ));
-        }
     }
     
     /**
@@ -2260,42 +2295,6 @@ class TURNKEYDIR_Admin {
         }
     }
     
-    /**
-     * Schedule WP-Cron jobs for listings needing Mapillary images
-     */
-    private function schedule_mapillary_cron_jobs($table_name, $total_count) {
-        global $wpdb;
-        
-        $chunk_size = 1000;
-        $scheduled = 0;
-        $offset = 0;
-        
-        while ($offset < $total_count) {
-            $listings = $wpdb->get_results($wpdb->prepare("
-                SELECT id 
-                FROM $table_name 
-                WHERE latitude IS NOT NULL 
-                AND longitude IS NOT NULL 
-                AND latitude != 0 AND longitude != 0
-                AND (mapillary_image_url IS NULL OR mapillary_image_url = '')
-                ORDER BY id ASC
-                LIMIT %d OFFSET %d
-            ", $chunk_size, $offset));
-            
-            if (empty($listings)) break;
-            
-            foreach ($listings as $listing) {
-                $base_delay = 5 + ($offset / $chunk_size) * 60;
-                $delay = $base_delay + wp_rand(0, 30);
-                wp_schedule_single_event(time() + $delay, TURNKEYDIR_Listing_Core::MAPILLARY_CRON_HOOK, array($listing->id));
-                $scheduled++;
-            }
-            
-            $offset += $chunk_size;
-        }
-        
-        return $scheduled;
-    }
 
     /**
      * Clean non-Mapillary URL entries from mapillary_image_url field
@@ -2332,7 +2331,8 @@ class TURNKEYDIR_Admin {
             
             if ($cleared) {
                 $fixed++;
-                
+                TURNKEYDIR_Listing_Image::touch(array((int) $row->id), false);
+
                 // Clear the cache for this listing
                 require_once TURNKEYDIR_PLUGIN_DIR . 'public/class-turnkeydir-directory.php';
                 TURNKEYDIR_Directory::clear_listing_cache($row->id);
@@ -2360,8 +2360,7 @@ class TURNKEYDIR_Admin {
         }
 
         if (class_exists('TURNKEYDIR_Sitemap')) {
-            // Ensure rewrite rules are flushed
-            update_option('turnkeydir_sitemap_flush_rules', true);
+            // Make sure the sitemap URLs are routed.
             flush_rewrite_rules(false);
             
             $sitemap = TURNKEYDIR_Sitemap::generate_sitemap();
@@ -2369,7 +2368,7 @@ class TURNKEYDIR_Admin {
             if ($sitemap) {
                 wp_send_json_success(array(
                     'message' => __('Sitemap regenerated successfully.', 'turnkey-directories'),
-                    'sitemap_url' => home_url('/sitemap.xml')
+                    'sitemap_url' => TURNKEYDIR_Sitemap::index_url()
                 ));
             } else {
                 wp_send_json_error( esc_html__('Failed to generate sitemap.', 'turnkey-directories'));
@@ -2395,7 +2394,7 @@ class TURNKEYDIR_Admin {
             return;
         }
 
-        $sitemap_url = home_url('/sitemap.xml');
+        $sitemap_url = TURNKEYDIR_Sitemap::index_url();
         $results = TURNKEYDIR_Sitemap::submit_to_search_engines($sitemap_url);
 
         // No network submission happens here (Google retired the sitemap
@@ -2418,10 +2417,9 @@ class TURNKEYDIR_Admin {
         }
 
         $robots_txt = isset($_POST['robots_txt']) && $_POST['robots_txt'] === 'true';
-        $auto_regenerate = isset($_POST['auto_regenerate']) && $_POST['auto_regenerate'] === 'true';
 
+        // (The sitemap is always current: it is generated on request.)
         update_option('turnkeydir_sitemap_robots_txt', $robots_txt);
-        update_option('turnkeydir_sitemap_auto_regenerate', $auto_regenerate);
 
         wp_send_json_success(array(
             'message' => __('Sitemap settings saved.', 'turnkey-directories'),
@@ -2429,28 +2427,36 @@ class TURNKEYDIR_Admin {
     }
 
     /**
-     * AJAX handler for restarting wizard
-     * Clears ALL wizard data including credentials and connections
+     * AJAX handler for "Run full setup again" (dashboard Setup tab).
+     *
+     * Clears the setup progress only, so the wizard starts again from the
+     * first step. The Google connection, Mapillary key, listings and scrape
+     * results are kept (reset_wizard(), which deleted them, is deprecated).
      */
     public function ajax_restart_wizard() {
-        check_ajax_referer('turnkeydir_nonce', 'nonce');
-        
+        check_ajax_referer('turnkeydir_restart_wizard', 'nonce');
+
         if (!current_user_can('manage_options')) {
             wp_send_json_error( esc_html__('Permission denied.', 'turnkey-directories'));
             return;
         }
 
-        // Use the comprehensive reset method from Installation Wizard
-        if (method_exists('TURNKEYDIR_Installation_Wizard', 'reset_wizard')) {
-            TURNKEYDIR_Installation_Wizard::reset_wizard();
+        if (method_exists('TURNKEYDIR_Installation_Wizard', 'reset_progress')) {
+            TURNKEYDIR_Installation_Wizard::reset_progress();
         } else {
-            // Fallback: clear basic wizard options
+            // Fallback: clear the progress options only.
             delete_option('turnkeydir_wizard_completed');
             delete_option('turnkeydir_wizard_step');
+            delete_option('turnkeydir_wizard_resume');
         }
-        
+
+        $redirect = method_exists('TURNKEYDIR_Installation_Wizard', 'instance')
+            ? TURNKEYDIR_Installation_Wizard::instance()->get_step_url('welcome')
+            : admin_url('admin.php?page=turnkeydir-wizard');
+
         wp_send_json_success(array(
-            'message' => __('Wizard reset successfully. All progress and credentials cleared.', 'turnkey-directories')
+            'message'  => __('Setup starts again from the first step. Your connections, listings and scrape results are kept.', 'turnkey-directories'),
+            'redirect' => $redirect,
         ));
     }
 

@@ -117,7 +117,7 @@ $turnkeydir_health_pill = function ($state, $label = '') {
         do_action( 'turnkeydir_health_report_cards', $turnkeydir_health_pill, $turnkeydir_health_format_ts );
         ?>
 
-        <!-- â”€â”€ Google Search Console â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+        <?php // Google Search Console. ?>
         <?php $gd = $data['gsc']; ?>
         <section class="tkd-health-card" aria-labelledby="tkd-health-gsc">
             <header class="tkd-health-card-head">
@@ -151,7 +151,7 @@ $turnkeydir_health_pill = function ($state, $label = '') {
             <?php endif; ?>
         </section>
 
-        <!-- â”€â”€ GA4 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+        <?php // GA4. ?>
         <?php $gd4 = $data['ga4']; ?>
         <section class="tkd-health-card" aria-labelledby="tkd-health-ga4">
             <header class="tkd-health-card-head">
@@ -177,7 +177,7 @@ $turnkeydir_health_pill = function ($state, $label = '') {
             </dl>
         </section>
 
-        <!-- â”€â”€ Mapillary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+        <?php // Mapillary. ?>
         <?php $md = $data['mapillary']; ?>
         <section class="tkd-health-card" aria-labelledby="tkd-health-mapillary">
             <header class="tkd-health-card-head">
@@ -206,7 +206,7 @@ $turnkeydir_health_pill = function ($state, $label = '') {
         </section>
 
 
-        <!-- â”€â”€ Crons â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+        <?php // Crons. ?>
         <section class="tkd-health-card tkd-health-card-wide" aria-labelledby="tkd-health-crons">
             <header class="tkd-health-card-head">
                 <h2 id="tkd-health-crons">
@@ -263,7 +263,7 @@ $turnkeydir_health_pill = function ($state, $label = '') {
             </table>
         </section>
 
-        <!-- â”€â”€ Migrations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+        <?php // Migrations. ?>
         <?php
         // Internal version-migration audit trail — developer material.
         // Site owners only need to see it when something actually needs
@@ -334,7 +334,7 @@ $turnkeydir_health_pill = function ($state, $label = '') {
             </section>
         <?php endif; ?>
 
-        <!-- â”€â”€ Security log â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+        <?php // Security log. ?>
         <section class="tkd-health-card tkd-health-card-wide" aria-labelledby="tkd-health-security">
             <header class="tkd-health-card-head">
                 <h2 id="tkd-health-security">
@@ -399,7 +399,7 @@ $turnkeydir_health_pill = function ($state, $label = '') {
             <?php endif; ?>
         </section>
 
-        <!-- â”€â”€ Hooks summary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+        <?php // Hooks summary. ?>
         <?php
         // Developer-audience card (hook counts, registry/doc file paths,
         // drift-checker CLI). Meaningless to a site owner — only render
@@ -417,7 +417,7 @@ $turnkeydir_health_pill = function ($state, $label = '') {
                     <?php
                     printf(
                         /* translators: 1: action count, 2: filter count */
-                        esc_html__('TURNKEYDIR_Hooks currently registers %1$d actions and %2$d filters. Every hook in the registry maps to a real do_action / apply_filters site (verified by bin/regenerate-hooks-doc.php).', 'turnkey-directories'),
+                        esc_html__('TURNKEYDIR_Hooks documents %1$d actions and %2$d filters that developers can use to extend the directory.', 'turnkey-directories'),
                         (int) $hk['action_count'],
                         (int) $hk['filter_count']
                     );
@@ -427,17 +427,6 @@ $turnkeydir_health_pill = function ($state, $label = '') {
                     <li>
                         <strong><?php esc_html_e('Registry source:', 'turnkey-directories'); ?></strong>
                         <code><?php echo esc_html($hk['registry_class']); ?></code>
-                    </li>
-                    <li>
-                        <strong><?php esc_html_e('Markdown documentation:', 'turnkey-directories'); ?></strong>
-                        <code><?php echo esc_html($hk['doc_path']); ?></code>
-                    </li>
-                    <li>
-                        <strong><?php esc_html_e('Drift checker:', 'turnkey-directories'); ?></strong>
-                        <code><?php echo esc_html($hk['regenerator_path']); ?></code>
-                        <span class="tkd-health-event-time">
-                            <?php esc_html_e('(run via composer ci or php bin/regenerate-hooks-doc.php)', 'turnkey-directories'); ?>
-                        </span>
                     </li>
                 </ul>
             </section>

@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 
 ?>
 
-<!-- Right Sidebar Panel -->
+<?php // Right Sidebar Panel ?>
 <?php if ($right_sidebar_enabled): ?>
     <?php do_action('turnkeydir_listing_ad_zone', 'sidebar_right', isset($listing_id) ? $listing_id : 0, $text_color); ?>
 <?php elseif ($left_sidebar_enabled): ?>

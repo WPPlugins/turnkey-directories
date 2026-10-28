@@ -13,11 +13,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 
 
-$wizard            = new TURNKEYDIR_Installation_Wizard();
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$current_step      = isset( $_GET['step'] ) ? absint( $_GET['step'] ) : 3;
-$current_step      = min( max( 1, $current_step ), $wizard->get_total_steps() );
+// $wizard / $current_step are set by render_wizard_page().
+if ( ! isset( $wizard ) || ! ( $wizard instanceof TURNKEYDIR_Installation_Wizard ) ) {
+    $wizard = TURNKEYDIR_Installation_Wizard::instance();
+}
+$current_step      = $wizard->get_current_step();
 $progress          = $wizard->get_progress();
+$prev_url          = $wizard->prev_url();
+$next_url          = $wizard->next_url();
+$from_dashboard    = $wizard->is_return_dashboard();
 $mapillary_token   = turnkeydir_get_secret( 'turnkeydir_mapillary_client_token', '' );
 $is_configured     = ! empty( $mapillary_token );
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
@@ -100,21 +104,29 @@ $from_google_oauth = isset( $_GET['oauth'] ) && 'success' === $_GET['oauth'];
                         <div class="tkd-wizard-actions" style="border-top:none;margin-top:8px;padding-top:0;">
                             <button type="button" class="tkd-btn-compact tkd-btn-primary tkd-wizard-save-step" data-step="<?php echo esc_attr( $current_step ); ?>">
                                 <span class="dashicons dashicons-yes"></span>
-                                <?php echo $is_configured ? esc_html__( 'Update & Continue', 'turnkey-directories' ) : esc_html__( 'Save & Continue', 'turnkey-directories' ); ?>
+                                <?php
+                                if ( $from_dashboard ) {
+                                    esc_html_e( 'Save & back to dashboard', 'turnkey-directories' );
+                                } else {
+                                    echo $is_configured ? esc_html__( 'Update & Continue', 'turnkey-directories' ) : esc_html__( 'Save & Continue', 'turnkey-directories' );
+                                }
+                                ?>
                             </button>
-                            <button type="button" class="tkd-btn-compact tkd-wizard-skip-step">
-                                <?php esc_html_e( 'Skip', 'turnkey-directories' ); ?>
-                            </button>
+                            <a href="<?php echo esc_url( $next_url ); ?>" class="tkd-btn-compact tkd-wizard-skip-step">
+                                <?php echo $from_dashboard ? esc_html__( 'Back to dashboard', 'turnkey-directories' ) : esc_html__( 'Skip', 'turnkey-directories' ); ?>
+                            </a>
                         </div>
                     </form>
                 </div>
             </div>
 
-            <div class="tkd-wizard-navigation">
-                <a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=turnkeydir-wizard&step=' . ( $current_step - 1 ) ), 'turnkeydir_wizard_step' ) ); ?>" class="tkd-btn-compact">
-                    <?php esc_html_e( '← Previous', 'turnkey-directories' ); ?>
-                </a>
-            </div>
+            <?php if ( '' !== $prev_url ) : ?>
+                <div class="tkd-wizard-navigation">
+                    <a href="<?php echo esc_url( $prev_url ); ?>" class="tkd-btn-compact">
+                        <?php esc_html_e( '← Previous', 'turnkey-directories' ); ?>
+                    </a>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
