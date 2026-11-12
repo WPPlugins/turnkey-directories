@@ -229,7 +229,9 @@ class TURNKEYDIR_SEO {
 			$canonical = home_url( user_trailingslashit( implode( '/', $segments ) ) );
 		}
 		if ( $page > 1 ) {
-			$canonical = add_query_arg( 'niche_page' === $type ? 'tkd_page' : 'page', $page, $canonical );
+			// Both niche templates link their pages as ?tkd_page=N, so the
+			// canonical must use the same parameter.
+			$canonical = add_query_arg( in_array( $type, array( 'niche', 'niche_page' ), true ) ? 'tkd_page' : 'page', $page, $canonical );
 			/* translators: 1: page title, 2: page number. */
 			$title = sprintf( __( '%1$s - Page %2$d', 'turnkey-directories' ), $title, $page );
 		}

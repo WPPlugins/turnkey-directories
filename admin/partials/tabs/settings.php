@@ -272,9 +272,9 @@ if (!isset($sub_tabs[$active_subtab])) {
                             <label>
                                 <input type="hidden" name="turnkeydir_show_powered_by" value="0" />
                                 <input type="checkbox" name="turnkeydir_show_powered_by" value="1" <?php checked(get_option('turnkeydir_show_powered_by', '0'), '1'); ?> />
-                                <?php esc_html_e('Show a "Powered by TurnKey Directories" credit on directory pages', 'turnkey-directories'); ?>
+                                <?php esc_html_e('Show a small "Pwrd by turnkey.directories" credit on your niche search pages', 'turnkey-directories'); ?>
                             </label>
-                            <p class="description"><?php esc_html_e('Off by default. When enabled, a small credit link appears at the foot of the plugin\'s public pages.', 'turnkey-directories'); ?></p>
+                            <p class="description"><?php esc_html_e('Off by default. When enabled, one small nofollow credit link appears at the foot of the first page of each niche search page, including the directory landing page, and nowhere else.', 'turnkey-directories'); ?></p>
                         </div>
                     </div>
                 </div>

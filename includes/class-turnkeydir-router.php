@@ -181,6 +181,14 @@ class TURNKEYDIR_Router {
         }
 
         if ('' === $path) {
+            // Landing page set as the static front page: WordPress only treats
+            // "/" as the front page when no other public query var is present,
+            // so "/?tkd_page=2" or the search form's "/?search=..." would show
+            // the blog index. The directory template reads both values from
+            // $_GET, so they are dropped from the main query here.
+            if (self::is_niche_page_request($query_vars, $path)) {
+                unset($query_vars['tkd_page'], $query_vars['search']);
+            }
             return $query_vars;
         }
 

@@ -4,7 +4,7 @@ Tags: directory, business directory, listings, schema markup, local seo
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.6
+Stable tag: 3.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,7 +34,7 @@ Prefer shorter chapters? The same walkthrough is split into individual clips in 
 * **Mapillary integration** to pull street-view imagery for listings with coordinates, found automatically in the background (also right after a bulk import).
 * **Listings with a picture first** — on every list, listings with their own image come first, then street view, then the imported photo, then the rest (paid listings from the Pro add-on stay on top).
 * **Google Search Console + Analytics (GA4)** connection with per-page analytics.
-* **Optional "Powered by" credit** — opt-in (off by default).
+* **Optional "Pwrd by turnkey.directories" credit** — opt-in (off by default). When switched on, one small nofollow link appears at the foot of the first page of each niche search page, and nowhere else.
 * **Performance-first architecture**: object-cache-aware caching layer, prepared statements throughout, encrypted secrets at rest, rate-limited customer-facing AJAX endpoints.
 
 = Upgrade to Pro =
@@ -153,6 +153,13 @@ Visit **Settings → Danger Zone → Delete all plugin data on uninstall** and c
 5. Admin dashboard with analytics.
 
 == Changelog ==
+
+= 3.1.7 =
+* Changed: the optional "Pwrd by turnkey.directories" credit (Settings → Integrations → Credit, off by default) now appears only at the foot of the first page of each niche search page, including the directory landing page. Country, state, city and listing pages, later result pages and "not found" pages no longer carry it. The link stays nofollow. The credit's text now follows your theme's text colour, so it is readable on light and dark themes.
+* Fixed: when the directory landing page is also the site's front page, the home page's "next page" links (`/?tkd_page=2`) and its search form (`/?search=...`) showed the blog instead of the directory. They now show the directory.
+* Fixed: page 2 and later of a niche search page declared `?page=N` as their canonical address while linking to `?tkd_page=N`. Both now use `?tkd_page=N`.
+* Fixed: a "not found" page whose address looked like a directory page (for example a deleted listing) loaded the full directory stylesheet.
+* After an update, the plugin clears the page cache of LiteSpeed Cache, WP Rocket, W3 Total Cache and WP Super Cache once (when the plugin is activated, or the next time an administrator opens wp-admin), so cached pages pick up the change. If you use another page cache or a CDN, clear it after updating.
 
 = 3.1.6 =
 * Fixed: the street-view search kept saying "Mapillary is busy or can't be reached" and was very slow (days instead of hours on a large directory). Mapillary wasn't busy. A few listings it can't answer for (mostly in very dense areas) made the search think Mapillary was down, so it slowed to one request at a time and waited 2 minutes, again and again. Now, when every request in a round fails, it first checks whether Mapillary answers at all. If it does, those listings are left to the hourly street-view job and the search carries on at full speed. It only waits when Mapillary is really down or asks it to slow down.
@@ -311,6 +318,9 @@ A reliability, SEO and performance release based on a full code audit. It also p
 * Initial release.
 
 == Upgrade Notice ==
+
+= 3.1.7 =
+The optional credit link now appears only on the first page of each niche search page. Fixes the home page's pagination and search when the directory landing page is the front page. Clear any CDN cache after updating.
 
 = 3.1.6 =
 Fixes the street-view search crawling along with "Mapillary is busy" messages. A search that is already running picks up speed by itself after the update.

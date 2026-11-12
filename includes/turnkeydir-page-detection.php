@@ -143,6 +143,13 @@ function turnkeydir_detect_plugin_page() {
         return false;
     }
 
+    // A "not found" reply is the theme's 404 page, even when the URL looked
+    // like a directory route (a deleted listing, an unknown city) or a
+    // customer-portal path: it gets no directory CSS and no credit.
+    if (did_action('wp') && is_404()) {
+        return false;
+    }
+
     // Standard TurnkeyDir routes — query-var based, populated by rewrite rules.
     if (turnkeydir_is_directory_route()) {
         return true;

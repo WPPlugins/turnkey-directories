@@ -109,7 +109,7 @@ class TURNKEYDIR_Hooks {
 			'turnkeydir_reserved_slugs'         => self::hook( 'First URL segments the directory must never claim.', array( '$slugs (string[])' ), 'includes/class-turnkeydir-router.php' ),
 			'turnkeydir_map_tiles'              => self::hook( 'Map tile server URL, attribution and max zoom for every map.', array( '$tiles (array)' ), 'includes/turnkeydir-helpers.php' ),
 			'turnkeydir_combine_styles'         => self::hook( 'Whether directory pages load the combined stylesheets from public/css/dist/ (false = every file separately).', array( '$enabled (bool)' ), 'includes/class-turnkeydir-style-bundles.php' ),
-			'turnkeydir_powered_by_footer_html' => self::hook( 'The optional "Powered by" credit.', array( '$html (string)' ), 'public/class-turnkeydir-public.php' ),
+			'turnkeydir_powered_by_footer_html' => self::hook( 'The optional "Pwrd by turnkey.directories" credit (first page of niche search pages only).', array( '$html (string)' ), 'public/class-turnkeydir-public.php' ),
 
 			// Security.
 			'turnkeydir_security_headers'       => self::hook( 'Response headers sent on directory pages.', array( '$headers (array)' ), 'includes/class-turnkeydir-security.php' ),

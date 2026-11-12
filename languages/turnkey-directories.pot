@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: TurnKey Directories 3.1.6\n"
+"Project-Id-Version: TurnKey Directories 3.1.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/turnkey-directories\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-28T08:43:24+00:00\n"
+"POT-Creation-Date: 2026-11-12T14:35:03+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: turnkey-directories\n"
@@ -1101,7 +1101,7 @@ msgstr ""
 #: admin/partials/edit-listing.php:632
 #: admin/partials/tabs/listings.php:85
 #: admin/partials/tabs/listings.php:155
-#: includes/class-turnkeydir-activator.php:963
+#: includes/class-turnkeydir-activator.php:968
 #: includes/turnkeydir-js-i18n.php:364
 msgid "Edited"
 msgstr ""
@@ -1123,7 +1123,7 @@ msgstr ""
 
 #: admin/partials/edit-listing.php:644
 #: admin/partials/tabs/listings.php:157
-#: includes/class-turnkeydir-activator.php:817
+#: includes/class-turnkeydir-activator.php:822
 #: includes/class-turnkeydir-listing-editor.php:727
 #: includes/turnkeydir-js-i18n.php:171
 #: public/templates/dynamic-city.php:789
@@ -1137,7 +1137,7 @@ msgstr ""
 
 #: admin/partials/edit-listing.php:652
 #: admin/partials/tabs/listings.php:158
-#: includes/class-turnkeydir-activator.php:827
+#: includes/class-turnkeydir-activator.php:832
 #: includes/class-turnkeydir-listing-editor.php:733
 #: includes/turnkeydir-js-i18n.php:169
 #: public/templates/dynamic-city.php:1347
@@ -1151,7 +1151,7 @@ msgstr ""
 
 #: admin/partials/edit-listing.php:660
 #: admin/partials/tabs/listings.php:159
-#: includes/class-turnkeydir-activator.php:837
+#: includes/class-turnkeydir-activator.php:842
 #: includes/class-turnkeydir-listing-editor.php:739
 #: includes/turnkeydir-js-i18n.php:170
 #: public/templates/dynamic-country.php:399
@@ -1162,7 +1162,7 @@ msgstr ""
 
 #: admin/partials/edit-listing.php:668
 #: admin/partials/tabs/listings.php:160
-#: includes/class-turnkeydir-activator.php:847
+#: includes/class-turnkeydir-activator.php:852
 #: includes/class-turnkeydir-listing-editor.php:745
 msgid "Priority Boost"
 msgstr ""
@@ -1327,7 +1327,7 @@ msgid "Pending"
 msgstr ""
 
 #: admin/partials/health.php:223
-#: includes/class-turnkeydir-activator.php:656
+#: includes/class-turnkeydir-activator.php:661
 #: includes/class-turnkeydir-listing-editor.php:622
 #: includes/turnkeydir-js-i18n.php:153
 msgid "Description"
@@ -2040,7 +2040,7 @@ msgid "All"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:134
-#: includes/class-turnkeydir-activator.php:558
+#: includes/class-turnkeydir-activator.php:563
 #: includes/class-turnkeydir-listing-editor.php:568
 #: public/templates/modern-niche.php:658
 msgid "Country"
@@ -2052,7 +2052,7 @@ msgid "State"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:146
-#: includes/class-turnkeydir-activator.php:576
+#: includes/class-turnkeydir-activator.php:581
 #: includes/class-turnkeydir-listing-editor.php:580
 #: public/templates/modern-niche.php:666
 msgid "City"
@@ -2270,11 +2270,11 @@ msgid "Credit"
 msgstr ""
 
 #: admin/partials/tabs/settings.php:275
-msgid "Show a \"Powered by TurnKey Directories\" credit on directory pages"
+msgid "Show a small \"Pwrd by turnkey.directories\" credit on your niche search pages"
 msgstr ""
 
 #: admin/partials/tabs/settings.php:277
-msgid "Off by default. When enabled, a small credit link appears at the foot of the plugin's public pages."
+msgid "Off by default. When enabled, one small nofollow credit link appears at the foot of the first page of each niche search page, including the directory landing page, and nowhere else."
 msgstr ""
 
 #: admin/partials/tabs/settings.php:286
@@ -3364,76 +3364,76 @@ msgstr ""
 msgid "Skip Setup"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:540
+#: includes/class-turnkeydir-activator.php:545
 #: includes/class-turnkeydir-listing-editor.php:556
 msgid "Business Name"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:543
+#: includes/class-turnkeydir-activator.php:548
 msgid "Name of the business"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:549
+#: includes/class-turnkeydir-activator.php:554
 msgid "Business Category/Niche"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:552
+#: includes/class-turnkeydir-activator.php:557
 msgid "Category or niche of the business"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:561
+#: includes/class-turnkeydir-activator.php:566
 msgid "Country location"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:567
+#: includes/class-turnkeydir-activator.php:572
 #: includes/class-turnkeydir-listing-editor.php:574
 msgid "State/Province"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:570
+#: includes/class-turnkeydir-activator.php:575
 msgid "State/province/region"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:579
+#: includes/class-turnkeydir-activator.php:584
 msgid "City/town"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:587
+#: includes/class-turnkeydir-activator.php:592
 #: includes/class-turnkeydir-listing-editor.php:588
 msgid "Street Address"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:590
+#: includes/class-turnkeydir-activator.php:595
 msgid "Street address"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:596
+#: includes/class-turnkeydir-activator.php:601
 msgid "Postal/ZIP Code"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:599
+#: includes/class-turnkeydir-activator.php:604
 msgid "Postal/ZIP code"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:607
+#: includes/class-turnkeydir-activator.php:612
 #: includes/class-turnkeydir-listing-editor.php:602
 msgid "Phone Number"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:610
+#: includes/class-turnkeydir-activator.php:615
 msgid "Primary phone number"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:616
+#: includes/class-turnkeydir-activator.php:621
 #: includes/class-turnkeydir-listing-editor.php:608
 msgid "Email Address"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:619
+#: includes/class-turnkeydir-activator.php:624
 msgid "Primary email address"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:625
+#: includes/class-turnkeydir-activator.php:630
 #: includes/class-turnkeydir-listing-editor.php:614
 #: includes/turnkeydir-js-i18n.php:151
 #: public/templates/dynamic-city.php:1170
@@ -3447,289 +3447,289 @@ msgstr ""
 msgid "Website"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:628
+#: includes/class-turnkeydir-activator.php:633
 msgid "Website URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:636
+#: includes/class-turnkeydir-activator.php:641
 #: includes/class-turnkeydir-listing-editor.php:661
 msgid "Latitude"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:639
+#: includes/class-turnkeydir-activator.php:644
 msgid "Geographic latitude"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:645
+#: includes/class-turnkeydir-activator.php:650
 #: includes/class-turnkeydir-listing-editor.php:668
 msgid "Longitude"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:648
+#: includes/class-turnkeydir-activator.php:653
 msgid "Geographic longitude"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:659
+#: includes/class-turnkeydir-activator.php:664
 msgid "Business description"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:665
+#: includes/class-turnkeydir-activator.php:670
 msgid "Featured Image URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:668
+#: includes/class-turnkeydir-activator.php:673
 msgid "Street-view photo (Mapillary, found automatically)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:684
+#: includes/class-turnkeydir-activator.php:689
 msgid "Photo URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:687
+#: includes/class-turnkeydir-activator.php:692
 msgid "Photo from imported data (used when there is no owner image and no street-view photo)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:695
+#: includes/class-turnkeydir-activator.php:700
 msgid "Custom Featured Image"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:698
+#: includes/class-turnkeydir-activator.php:703
 msgid "Featured image chosen by the directory owner or business owner (always first)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:704
+#: includes/class-turnkeydir-activator.php:709
 #: includes/class-turnkeydir-listing-editor.php:628
 msgid "Working Hours"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:707
+#: includes/class-turnkeydir-activator.php:712
 msgid "Business operating hours"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:715
+#: includes/class-turnkeydir-activator.php:720
 #: includes/class-turnkeydir-listing-editor.php:636
 msgid "Rating"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:718
+#: includes/class-turnkeydir-activator.php:723
 msgid "Average rating (0-5)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:724
+#: includes/class-turnkeydir-activator.php:729
 msgid "Reviews Count"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:729
+#: includes/class-turnkeydir-activator.php:734
 msgid "Number of reviews"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:737
+#: includes/class-turnkeydir-activator.php:742
 #: includes/class-turnkeydir-listing-editor.php:653
 msgid "Reviews URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:740
+#: includes/class-turnkeydir-activator.php:745
 msgid "Link to reviews page"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:749
+#: includes/class-turnkeydir-activator.php:754
 msgid "Reviews Display"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:753
+#: includes/class-turnkeydir-activator.php:758
 msgid "Which reviews to show on the listing page"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:761
+#: includes/class-turnkeydir-activator.php:766
 #: includes/class-turnkeydir-listing-editor.php:677
 msgid "Facebook"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:764
+#: includes/class-turnkeydir-activator.php:769
 msgid "Facebook profile URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:770
+#: includes/class-turnkeydir-activator.php:775
 #: includes/class-turnkeydir-listing-editor.php:683
 msgid "Instagram"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:773
+#: includes/class-turnkeydir-activator.php:778
 msgid "Instagram profile URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:779
+#: includes/class-turnkeydir-activator.php:784
 #: includes/class-turnkeydir-listing-editor.php:689
 msgid "LinkedIn"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:782
+#: includes/class-turnkeydir-activator.php:787
 msgid "LinkedIn profile URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:788
+#: includes/class-turnkeydir-activator.php:793
 #: includes/class-turnkeydir-listing-editor.php:695
 msgid "Twitter"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:791
+#: includes/class-turnkeydir-activator.php:796
 msgid "Twitter profile URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:797
+#: includes/class-turnkeydir-activator.php:802
 #: includes/class-turnkeydir-listing-editor.php:701
 msgid "YouTube"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:800
+#: includes/class-turnkeydir-activator.php:805
 msgid "YouTube channel URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:806
+#: includes/class-turnkeydir-activator.php:811
 #: includes/class-turnkeydir-listing-editor.php:707
 msgid "WhatsApp"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:809
+#: includes/class-turnkeydir-activator.php:814
 msgid "WhatsApp contact"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:821
+#: includes/class-turnkeydir-activator.php:826
 msgid "Business claimed by owner (0=unclaimed, 1=claimed)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:831
+#: includes/class-turnkeydir-activator.php:836
 msgid "Business sponsored for extra features (0=not sponsored, 1=sponsored)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:841
+#: includes/class-turnkeydir-activator.php:846
 msgid "Business verified as legitimate (shows a Verified badge)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:851
+#: includes/class-turnkeydir-activator.php:856
 msgid "Boosted ranking in search results (0=normal, 1=boosted)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:859
+#: includes/class-turnkeydir-activator.php:864
 #: includes/class-turnkeydir-listing-editor.php:753
 msgid "Video URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:862
+#: includes/class-turnkeydir-activator.php:867
 msgid "YouTube/Vimeo embed URL or uploaded video URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:868
+#: includes/class-turnkeydir-activator.php:873
 #: includes/class-turnkeydir-listing-editor.php:759
 msgid "CTA Button Text"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:871
+#: includes/class-turnkeydir-activator.php:876
 msgid "Call-to-action button label"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:877
+#: includes/class-turnkeydir-activator.php:882
 #: includes/class-turnkeydir-listing-editor.php:765
 msgid "CTA Button URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:880
+#: includes/class-turnkeydir-activator.php:885
 msgid "Call-to-action button destination URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:886
+#: includes/class-turnkeydir-activator.php:891
 #: includes/class-turnkeydir-listing-editor.php:771
 msgid "CTA Button Color"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:889
+#: includes/class-turnkeydir-activator.php:894
 msgid "Hex color for CTA button"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:895
+#: includes/class-turnkeydir-activator.php:900
 #: includes/class-turnkeydir-listing-editor.php:777
 msgid "CTA Content Type"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:899
+#: includes/class-turnkeydir-activator.php:904
 msgid "CTA banner content type: text or image"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:905
+#: includes/class-turnkeydir-activator.php:910
 #: includes/class-turnkeydir-listing-editor.php:783
 msgid "CTA Description"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:908
+#: includes/class-turnkeydir-activator.php:913
 msgid "CTA banner description text"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:914
+#: includes/class-turnkeydir-activator.php:919
 #: includes/class-turnkeydir-listing-editor.php:789
 msgid "CTA Button Label"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:917
+#: includes/class-turnkeydir-activator.php:922
 msgid "CTA button label text"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:923
+#: includes/class-turnkeydir-activator.php:928
 msgid "CTA Banner Image"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:926
+#: includes/class-turnkeydir-activator.php:931
 msgid "Image URL for CTA image banner type"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:932
+#: includes/class-turnkeydir-activator.php:937
 #: includes/class-turnkeydir-listing-editor.php:801
 #: public/templates/single-listing.php:1222
 msgid "Business Highlights"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:935
+#: includes/class-turnkeydir-activator.php:940
 msgid "JSON array of highlight slugs"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:943
+#: includes/class-turnkeydir-activator.php:948
 #: includes/class-turnkeydir-listing-editor.php:809
 msgid "Booking Link"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:946
+#: includes/class-turnkeydir-activator.php:951
 msgid "Booking or appointment link"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:954
+#: includes/class-turnkeydir-activator.php:959
 msgid "URL Slug"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:957
+#: includes/class-turnkeydir-activator.php:962
 msgid "URL slug for the listing"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:967
+#: includes/class-turnkeydir-activator.php:972
 msgid "Whether the listing has been edited"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:973
+#: includes/class-turnkeydir-activator.php:978
 msgid "Created Date"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:976
+#: includes/class-turnkeydir-activator.php:981
 msgid "Creation date"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:982
+#: includes/class-turnkeydir-activator.php:987
 msgid "Updated Date"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:985
+#: includes/class-turnkeydir-activator.php:990
 msgid "Last update date"
 msgstr ""
 
 #. translators: %s: number of listings
-#: includes/class-turnkeydir-activator.php:1556
+#: includes/class-turnkeydir-activator.php:1565
 #, php-format
 msgid "<p><strong>Turnkey Directories 3.1.2 fixed a bulk-import bug.</strong> Until this release the importer silently discarded review counts, websites, emails, descriptions, opening hours and booking links — your %s listings look like they were imported that way. The values were never saved, so they can only be restored by importing your data file again (Setup Wizard &rarr; Import listings). Your existing listings and their URLs are unaffected if you don't.</p>"
 msgstr ""
@@ -4457,13 +4457,13 @@ msgid "Find top-rated %1$s across %2$s. Browse businesses in all states and citi
 msgstr ""
 
 #. translators: 1: page title, 2: page number.
-#: includes/class-turnkeydir-seo.php:234
+#: includes/class-turnkeydir-seo.php:236
 #, php-format
 msgid "%1$s - Page %2$d"
 msgstr ""
 
 #. translators: %s: business category.
-#: includes/class-turnkeydir-seo.php:286
+#: includes/class-turnkeydir-seo.php:288
 #, php-format
 msgid "Browse our directory of %s businesses."
 msgstr ""
@@ -5766,7 +5766,7 @@ msgstr ""
 msgid "Closed today"
 msgstr ""
 
-#: public/class-turnkeydir-public.php:51
+#: public/class-turnkeydir-public.php:79
 msgid "Pwrd by"
 msgstr ""
 

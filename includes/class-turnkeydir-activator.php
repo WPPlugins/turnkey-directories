@@ -127,6 +127,11 @@ class TURNKEYDIR_Activator {
         if ($stored_version !== TURNKEYDIR_VERSION) {
             self::cleanup_transients();
             update_option('turnkeydir_plugin_version', TURNKEYDIR_VERSION);
+            // Activation stores the new version, so the admin_init upgrade
+            // routine (which also purges) skips this version: purge here too.
+            if (class_exists('TURNKEYDIR_Cache')) {
+                TURNKEYDIR_Cache::queue_purge();
+            }
         }
         
         // Set default settings. turnkeydir_flush_rewrite is the single one-shot
@@ -1075,6 +1080,10 @@ class TURNKEYDIR_Activator {
 
         if (class_exists('TURNKEYDIR_Cache')) {
             TURNKEYDIR_Cache::flush();
+            // Page caches (LiteSpeed, WP Rocket, W3TC, WP Super Cache) still
+            // hold pages rendered by the previous version, e.g. the old credit
+            // footer; purge them once per update.
+            TURNKEYDIR_Cache::queue_purge();
         }
         update_option('turnkeydir_flush_rewrite', '1');
         update_option('turnkeydir_plugin_version', TURNKEYDIR_VERSION);

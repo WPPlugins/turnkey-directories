@@ -153,9 +153,9 @@ class TURNKEYDIR_Admin_Settings {
             'default'           => '0',
         ));
 
-        // "Powered by" credit footer — OPT-IN only (WordPress.org Guideline 10).
+        // "Pwrd by" credit footer — OPT-IN only (WordPress.org Guideline 10).
         // Default off; the admin must explicitly enable it to display attribution
-        // on the plugin's public pages.
+        // on the first page of each niche search page.
         register_setting('turnkeydir_settings', 'turnkeydir_show_powered_by', array(
             'sanitize_callback' => array($this, 'sanitize_boolean_string'),
             'default'           => '0',

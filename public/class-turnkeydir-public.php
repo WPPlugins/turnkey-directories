@@ -22,24 +22,52 @@ class TURNKEYDIR_Public {
         // TURNKEYDIR_Core::define_public_hooks(). (They used to be hooked here
         // a second time, which printed every inline style/script twice.)
 
-        // Optional "Powered by" credit on the plugin's own pages. Attribution
-        // is OPT-IN only (default off) per WordPress.org Guideline 10 — the site
-        // admin enables it in Settings; it is never shown without explicit consent.
+        // Optional "Pwrd by turnkey.directories" credit. Attribution is OPT-IN
+        // only (default off) per WordPress.org Guideline 10 — the site admin
+        // enables it in Settings; it is never shown without explicit consent.
         add_action('wp_footer', array($this, 'render_powered_by_footer'), 100);
     }
 
     /**
-     * Render the "Powered by TurnKey Directories" credit at the foot of the
-     * plugin's own pages. OPT-IN only (turnkeydir_show_powered_by, default off) per
-     * WordPress.org Guideline 10. Markup is filterable
+     * Whether the optional credit belongs on this page.
+     *
+     * Only the first page of a niche search page: a niche root such as
+     * /chimney-services/ or the configured directory landing page (also when
+     * it is the site's front page). Country, state, city and listing pages,
+     * later result pages, shortcode pages and 404s never carry it, so a
+     * directory links once per niche instead of from every page.
+     *
+     * @since 3.1.7
+     * @return bool
+     */
+    private function is_credit_page() {
+        // Explicit opt-in required: only render when the admin enabled the credit.
+        if ( '1' !== (string) get_option('turnkeydir_show_powered_by', '0') ) {
+            return false;
+        }
+        if ( is_404() || is_feed() || is_embed() || ! class_exists('TURNKEYDIR_Router') ) {
+            return false;
+        }
+        if ( ! in_array( TURNKEYDIR_Router::route_type(), array( 'niche', 'niche_page' ), true ) ) {
+            return false;
+        }
+        // First page only: ?tkd_page=N / ?page=N, and /page/N/ on the landing page.
+        return 1 === turnkeydir_current_page() && ! is_paged();
+    }
+
+    /**
+     * Render the "Pwrd by turnkey.directories" credit at the foot of the
+     * first page of each niche search page (see is_credit_page()). OPT-IN only
+     * (turnkeydir_show_powered_by, default off) per WordPress.org Guideline 10.
+     * The link is nofollow. Markup is filterable
      * (turnkeydir_powered_by_footer_html) so site owners can restyle it.
      */
     public function render_powered_by_footer() {
+        // The plugin-page check also guarantees the credit's CSS is loaded.
         if ( ! function_exists('turnkeydir_is_plugin_page') || ! turnkeydir_is_plugin_page() ) {
             return;
         }
-        // Explicit opt-in required: only render when the admin enabled the credit.
-        if ( get_option('turnkeydir_show_powered_by', '0') !== '1' ) {
+        if ( ! $this->is_credit_page() ) {
             return;
         }
 
@@ -87,9 +115,12 @@ class TURNKEYDIR_Public {
         // the unminified copy so the source map maps cleanly during dev.
         wp_enqueue_style('turnkeydir-bundle', TURNKEYDIR_PLUGIN_URL . 'public/css/turnkeydir-bundle' . $min . '.css', array('turnkeydir-mobile-critical'), $version);
 
-        // Styling for the "Powered by TurnKey" credit footer (render_powered_by_footer).
-        // Attached to the bundle so it's enqueued + cached cleanly — no inline style.
-        wp_add_inline_style('turnkeydir-bundle', '.tkd-powered-by{text-align:center;padding:14px 12px;margin-top:8px;font-size:11px;line-height:1.4;letter-spacing:.01em;color:#9a9a9a}.tkd-powered-by-link{color:inherit;text-decoration:none}.tkd-powered-by .tkd-wordmark{font-size:12px}.tkd-powered-by .tkd-wm-bold{font-weight:700;color:#6a6a6a}.tkd-powered-by .tkd-wm-dim{font-weight:400;color:#b3b3b3}.tkd-powered-by-link:hover .tkd-wm-bold,.tkd-powered-by-link:hover .tkd-wm-dim{color:#1A5BFA}');
+        // Styling for the optional credit (render_powered_by_footer), printed
+        // only on the pages that show it. Colours follow the theme's text
+        // colour (readable on light and dark themes) instead of fixed greys.
+        if ($this->is_credit_page()) {
+            wp_add_inline_style('turnkeydir-bundle', '.tkd-powered-by{text-align:center;padding:14px 12px;margin-top:8px;font-size:12px;line-height:1.4;letter-spacing:.01em;color:inherit}.tkd-powered-by-link{color:inherit;opacity:.8;text-decoration:none}.tkd-powered-by-link:hover,.tkd-powered-by-link:focus{opacity:1;text-decoration:underline}.tkd-powered-by .tkd-wm-bold{font-weight:700}.tkd-powered-by .tkd-wm-dim{font-weight:400}');
+        }
 
         // PR-23: layout-fixes is NOT in the current bundle build (verified via
         // grep against turnkeydir-bundle.css). Keep the standalone enqueue until the
