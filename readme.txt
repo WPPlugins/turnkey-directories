@@ -1,10 +1,10 @@
 === TurnKey Directories ===
 Contributors: turnkeydirectories
-Tags: directory, business directory, listings, schema markup, local seo
+Tags: directory, business directory, listings, directory plugin, local seo
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.7
+Stable tag: 3.1.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -153,6 +153,14 @@ Visit **Settings → Danger Zone → Delete all plugin data on uninstall** and c
 5. Admin dashboard with analytics.
 
 == Changelog ==
+
+= 3.1.8 =
+* Fixed: niche search page titles showed the average rating with six decimals, for example "4.806667 Star Average". They now show one decimal ("4.8 Star Average"), written the way your site's language writes numbers. The meta description uses the same format.
+* Fixed: when the directory landing page is not the site's front page, its old-style page addresses (such as `/your-landing-page/2/`) redirected to themselves forever. They now go once to `?tkd_page=2` on the landing page.
+* Fixed: with plain permalinks (Settings → Permalinks → Plain) and the landing page as the front page, a post or page split into several pages with a page break could not show page 2 or later. The directory now only touches those addresses on its own pages.
+* Fixed: directory redirects lost encoded characters in the address. A search for "Austin, TX" arrived as "Austin TX" (and some values lost their spaces) after a redirect, for example from an old `/directory/` link or an upper-case address. They now arrive unchanged.
+* Fixed: a broken leftover in the search page stylesheet hid one unused style rule. Nothing on your pages looks different.
+* After the update, cached pages are cleared once, as in 3.1.7, so the new titles show. If you use a CDN, clear it after updating.
 
 = 3.1.7 =
 * Changed: the optional "Pwrd by turnkey.directories" credit (Settings → Integrations → Credit, off by default) now appears only at the foot of the first page of each niche search page, including the directory landing page. Country, state, city and listing pages, later result pages and "not found" pages no longer carry it. The link stays nofollow. The credit's text now follows your theme's text colour, so it is readable on light and dark themes.
@@ -318,6 +326,9 @@ A reliability, SEO and performance release based on a full code audit. It also p
 * Initial release.
 
 == Upgrade Notice ==
+
+= 3.1.8 =
+Bug fixes: average ratings in niche page titles are rounded to one decimal, a redirect loop on the landing page's page 2 is gone, split posts work again with plain permalinks, and redirects keep searches such as "Austin, TX" intact.
 
 = 3.1.7 =
 The optional credit link now appears only on the first page of each niche search page. Fixes the home page's pagination and search when the directory landing page is the front page. Clear any CDN cache after updating.

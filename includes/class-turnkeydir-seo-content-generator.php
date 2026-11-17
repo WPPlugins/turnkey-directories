@@ -42,15 +42,16 @@ class TURNKEYDIR_SEO_Content_Generator {
         $category_clean = ucwords(str_replace('-', ' ', $category));
         $total_businesses = $stats['total_businesses'] ?? 0;
         $countries_count = $stats['countries_count'] ?? 0;
-        $avg_rating = $stats['avg_rating'] ?? 0;
-        
+        $avg_rating = (float) ($stats['avg_rating'] ?? 0);
+
         // Generate dynamic title based on data volume and quality
         if ($total_businesses > 10000) {
             return "Find Top {$category_clean} Services - {$countries_count}+ Countries | Trusted Directory";
         } elseif ($total_businesses > 1000) {
             return "Best {$category_clean} Directory - " . number_format($total_businesses) . " Verified Businesses Worldwide";
         } elseif ($avg_rating >= 4.5) {
-            return "Highly Rated {$category_clean} Services - {$avg_rating} Star Average | Global Directory";
+            // The database average has six decimals ("4.806667"): show one, in the site's number format.
+            return "Highly Rated {$category_clean} Services - " . number_format_i18n($avg_rating, 1) . " Star Average | Global Directory";
         } elseif ($countries_count > 20) {
             return "{$category_clean} Services in {$countries_count} Countries - Professional Directory";
         } else {
@@ -70,7 +71,7 @@ class TURNKEYDIR_SEO_Content_Generator {
         $category_lower = strtolower($category_clean);
         $total_businesses = $stats['total_businesses'] ?? 0;
         $countries_count = $stats['countries_count'] ?? 0;
-        $avg_rating = $stats['avg_rating'] ?? 0;
+        $avg_rating = (float) ($stats['avg_rating'] ?? 0);
         $total_reviews = $stats['total_reviews'] ?? 0;
         
         // Generate description based on strongest data points
@@ -89,7 +90,7 @@ class TURNKEYDIR_SEO_Content_Generator {
         }
         
         if ($avg_rating >= 4.0) {
-            $description_parts[] = "with " . number_format($avg_rating, 1) . " star average rating";
+            $description_parts[] = "with " . number_format_i18n($avg_rating, 1) . " star average rating";
         }
         
         if ($total_reviews > 100) {

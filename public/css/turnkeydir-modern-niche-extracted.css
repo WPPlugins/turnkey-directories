@@ -3313,9 +3313,6 @@ html body .tkd-mapillary-badge span {
     }
 }
 
-    flex-wrap: wrap;
-}
-
 .tkd-chip-filter {
     background: white;
     border: 2px solid #e3f2fd;

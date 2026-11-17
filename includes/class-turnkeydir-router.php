@@ -172,11 +172,15 @@ class TURNKEYDIR_Router {
 
         // Niche landing page pagination: WordPress 404s ?page=N on a page
         // without <!--nextpage-->, so move it to tkd_page before that happens.
+        // The target is the landing page's own address: /landing-page/2/
+        // must go to /landing-page/?tkd_page=2, not back to /landing-page/2/
+        // (up to 3.1.7 it redirected to itself in a loop).
         if (isset($query_vars['page']) && '' !== $query_vars['page'] && self::is_niche_page_request($query_vars, $path)) {
             $page = absint($query_vars['page']);
             unset($query_vars['page']);
-            if ($page > 1) {
-                self::$early_redirect = add_query_arg('tkd_page', $page, remove_query_arg('page', self::current_url()));
+            $landing = self::landing_page_url();
+            if ($page > 1 && $landing) {
+                self::$early_redirect = add_query_arg('tkd_page', $page, remove_query_arg('page', self::with_query_string($landing)));
             }
         }
 
@@ -209,8 +213,7 @@ class TURNKEYDIR_Router {
             && !self::wordpress_resolves($query_vars)) {
             $target = self::landing_page_url();
             if ($target) {
-                $query_string = isset($_SERVER['QUERY_STRING']) ? sanitize_text_field(wp_unslash($_SERVER['QUERY_STRING'])) : '';
-                self::$early_redirect = $query_string ? $target . '?' . $query_string : $target;
+                self::$early_redirect = self::with_query_string($target);
             }
             return $query_vars;
         }
@@ -694,7 +697,20 @@ class TURNKEYDIR_Router {
             return true;
         }
         if ('' === $path) {
-            return 'page' === get_option('show_on_front') && (int) get_option('page_on_front') === $page_id;
+            if ('page' !== get_option('show_on_front') || (int) get_option('page_on_front') !== $page_id) {
+                return false;
+            }
+            // With plain permalinks every request has an empty path, so "/"
+            // is the front page only when nothing else is asked for (?p=,
+            // ?page_id=, ?cat=, ?s= ...). Same test as WP_Query::parse_query(),
+            // plus the directory's own tkd_page and search. Up to 3.1.7 a
+            // post split with <!--nextpage--> could not reach ?page=2.
+            $vars = $query_vars;
+            if (isset($vars['pagename']) && '' === $vars['pagename']) {
+                unset($vars['pagename']);
+            }
+            $front_vars = array('preview', 'page', 'paged', 'cpage', 'embed', 'tkd_page', 'search');
+            return !array_diff(array_keys($vars), $front_vars);
         }
         if (!empty($query_vars['pagename'])) {
             $page = get_page_by_path($query_vars['pagename']);
@@ -704,25 +720,39 @@ class TURNKEYDIR_Router {
     }
 
     /**
-     * Current request URL (for redirects that keep the query string).
+     * Add the current request's query arguments to a redirect URL.
      *
-     * @return string
-     */
-    private static function current_url() {
-        // Built from the path WordPress parsed (relative to home), so
-        // sub-directory installs don't get the directory twice.
-        $path = isset($GLOBALS['wp']) ? trim((string) $GLOBALS['wp']->request, '/') : '';
-        return self::with_query_string(home_url($path ? user_trailingslashit($path) : '/'));
-    }
-
-    /**
-     * Append the current query string to a URL.
+     * Each key and value is re-encoded, so "?search=Austin%2C+TX" still
+     * reads "Austin, TX" after the redirect. Up to 3.1.7 the query string
+     * went through sanitize_text_field(), which deletes percent-encoded
+     * characters ("Austin TX").
      *
      * @param string $url URL.
      * @return string
      */
     private static function with_query_string($url) {
-        $query = isset($_SERVER['QUERY_STRING']) ? sanitize_text_field(wp_unslash($_SERVER['QUERY_STRING'])) : '';
-        return ('' === $query) ? $url : $url . (false === strpos($url, '?') ? '?' : '&') . $query;
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- split by wp_parse_str() and every key and value rawurlencode()d below; only used as a redirect URL.
+        $query = isset($_SERVER['QUERY_STRING']) ? (string) wp_unslash($_SERVER['QUERY_STRING']) : '';
+        if ('' === $query) {
+            return $url;
+        }
+        $args = array();
+        wp_parse_str($query, $args);
+        return $args ? add_query_arg(self::encode_query_args($args), $url) : $url;
+    }
+
+    /**
+     * rawurlencode() every key and value (add_query_arg() expects encoded
+     * values and adds them as they are).
+     *
+     * @param array $args Decoded query arguments (may be nested).
+     * @return array
+     */
+    private static function encode_query_args($args) {
+        $encoded = array();
+        foreach ((array) $args as $key => $value) {
+            $encoded[rawurlencode((string) $key)] = is_array($value) ? self::encode_query_args($value) : rawurlencode((string) $value);
+        }
+        return $encoded;
     }
 }
