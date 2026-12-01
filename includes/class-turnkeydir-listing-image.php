@@ -156,6 +156,17 @@ class TURNKEYDIR_Listing_Image {
 	public static function resolve( $row, $context = 'card' ) {
 		$context = in_array( $context, self::$contexts, true ) ? $context : 'card';
 		$result  = ( is_object( $row ) || is_array( $row ) ) ? self::pick( $row, $context ) : self::empty_result();
+		// On listing pages, ordinary street photos open aimed at the street, not
+		// their (often sky-filled) centre; the page's script fits the aim to the
+		// viewer's box. Other viewers (the city pages' split view) keep
+		// Mapillary's own view: their photo pane shows the whole photo height.
+		// The photo's kind is read from its preview, so the viewer must show
+		// the listing's own stored image (not one looked up for the location).
+		if ( 'single' === $context && '' !== $result['embed_url'] && '' !== $result['url'] && 'mapillary' === $result['source']
+			&& '' !== $result['image_key'] && self::image_key( $row ) === $result['image_key']
+			&& method_exists( 'TURNKEYDIR_Mapillary_API', 'aim_viewer' ) ) {
+			$result['embed_url'] = TURNKEYDIR_Mapillary_API::aim_viewer( $result['embed_url'], $result['url'] );
+		}
 
 		/**
 		 * Filters the image a listing shows.

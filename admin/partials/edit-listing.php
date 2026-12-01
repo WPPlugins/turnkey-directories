@@ -321,39 +321,12 @@ if ( ! function_exists( 'turnkeydir_el_svg' ) ) {
                                         <?php if ($fname === 'working_hours') : ?>
                                             <?php
                                             // What the hours editor shows: the stored hours as the
-                                            // listing page reads them (JSON, "Monday: 8AM - 7PM"
-                                            // lines, "Mon-Fri: 9-5", …), one time range per day.
-                                            $turnkeydir_week      = array();
-                                            $turnkeydir_week_days = array(1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday');
-                                            $turnkeydir_hhmm      = function ($minutes) {
-                                                $minutes = ((int) $minutes) % 1440;
-                                                return sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
-                                            };
-                                            foreach (TURNKEYDIR_Hours::parse((string) $current_val) as $turnkeydir_day_number => $turnkeydir_day_spec) {
-                                                if (!isset($turnkeydir_week_days[$turnkeydir_day_number])) {
-                                                    continue;
-                                                }
-                                                $turnkeydir_day_name = $turnkeydir_week_days[$turnkeydir_day_number];
-                                                if ('closed' === $turnkeydir_day_spec) {
-                                                    $turnkeydir_week[$turnkeydir_day_name] = 'Closed';
-                                                } elseif ('open24' === $turnkeydir_day_spec) {
-                                                    $turnkeydir_week[$turnkeydir_day_name] = array('open' => '00:00', 'close' => '23:59');
-                                                } elseif (is_array($turnkeydir_day_spec) && $turnkeydir_day_spec) {
-                                                    $turnkeydir_first = reset($turnkeydir_day_spec);
-                                                    $turnkeydir_last  = end($turnkeydir_day_spec);
-                                                    $turnkeydir_week[$turnkeydir_day_name] = array('open' => $turnkeydir_hhmm($turnkeydir_first[0]), 'close' => $turnkeydir_hhmm($turnkeydir_last[1]));
-                                                }
-                                            }
-                                            // Days the stored hours leave out ("Mon-Fri: 9AM-6PM,
-                                            // Sun: Closed" has no Saturday) are closed, as on the
-                                            // listing page.
-                                            if ($turnkeydir_week) {
-                                                foreach ($turnkeydir_week_days as $turnkeydir_day_name) {
-                                                    if (!isset($turnkeydir_week[$turnkeydir_day_name])) {
-                                                        $turnkeydir_week[$turnkeydir_day_name] = 'Closed';
-                                                    }
-                                                }
-                                            }
+                                            // listing page reads them (JSON, Outscraper csv,
+                                            // "Monday: 8AM - 7PM" lines, "Mon-Fri: 9-5", …), one time
+                                            // range per day. Days the stored hours leave out ("Mon-Fri:
+                                            // 9AM-6PM, Sun: Closed" has no Saturday) are closed; days
+                                            // they give but that can't be read have empty times.
+                                            $turnkeydir_week = TURNKEYDIR_Hours::editor_week((string) $current_val);
                                             ?>
                                             <div id="tkd-hours-editor" class="tkd-el-hours-grid"></div>
                                             <input type="hidden" id="working_hours" name="working_hours"

@@ -553,7 +553,14 @@ class TURNKEYDIR_Public {
         
         // Stat-number count-up animation shared by the directory pages.
         wp_enqueue_script('turnkeydir-shared-functions', TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-shared-functions.js', array('jquery'), $version, true);
-        
+
+        // 3.1.9: live Open / Closed badges (recomputed in the browser in the
+        // business's time zone, so cached pages stay right). No dependencies;
+        // nothing depends on it either.
+        if (function_exists('turnkeydir_enqueue_live_hours')) {
+            turnkeydir_enqueue_live_hours();
+        }
+
         // Enqueue Mapillary image loader for optimized street view loading
         if (get_option('turnkeydir_mapillary_enable', false)) {
             wp_enqueue_script('turnkeydir-mapillary-loader', TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-mapillary-loader.js', array(), $version, true);

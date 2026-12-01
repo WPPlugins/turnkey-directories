@@ -416,7 +416,6 @@ if (!empty($businesses)) {
         $state_name = trim($business->state ?? '');
         $rating = !empty($business->rating) ? floatval($business->rating) : null;
         $reviews_count = intval($business->reviews ?? 0);
-        $business_hours = !empty($business->business_hours) ? explode("\n", $business->business_hours) : [];
         $latitude = !empty($business->latitude) ? floatval($business->latitude) : null;
         $longitude = !empty($business->longitude) ? floatval($business->longitude) : null;
         $is_sponsored = !empty($business->sponsored);
@@ -430,15 +429,13 @@ if (!empty($businesses)) {
         $address_parts = array_filter([$address, $city_name, $state_name]);
         $full_address = implode(', ', $address_parts);
 
-        // Process opening hours into proper format
+        // schema.org openingHours ("Mo 08:00-17:00", one entry per range)
+        // from the listing's stored working hours, in any stored format.
+        // Up to 3.1.8 this read a business_hours field that listing rows
+        // don't have, so no business here ever got openingHours.
         $opening_hours = [];
-        if (!empty($business_hours)) {
-            foreach ($business_hours as $hours_line) {
-                $hours_line = trim($hours_line);
-                if (!empty($hours_line) && strpos($hours_line, ':') !== false) {
-                    $opening_hours[] = $hours_line;
-                }
-            }
+        if (class_exists('TURNKEYDIR_Hours') && method_exists('TURNKEYDIR_Hours', 'schema_opening_hours')) {
+            $opening_hours = TURNKEYDIR_Hours::schema_opening_hours((string) ($business->working_hours ?? ''));
         }
 
         // Determine price range based on category
@@ -1019,8 +1016,11 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
                     
                     // Open/closed status comes from the listing's stored hours
                     // (the row carries business_hours / working_hours /
-                    // store_hours). Cards without parseable hours for today
-                    // render no status badge and no hours line.
+                    // store_hours), read in the business's own time zone.
+                    // Cards without readable hours render no status card;
+                    // when only today's hours are unknown the card is printed
+                    // hidden, and turnkeydir-live-hours.js shows it once the
+                    // business's day has hours.
                     $hours_raw = trim((string) ($business->business_hours ?? ''));
                     if ($hours_raw === '' || $hours_raw === '0') {
                         $hours_raw = trim((string) ($business->working_hours ?? ''));
@@ -1028,7 +1028,9 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
                     if ($hours_raw === '' || $hours_raw === '0') {
                         $hours_raw = trim((string) ($business->store_hours ?? ''));
                     }
-                    $hours_status = turnkeydir_city_parse_open_status($hours_raw);
+                    $h = turnkeydir_listing_hours_state($business, $hours_raw);
+                    $hours_open = true === $h['status']['is_open'];
+                    $hours_unknown = null === $h['status']['is_open'];
                 ?>
                 
                 <article class="tkd-top-rated-card">
@@ -1097,19 +1099,32 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
                             </div>
                         </div>
                         
-                        <?php /* Status Grid: each card only renders when its data exists */ ?>
-                        <?php if ($hours_status !== null || $real_distance): ?>
-                        <div class="tkd-status-grid">
-                            <?php if ($hours_status !== null): ?>
-                            <div class="tkd-status-card hours-status-card">
+                        <?php /* Status Grid: each card only renders when its data exists.
+                           While today's hours are unknown the hours card is hidden; with no
+                           distance card next to it the whole grid is hidden instead, so no
+                           empty box shows. The live-hours script shows them again. */ ?>
+                        <?php if ($h['has'] || $real_distance): ?>
+                        <div class="tkd-status-grid"<?php if ($hours_unknown && $h['has'] && !$real_distance): ?> style="display: none !important;" data-tkd-display=""<?php endif; ?>>
+                            <?php if ($h['has']): ?>
+                            <div class="tkd-status-card hours-status-card"<?php
+                                turnkeydir_live_hours_attrs($h['live'], array(
+                                    'icons'   => array('open', 'closed'),
+                                    'labels'  => array(__('OPEN', 'turnkey-directories'), __('CLOSED', 'turnkey-directories')),
+                                    'display' => ($hours_unknown && $real_distance) ? '' : null,
+                                    'hide'    => $real_distance ? null : '.tkd-status-grid',
+                                ));
+                            ?><?php if ($hours_unknown && $real_distance): ?> style="display: none !important;"<?php endif; ?>>
                                 <div class="tkd-status-icon">
-                                    <i class="fas fa-circle <?php echo esc_attr( $hours_status['is_open'] ? 'open' : 'closed' ); ?>"></i>
+                                    <i class="fas fa-circle <?php echo esc_attr( $hours_open ? 'open' : 'closed' ); ?>"></i>
                                 </div>
                                 <div class="tkd-status-content">
-                                    <span class="tkd-status-label"><?php echo $hours_status['is_open'] ? esc_html__( 'OPEN', 'turnkey-directories' ) : esc_html__( 'CLOSED', 'turnkey-directories' ); ?></span>
-                                    <span class="tkd-status-details"><?php
+                                    <span class="tkd-status-label" data-tkd-label><?php echo $hours_open ? esc_html__( 'OPEN', 'turnkey-directories' ) : esc_html__( 'CLOSED', 'turnkey-directories' ); ?></span>
+                                    <span class="tkd-status-details" data-tkd-today="<?php
                                         /* translators: %s: today's opening hours, e.g. "9:00 AM - 5:00 PM". */
-                                        echo esc_html( sprintf( __( 'Today: %s', 'turnkey-directories' ), $hours_status['today_hours'] ) );
+                                        echo esc_attr__( 'Today: %s', 'turnkey-directories' );
+                                    ?>"><?php
+                                        /* translators: %s: today's opening hours, e.g. "9:00 AM - 5:00 PM". */
+                                        echo esc_html( sprintf( __( 'Today: %s', 'turnkey-directories' ), $h['status']['today'] ) );
                                     ?></span>
                                 </div>
                             </div>
@@ -1246,8 +1261,10 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
             $business_lat = !empty($business->latitude) ? floatval($business->latitude) : null;
             $business_lng = !empty($business->longitude) ? floatval($business->longitude) : null;
 
-            // Open/closed badge is driven by the listing's stored hours;
-            // rows without parseable hours for today show no badge.
+            // Open/closed badge is driven by the listing's stored hours, read
+            // in the business's own time zone; rows without readable hours
+            // show no badge. When only today's hours are unknown the badge is
+            // printed hidden and turnkeydir-live-hours.js shows it later.
             $hours_raw = trim((string) ($business->business_hours ?? ''));
             if ($hours_raw === '' || $hours_raw === '0') {
                 $hours_raw = trim((string) ($business->working_hours ?? ''));
@@ -1255,7 +1272,9 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
             if ($hours_raw === '' || $hours_raw === '0') {
                 $hours_raw = trim((string) ($business->store_hours ?? ''));
             }
-            $hours_status = turnkeydir_city_parse_open_status($hours_raw);
+            $h = turnkeydir_listing_hours_state($business, $hours_raw);
+            $hours_open = true === $h['status']['is_open'];
+            $hours_unknown = null === $h['status']['is_open'];
 
             // Skip if no business name
             if (empty($business_name)) continue;
@@ -1356,16 +1375,17 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
                             </span>
                         <?php endif; ?>
                         
-                        <?php if ($hours_status !== null): ?>
-                            <?php if ($hours_status['is_open']): ?>
-                            <span class="glass-status-badge status-open" style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 20px; background: rgba(34, 197, 94, 0.9); color: var(--tkd-text-color); text-transform: uppercase; letter-spacing: 0.025em;">
-                                <i class="fas fa-clock" style="font-size: 0.7rem;"></i> <?php esc_html_e( 'Open', 'turnkey-directories' ); ?>
+                        <?php if ($h['has']): /* The label span inherits the badge's text colour (white): .tkd-city-page span and .glass-business-container span (!important) would otherwise give it the page text colour. */ ?>
+                            <span class="glass-status-badge <?php echo esc_attr( $hours_open ? 'status-open' : 'status-closed' ); ?>"<?php
+                                turnkeydir_live_hours_attrs($h['live'], array(
+                                    'classes' => array('status-open', 'status-closed'),
+                                    'labels'  => array(__('Open', 'turnkey-directories'), __('Closed', 'turnkey-directories')),
+                                    'bg'      => array('rgba(34, 197, 94, 0.9)', 'rgba(239, 68, 68, 0.9)'),
+                                    'display' => $hours_unknown ? 'inline-flex' : null,
+                                ));
+                            ?> style="<?php echo esc_attr( $hours_unknown ? 'display: none !important;' : 'display: inline-flex;' ); ?> align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 20px; background: <?php echo esc_attr( $hours_open ? 'rgba(34, 197, 94, 0.9)' : 'rgba(239, 68, 68, 0.9)' ); ?>; color: var(--tkd-text-color); text-transform: uppercase; letter-spacing: 0.025em;">
+                                <i class="fas fa-clock" style="font-size: 0.7rem;"></i> <span data-tkd-label style="color: inherit !important;"><?php echo $hours_open ? esc_html__( 'Open', 'turnkey-directories' ) : esc_html__( 'Closed', 'turnkey-directories' ); ?></span>
                             </span>
-                            <?php else: ?>
-                            <span class="glass-status-badge status-closed" style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.75rem; border-radius: 20px; background: rgba(239, 68, 68, 0.9); color: var(--tkd-text-color); text-transform: uppercase; letter-spacing: 0.025em;">
-                                <i class="fas fa-clock" style="font-size: 0.7rem;"></i> <?php esc_html_e( 'Closed', 'turnkey-directories' ); ?>
-                            </span>
-                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                     
@@ -2028,6 +2048,11 @@ wp_add_inline_script( 'turnkeydir-dynamic-city-maps', 'window.turnkeydirCityMapA
     'leafletCss' => TURNKEYDIR_PLUGIN_URL . 'public/vendor/leaflet/leaflet.css',
     'leafletJs'  => TURNKEYDIR_PLUGIN_URL . 'public/vendor/leaflet/leaflet.js',
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
+// 3.1.9: keeps the cards' Open/Closed status right on cached pages
+// (TURNKEYDIR_Public enqueues it too; a second call changes nothing).
+if ( function_exists( 'turnkeydir_enqueue_live_hours' ) ) {
+    turnkeydir_enqueue_live_hours();
+}
 ?>
 
 <?php turnkeydir_get_footer(); ?>

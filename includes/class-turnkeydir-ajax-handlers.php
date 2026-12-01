@@ -380,6 +380,12 @@ class TURNKEYDIR_Ajax_Handlers {
             'site' => $business->site ?? '',
             'about' => $business->about ?? '',
             'working_hours' => $business->working_hours ?? '',
+            // The quick view's hours table, read like the listing page's
+            // (null only when the hours reader is missing: the JS then
+            // falls back to working_hours), and the business's own time
+            // zone ('' = the site's).
+            'hours_rows' => $this->format_hours_rows_for_ajax($business->working_hours ?? ''),
+            'time_zone' => (class_exists('TURNKEYDIR_Timezone') && method_exists('TURNKEYDIR_Timezone', 'for_listing')) ? TURNKEYDIR_Timezone::for_listing($business) : '',
             'latitude' => $business->latitude ?? '',
             'longitude' => $business->longitude ?? '',
             'photo' => TURNKEYDIR_Listing_Image::imported_photo_url($business),
@@ -389,6 +395,54 @@ class TURNKEYDIR_Ajax_Handlers {
             'image_tier' => $image['tier'],
             'embed_url' => $image['embed_url'],
         );
+    }
+
+    /**
+     * Hours rows for the quick view, Monday first: list of array( 'day' =>
+     * ISO day (1 = Monday … 7 = Sunday), 'hours' => text to show ). Read by
+     * TURNKEYDIR_Hours::display_rows(), so every stored format (Outscraper
+     * JSON lists, the csv format, text, portal JSON) shows as on the listing
+     * page. Days without hours are left out; an empty list means no
+     * readable hours (no hours box). Hours that couldn't be read are shown
+     * as written. Null when the hours reader is not available.
+     *
+     * @param mixed $working_hours Stored working hours.
+     * @return array|null
+     */
+    private function format_hours_rows_for_ajax($working_hours) {
+        if (!class_exists('TURNKEYDIR_Hours') || !method_exists('TURNKEYDIR_Hours', 'display_rows')) {
+            return null;
+        }
+        if (!is_scalar($working_hours)) {
+            return array();
+        }
+        // Nothing readable (only text such as "Hours might differ"): no
+        // hours box, as on the listing page (turnkeydir_listing_hours_state()).
+        if (!TURNKEYDIR_Hours::parse((string) $working_hours)) {
+            return array();
+        }
+
+        $rows = array();
+        foreach (TURNKEYDIR_Hours::display_rows((string) $working_hours) as $row) {
+            if (!is_array($row) || !isset($row['day'], $row['text'])) {
+                continue;
+            }
+            $text = (string) $row['text'];
+            if (empty($row['raw'])) {
+                if ('Closed' === $text) {
+                    $text = __('Closed', 'turnkey-directories');
+                } elseif ('24/7' === $text) {
+                    $text = __('Open 24 hours', 'turnkey-directories');
+                } elseif (function_exists('turnkeydir_format_hours_ampm')) {
+                    $text = (string) turnkeydir_format_hours_ampm($text, true);
+                }
+            }
+            $rows[] = array(
+                'day' => (int) $row['day'],
+                'hours' => $text,
+            );
+        }
+        return $rows;
     }
 
     /**

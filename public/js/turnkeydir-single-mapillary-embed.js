@@ -29,7 +29,36 @@
                             const iframe = container.querySelector('.mapillary-embed-iframe');
                             const spinner = container.querySelector('.mapillary-loading-spinner');
                             const previewThumb = container.querySelector('.mapillary-preview-thumb');
-                            
+
+                            // The server aims ordinary (not 360°) photos at the street with
+                            // &x=..&y=.. (the viewer's starting centre, 0-1 across and down the
+                            // photo). Mapillary fills the box with the photo, so how far the
+                            // centre can move depends on the box: in a wide box only part of the
+                            // photo's height shows, in a squarer or tall one (phone held upright)
+                            // all of it does, and a centre past that range would leave a black
+                            // band beside the photo. Keep x and y inside the range the box
+                            // allows (the middle, 0.5, when the whole width or height shows).
+                            function fitCamera(url, boxWidth, boxHeight) {
+                                var xMatch = /[?&]x=([0-9.]+)/.exec(url);
+                                var yMatch = /[?&]y=([0-9.]+)/.exec(url);
+                                if (!xMatch || !yMatch || !previewThumb) return url;
+                                var photoWidth = parseFloat(previewThumb.getAttribute('width'));
+                                var photoHeight = parseFloat(previewThumb.getAttribute('height'));
+                                if (!(photoWidth > 0 && photoHeight > 0 && boxWidth > 0 && boxHeight > 0)) return url;
+                                var photoRatio = photoWidth / photoHeight;
+                                var boxRatio = boxWidth / boxHeight;
+                                var shownHeight = Math.min(1, photoRatio / boxRatio); // share of the photo's height in view
+                                var shownWidth = Math.min(1, boxRatio / photoRatio);  // share of its width in view
+                                var fit = function (value, shown) {
+                                    var v = Math.max(shown / 2, Math.min(1 - shown / 2, parseFloat(value)));
+                                    // Round towards the middle so rounding never crosses the edge.
+                                    return String(v > 0.5 ? Math.floor(v * 1000) / 1000 : Math.ceil(v * 1000) / 1000);
+                                };
+                                return url.replace(/([?&])x=[0-9.]+/, '$1x=' + fit(xMatch[1], shownWidth))
+                                          .replace(/([?&])y=[0-9.]+/, '$1y=' + fit(yMatch[1], shownHeight));
+                            }
+                            let modalFitLandscape = null; // orientation the full-screen viewer was fitted for
+
                             if (!embedUrl) return;
                             
                             // Mobile detection: screen width <= 768px or touch device
@@ -296,7 +325,8 @@
                                     modalElements.iframe.style.setProperty('opacity', '1', 'important');
 
                                     // Set iframe src to start loading in background
-                                    modalElements.iframe.src = embedUrl;
+                                    modalFitLandscape = window.innerWidth > window.innerHeight;
+                                    modalElements.iframe.src = fitCamera(embedUrl, window.innerWidth, window.innerHeight);
 
                                     modalElements.iframe.addEventListener('error', function () {
                                         console.error('[TURNKEYDIR] Mapillary modal iframe failed:', modalElements.iframe.src);
@@ -324,6 +354,19 @@
                                     if (modalElements.iframe) {
                                         modalElements.iframe.style.minWidth = vw + 'px';
                                         modalElements.iframe.style.minHeight = vh + 'px';
+                                        // Turned between portrait and landscape: the viewer was aimed
+                                        // for the other shape, so reopen it aimed for this one. Only
+                                        // on a real turn, not on every resize (a phone's address bar
+                                        // changes the height while scrolling).
+                                        const landscape = vw > vh;
+                                        if (modalIsLoaded && null !== modalFitLandscape && landscape !== modalFitLandscape
+                                            && modalElements.modal.classList.contains('mapillary-modal-open')) {
+                                            const refit = fitCamera(embedUrl, vw, vh);
+                                            modalFitLandscape = landscape;
+                                            if (refit !== modalElements.iframe.src) {
+                                                modalElements.iframe.src = refit;
+                                            }
+                                        }
                                     }
                                 }
                                 
@@ -383,6 +426,7 @@
                                 }
                                 
                                 modalIsLoaded = false;
+                                modalFitLandscape = null;
                             }
                             
                             // Setup close modal event handlers - use direct handlers for reliability
@@ -480,7 +524,8 @@
                                 if (iframeWrapper && iframe) {
                                     iframeWrapper.style.display = 'block';
                                 // Set iframe src to start loading
-                                iframe.src = embedUrl;
+                                var box = container.getBoundingClientRect();
+                                iframe.src = fitCamera(embedUrl, box.width, box.height);
                                 } else {
                                     return;
                                 }

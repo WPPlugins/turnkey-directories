@@ -987,8 +987,12 @@ class TURNKEYDIR_Dynamic_Routing {
         // Only select fields needed for open-hours filtering and sorting.
         // The order is the directory's (TURNKEYDIR_Listing_Image::order_by(),
         // added after prepare()): paid placement, image tier, chosen sort, ID.
-        $select_fields = 'id, working_hours, sponsored, priority_boost, claimed, rating, reviews, business_name, created_at'
-            . (TURNKEYDIR_Listing_Image::has_tier_column() ? ', image_tier' : '');
+        // country, state, latitude, longitude and time_zone (DB 3.1) give
+        // each business's own time zone (TURNKEYDIR_Timezone::for_listing()).
+        $has_timezone = class_exists('TURNKEYDIR_Timezone') && method_exists('TURNKEYDIR_Timezone', 'for_listing');
+        $select_fields = 'id, working_hours, country, state, latitude, longitude, sponsored, priority_boost, claimed, rating, reviews, business_name, created_at'
+            . (TURNKEYDIR_Listing_Image::has_tier_column() ? ', image_tier' : '')
+            . ($has_timezone && method_exists('TURNKEYDIR_Timezone', 'has_column') && TURNKEYDIR_Timezone::has_column() ? ', time_zone' : '');
         $query = "SELECT {$select_fields}{$distance_select} FROM {$table_name} {$where_clause} {$having_clause}";
 
         $all_prepare_values = array_merge($distance_values, $prepare_values);
@@ -999,12 +1003,19 @@ class TURNKEYDIR_Dynamic_Routing {
         $query .= ' ORDER BY ' . TURNKEYDIR_Listing_Image::order_by($sort_by, $has_geolocation) . ' LIMIT 10000';
         $candidates = $wpdb->get_results($query);
         
-        // 2. Filter candidates in PHP (site timezone, overnight ranges).
+        // 2. Filter candidates in PHP, each on the business's own clock (its
+        // time zone, else the site's; overnight ranges included). $now is
+        // fixed, so the local day and minute are worked out once per zone.
         $now      = time();
         $open_ids = array();
 
         foreach ($candidates as $business) {
-            if (TURNKEYDIR_Hours::is_open_now($business->working_hours, $now)) {
+            if ($has_timezone) {
+                $is_open = TURNKEYDIR_Hours::is_open_now($business->working_hours, $now, TURNKEYDIR_Timezone::for_listing($business));
+            } else {
+                $is_open = TURNKEYDIR_Hours::is_open_now($business->working_hours, $now);
+            }
+            if ($is_open) {
                 $open_ids[] = $business->id;
             }
         }

@@ -518,6 +518,20 @@ class TURNKEYDIR_Listing_Core {
                     $sanitized[$field] = self::format_working_hours($value);
                 }
 
+                // The business's time zone: only a known IANA name, and only
+                // once the column exists (before the 3.1 upgrade has added it,
+                // an INSERT naming it would fail the whole chunk).
+                if ($field === 'time_zone') {
+                    $turnkeydir_zone = (class_exists('TURNKEYDIR_Timezone') && TURNKEYDIR_Timezone::has_column())
+                        ? TURNKEYDIR_Timezone::normalize($value)
+                        : '';
+                    if ('' === $turnkeydir_zone) {
+                        unset($sanitized[$field]);
+                    } else {
+                        $sanitized[$field] = $turnkeydir_zone;
+                    }
+                }
+
             } else if (stripos($type, 'DECIMAL') !== false || stripos($type, 'FLOAT') !== false) {
                 // Numeric fields with decimal points
                 $clean_value = str_replace(',', '.', $value); // Convert comma decimal separators

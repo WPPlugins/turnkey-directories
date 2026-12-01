@@ -442,6 +442,10 @@
         ];
 
         var rawVal = $hidden.val();
+        // With stored hours, a day they don't give (or that can't be read)
+        // shows empty times, not made-up 9:00-17:00 hours that the next
+        // edit of another day would save.
+        var hasStored = !!(rawVal && String(rawVal).trim() !== '');
         // The stored hours as the server reads them (every format imports
         // store); the browser's own reading only when that is missing.
         var week = $hidden.data('week');
@@ -486,9 +490,13 @@
                 if (closed) {
                     result[day] = 'Closed';
                 } else {
-                    var openVal = $(this).find('.tkd-hours-open').val() || '09:00';
-                    var closeVal = $(this).find('.tkd-hours-close').val() || '17:00';
-                    result[day] = formatTo12h(openVal) + '-' + formatTo12h(closeVal);
+                    // A day without both times is left out (unknown), never
+                    // saved as made-up hours.
+                    var openVal = $(this).find('.tkd-hours-open').val();
+                    var closeVal = $(this).find('.tkd-hours-close').val();
+                    if (openVal && closeVal) {
+                        result[day] = formatTo12h(openVal) + '-' + formatTo12h(closeVal);
+                    }
                 }
             });
             $hidden.val(JSON.stringify(result));
@@ -496,8 +504,12 @@
 
         function getDayInfo(parsed, dayKey) {
             var raw = parsed[dayKey];
+            // No readable hours for this day (missing, or empty open/close).
+            var none = hasStored
+                ? { open: '', close: '', closed: false }
+                : { open: '09:00', close: '17:00', closed: false };
             if (!raw) {
-                return { open: '09:00', close: '17:00', closed: false };
+                return none;
             }
             if (typeof raw === 'object' && raw.open && raw.close) {
                 return { open: String(raw.open), close: String(raw.close), closed: false };
@@ -510,7 +522,7 @@
                 var timeRange = parseTimeRange(raw);
                 if (timeRange) return timeRange;
             }
-            return { open: '09:00', close: '17:00', closed: false };
+            return none;
         }
 
         function parseHoursData(val) {

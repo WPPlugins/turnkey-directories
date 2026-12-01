@@ -106,6 +106,11 @@ if (isset($_GET['sort']) && in_array(sanitize_text_field( wp_unslash( $_GET['sor
 }
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
 $open_now_filter = isset($_GET['open_now']) ? intval($_GET['open_now']) : 0;
+// "Open now" results change during the day: LiteSpeed Cache keeps this page
+// for at most 5 minutes (the badges on it correct themselves in the browser).
+if ($open_now_filter && function_exists('turnkeydir_open_now_page_cache_ttl')) {
+    add_action('wp_footer', 'turnkeydir_open_now_page_cache_ttl', 1000);
+}
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
 $verified_filter = isset($_GET['verified']) ? intval($_GET['verified']) : 0;
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
@@ -1104,18 +1109,29 @@ if ( ! wp_style_is( 'turnkeydir-leaflet', 'enqueued' ) ) {
                                                 <?php echo esc_html($business->business_name); ?>
                                             </a>
                                             
-                                            <?php 
-                                            // PHASE 1: Parse business hours for open/closed status
+                                            <?php
+                                            // PHASE 1: Parse business hours for open/closed status, in the
+                                            // business's own time zone (turnkeydir_listing_hours_state()).
                                             $business_hours_data = $business->business_hours ?? $business->working_hours ?? $business->business_working_hours ?? '';
-                                            $hours_status = turnkeydir_parse_business_hours_status($business_hours_data);
-                                            $is_open = $hours_status['is_open'];
-                                            $closes_at = $hours_status['closes_at'];
+                                            $hours_state = turnkeydir_listing_hours_state($business, $business_hours_data);
+                                            $is_open = $hours_state['status']['is_open'];
                                             ?>
-                                            
-                                            <?php /* PHASE 1: Open/Closed Status Badge */ ?>
-                                            <?php if ($is_open !== null): ?>
-                                                <span class="tkd-status-badge-inline <?php echo esc_attr( $is_open ? 'tkd-status-open' : 'tkd-status-closed' ); ?>">
-                                                    <?php if ($is_open): ?>
+
+                                            <?php /* PHASE 1: Open/Closed Status Badge. None without readable hours;
+                                                     printed hidden while today's hours are unknown. The data-tkd-*
+                                                     attributes let turnkeydir-live-hours.js keep it current on
+                                                     cached pages (label = the text node after the icon: a nested
+                                                     span would take the text colour of .tkd-modern-niche-container span). */ ?>
+                                            <?php if ($hours_state['has']): ?>
+                                                <span class="tkd-status-badge-inline <?php echo esc_attr( true === $is_open ? 'tkd-status-open' : 'tkd-status-closed' ); ?>"<?php if (null === $is_open): ?> style="display:none !important;"<?php endif; ?><?php
+                                                    turnkeydir_live_hours_attrs($hours_state['live'], array(
+                                                        'classes' => array('tkd-status-open', 'tkd-status-closed'),
+                                                        'icons'   => array('fa-check-circle', 'fa-times-circle'),
+                                                        'labels'  => array(__( 'Open', 'turnkey-directories' ), __( 'Closed', 'turnkey-directories' )),
+                                                        'display' => null === $is_open ? '' : null,
+                                                    ));
+                                                ?>>
+                                                    <?php if (true === $is_open): ?>
                                                         <i class="fas fa-check-circle"></i> <?php esc_html_e( 'Open', 'turnkey-directories' ); ?>
 
                                                     <?php else: ?>
@@ -1440,6 +1456,19 @@ $turnkeydir_business_locations = array_map(function($business) use ($category, $
     // the background.
     $image = turnkeydir_listing_image($business, 'json');
 
+    // Hours for the live Open/Closed status in Compare and the JS-built cards:
+    // TURNKEYDIR_Hours::client_data() (the week plus the business's time
+    // zone), null without readable hours. Same hours as the card badge.
+    $hours_raw  = $business->business_hours ?? $business->working_hours ?? $business->business_working_hours ?? '';
+    $hours_data = null;
+    if (class_exists('TURNKEYDIR_Hours') && method_exists('TURNKEYDIR_Hours', 'client_data')) {
+        $hours_tz = '';
+        if (class_exists('TURNKEYDIR_Timezone') && method_exists('TURNKEYDIR_Timezone', 'for_listing')) {
+            $hours_tz = (string) TURNKEYDIR_Timezone::for_listing($business);
+        }
+        $hours_data = TURNKEYDIR_Hours::client_data(is_scalar($hours_raw) ? (string) $hours_raw : '', $hours_tz);
+    }
+
     return array(
         'id' => $business->id,
         'name' => $business->business_name,
@@ -1457,7 +1486,8 @@ $turnkeydir_business_locations = array_map(function($business) use ($category, $
         'photo' => TURNKEYDIR_Listing_Image::imported_photo_url($business),
         'phone' => $business->phone ?? '',
         'about' => $business->about ?? '',
-        'business_hours' => $business->business_hours ?? $business->working_hours ?? '' // PHASE 1: Add hours data
+        'business_hours' => $business->business_hours ?? $business->working_hours ?? '', // PHASE 1: Add hours data
+        'hours' => $hours_data // {tz, [o,] w} for turnkeydir-live-hours.js, or null
     );
 }, $businesses);
 
@@ -1478,6 +1508,13 @@ $turnkeydir_colors = array(
     'textB'           => (int) turnkeydir_esc_hex_rgb_component($turnkeydir_text_hex, 2),
     'leafletJs'       => TURNKEYDIR_PLUGIN_URL . 'public/vendor/leaflet/leaflet.js',
 );
+// Live Open/Closed badges (public/js/turnkeydir-live-hours.js). Deliberately
+// NOT a dependency of turnkeydir-niche-page: if an asset manager unloaded it,
+// WordPress would drop the niche page's own scripts too. They look for
+// window.TURNKEYDIR_LiveHours when they run instead.
+if (function_exists('turnkeydir_enqueue_live_hours')) {
+    turnkeydir_enqueue_live_hours();
+}
 wp_enqueue_script( 'turnkeydir-niche-page', TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-niche-page.js', array( 'jquery' ), TURNKEYDIR_VERSION, true );
 // The tkd-js-enhanced body class switches the listings grid from the no-JS
 // default (uncapped, natural flow) to the capped scrollable layout; it is

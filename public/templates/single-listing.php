@@ -110,106 +110,51 @@ if (empty($working_hours_raw)) {
     $working_hours_raw = turnkeydir_get_field($business, 'business_working_hours');
 }
 
-// Initialize hours array
-$hours_array = [];
+// Hours are read by the shared parser (TURNKEYDIR_Hours) for every format
+// (Outscraper JSON lists, csv "Monday,8AM,5PM|…", portal JSON, text), the
+// same reading that decides the Open / Closed status, so the badge, the
+// dropdown and the Business Hours card always agree. The status and
+// "today" are worked out in the business's own time zone; the data-tkd-*
+// attributes printed below let public/js/turnkeydir-live-hours.js keep
+// them current on cached pages.
+$turnkeydir_hours_raw  = is_scalar($working_hours_raw) ? (string) $working_hours_raw : '';
+$turnkeydir_hours      = turnkeydir_listing_hours_state($business, $turnkeydir_hours_raw);
+$turnkeydir_has_hours  = $turnkeydir_hours['has']; // false: no badge and no hours box
+$turnkeydir_hours_now  = $turnkeydir_hours['status'];
+$turnkeydir_hours_live = $turnkeydir_hours['live'];
+$turnkeydir_today_num  = (int) $turnkeydir_hours_now['day']; // ISO day in the business's zone
+if ('' !== $turnkeydir_hours_live && function_exists('turnkeydir_enqueue_live_hours')) {
+    turnkeydir_enqueue_live_hours();
+}
 
-// Parse working hours - simplified robust approach
-if (!empty($working_hours_raw)) {
-    // Try direct JSON decode first
-    $hours_array = json_decode($working_hours_raw, true);
-    
-    if (!is_array($hours_array)) {
-        // Clean up the string and try again
-        $cleaned = $working_hours_raw;
-        $cleaned = str_replace(['\\"', '\"', '\\'], ['"', '"', ''], $cleaned);
-        $cleaned = stripslashes($cleaned);
-        
-        $hours_array = json_decode($cleaned, true);
-        
-        if (!is_array($hours_array)) {
-            $hours_array = [];
-            // Text such as "Monday: 8AM - 7PM" lines or "Mon-Fri: 9AM-6PM,
-            // Sun: Closed": the shared parser, which also decides the
-            // Open / Closed badge, so the table and the badge agree.
-            if ('{' !== substr(ltrim((string) $working_hours_raw), 0, 1)) {
-                $turnkeydir_week_days = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
-                foreach (TURNKEYDIR_Hours::parse($working_hours_raw) as $turnkeydir_day_number => $turnkeydir_day_spec) {
-                    if (isset($turnkeydir_week_days[$turnkeydir_day_number])) {
-                        $hours_array[$turnkeydir_week_days[$turnkeydir_day_number]] = 'closed' === $turnkeydir_day_spec ? 'Closed'
-                            : ('open24' === $turnkeydir_day_spec ? 'Open 24 hours' : TURNKEYDIR_Hours::describe($turnkeydir_day_spec));
-                    }
-                }
-            }
-            // Last resort: regex parsing
-            if (empty($hours_array) && preg_match_all('/"?(\w+)"?\s*:\s*"?([^",}]+)"?/i', $working_hours_raw, $matches, PREG_SET_ORDER)) {
-                foreach ($matches as $match) {
-                    $hours_array[$match[1]] = trim($match[2], '"\'');
-                }
-            }
+// Hours table rows, Monday → Sunday: day key => 'Closed', '24/7', the day's
+// ranges, or the stored text of a day whose hours couldn't be read (printed
+// as written). Days without hours are left out (no seven made-up "Closed").
+$normalized_hours    = [];
+$turnkeydir_day_nums = [];
+$turnkeydir_raw_days = [];
+if ($turnkeydir_has_hours) {
+    foreach (TURNKEYDIR_Hours::display_rows($turnkeydir_hours_raw) as $turnkeydir_row) {
+        $normalized_hours[$turnkeydir_row['key']]    = (string) $turnkeydir_row['text'];
+        $turnkeydir_day_nums[$turnkeydir_row['key']] = (int) $turnkeydir_row['day'];
+        if (!empty($turnkeydir_row['raw'])) {
+            $turnkeydir_raw_days[$turnkeydir_row['key']] = true;
         }
     }
 }
 
-// Create standardized hours array (all lowercase keys, no 'day' suffix)
-$normalized_hours = [];
-
-if (!empty($hours_array)) {
-    // Robust day name cleaning for corrupted data
-    foreach ($hours_array as $corrupted_day => $hours) {
-        $clean_day = '';
-        
-        if (preg_match('/^(mon|tues|wednes|thurs|fri|satur|sun)/i', $corrupted_day, $matches)) {
-            $day_start = strtolower($matches[1]);
-            
-            $day_mapping = [
-                'mon' => 'monday',
-                'tues' => 'tuesday',
-                'wednes' => 'wednesday', 
-                'thurs' => 'thursday',
-                'fri' => 'friday',
-                'satur' => 'saturday',
-                'sun' => 'sunday'
-            ];
-            
-            if (isset($day_mapping[$day_start])) {
-                $clean_day = $day_mapping[$day_start];
-                
-                // Handle structured format from portal editor: {"open":"09:00","close":"17:00"}
-                if (is_array($hours)) {
-                    if (isset($hours['open']) && isset($hours['close']) && $hours['open'] !== '' && $hours['close'] !== '') {
-                        $normalized_hours[$clean_day] = turnkeydir_format_time_ampm($hours['open']) . ' - ' . turnkeydir_format_time_ampm($hours['close']);
-                    } else {
-                        $normalized_hours[$clean_day] = 'Closed';
-                    }
-                } elseif ($hours === 'closed' || $hours === 'Closed') {
-                    $normalized_hours[$clean_day] = 'Closed';
-                } else {
-                    $formatted_hours = (string) $hours;
-                    
-                    if (preg_match('/open\s*24\s*hours?/i', $formatted_hours)) {
-                        $formatted_hours = '24/7';
-                    } elseif (preg_match('/^\s*24\s*hours?\s*$/i', $formatted_hours)) {
-                        $formatted_hours = '24/7';
-                    } elseif (preg_match('/open\s*24/i', $formatted_hours)) {
-                        $formatted_hours = '24/7';
-                    }
-                    
-                    $normalized_hours[$clean_day] = $formatted_hours;
-                }
-            }
-        }
+// One day's hours as shown: unread text as it is, 'Closed' translated,
+// '24/7' as before, ranges as "9:00AM - 5:00PM" ("9AM - 5PM" compact).
+$turnkeydir_hours_text = static function ($day_key, $compact) use ($normalized_hours, $turnkeydir_raw_days) {
+    $text = isset($normalized_hours[$day_key]) ? $normalized_hours[$day_key] : '';
+    if (isset($turnkeydir_raw_days[$day_key])) {
+        return $text;
     }
-}
-
-// Ensure we have a complete week of hours
-if (count($normalized_hours) < 7) {
-    $all_days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-    foreach ($all_days as $day) {
-        if (!isset($normalized_hours[$day])) {
-            $normalized_hours[$day] = 'Closed';
-        }
+    if ('Closed' === $text) {
+        return __('Closed', 'turnkey-directories');
     }
-}
+    return turnkeydir_format_hours_ampm($text, $compact);
+};
 
 // Translated day names, for display only. The lowercase English day names
 // stay the lookup keys into $normalized_hours.
@@ -238,11 +183,16 @@ $latitude = turnkeydir_get_field($business, 'latitude');
 $longitude = turnkeydir_get_field($business, 'longitude');
 $has_map = !empty($latitude) && !empty($longitude);
 
-// Open right now? Uses the site's timezone and handles overnight ranges
-// ("6 PM - 2 AM") via the shared parser.
-$today = strtolower(current_datetime()->format('l'));
+// Open right now? Worked out on the business's own clock (its time zone)
+// by the shared parser, overnight ranges ("6 PM - 2 AM") included. "Today"
+// is the business's today too. Unknown (no hours for today) prints the
+// badges hidden, so the live-hours script can show them when the day
+// changes.
+$turnkeydir_day_keys = [1 => 'monday', 2 => 'tuesday', 3 => 'wednesday', 4 => 'thursday', 5 => 'friday', 6 => 'saturday', 7 => 'sunday'];
+$today = $turnkeydir_day_keys[$turnkeydir_today_num] ?? strtolower(current_datetime()->format('l'));
 $today_key = $today; // Use standardized key format (monday, tuesday, etc.)
-$is_open = TURNKEYDIR_Hours::is_open_now($working_hours_raw);
+$is_open = true === $turnkeydir_hours_now['is_open'];
+$turnkeydir_status_known = null !== $turnkeydir_hours_now['is_open'];
 
 // Social media
 $facebook = turnkeydir_get_field($business, 'facebook');
@@ -345,8 +295,9 @@ if ($reviews_display === 'onsite') {
 // Use caching to improve performance
 $related_businesses = [];
 // Cache key (v2) includes state/country so old city-only-scoped results are
-// not reused after the scoping bugfix below.
-$cache_key = 'related_' . $listing_id . '_' . md5($city . '|' . $state . '|' . $country . '|' . $category);
+// not reused after the scoping bugfix below. v3 (3.1.9): the rows also
+// carry time_zone, for each business's own open/closed clock.
+$cache_key = 'related3_' . $listing_id . '_' . md5($city . '|' . $state . '|' . $country . '|' . $category);
 $cached_related = TURNKEYDIR_Cache::get($cache_key);
 
 if (is_array($cached_related)) {
@@ -364,11 +315,14 @@ if (is_array($cached_related)) {
     // Order: the same niche first, then the directory's own order (paid
     // placement, image tier, claimed, rating, reviews, name, ID:
     // TURNKEYDIR_Listing_Image::order_by(), added after prepare()).
+    // country, state, latitude, longitude (and time_zone once the 3.1 upgrade
+    // has added that column) give each business's time zone for its badge.
+    $turnkeydir_tz_column = (class_exists('TURNKEYDIR_Timezone') && TURNKEYDIR_Timezone::has_column()) ? ', time_zone' : '';
     $query = $wpdb->prepare("
         SELECT
             id, business_name, business_niche, country, city, state, address, postal_code,
             rating, reviews, claimed, sponsored, working_hours,
-            latitude, longitude, phone, site, slug
+            latitude, longitude, phone, site, slug{$turnkeydir_tz_column}
         FROM {$table_name}
         WHERE city = %s
         AND state = %s
@@ -405,9 +359,12 @@ foreach ($related_results as $related_row) {
     ]);
     $related_address = implode(', ', $related_address_parts);
     
-    // Calculate open/closed status for related business
-    $related_is_open = TURNKEYDIR_Hours::is_open_now($related_row['working_hours']);
-    
+    // Open/closed status for related business, on its own clock (its time
+    // zone): true, false, or null when its hours for today are unknown.
+    // hours_live feeds the live badge (empty without readable hours: no badge).
+    $related_hours = turnkeydir_listing_hours_state($related_row);
+    $related_is_open = $related_hours['status']['is_open'];
+
     // Build related business data. Null-coalesce every string field (PHP 8.1+):
     // these are nullable DB columns (business_niche, city, state, phone, site,
     // slug …) rendered later via esc_html()/esc_attr(), and a related business
@@ -424,6 +381,7 @@ foreach ($related_results as $related_row) {
         'claimed' => intval($related_row['claimed']) === 1,
         'sponsored' => intval($related_row['sponsored']) === 1,
         'is_open' => $related_is_open,
+        'hours_live' => $related_hours['live'],
         'phone' => $related_row['phone'] ?? '',
         'website' => $related_row['site'] ?? '',
         'slug' => $related_row['slug'] ?? '',
@@ -664,8 +622,22 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
             <?php endif; ?>
             
             <?php /* Status Badges */ ?>
-            <div class="glass-status-badges">
-                <?php if (!empty($normalized_hours)): ?>
+            <?php
+            // The badge row is printed only when something goes in it. On a
+            // day whose hours are unknown the hours badge is printed hidden
+            // together with its container, or with the whole row when it is
+            // the only badge, so no empty box keeps its gap or margin; the
+            // live-hours script shows it again once the day's status is known
+            // (data-tkd-hide names the box it shows and hides).
+            $turnkeydir_other_badges = $is_claimed == 1 || $is_sponsored == 1 || !empty($business->verified)
+                || ($is_claimed != 1 && has_action('turnkeydir_listing_claim_cta'));
+            $turnkeydir_hours_box = $turnkeydir_other_badges ? '.glass-hours-container' : '.glass-status-badges';
+            $turnkeydir_hide_row = $turnkeydir_has_hours && !$turnkeydir_status_known && !$turnkeydir_other_badges;
+            $turnkeydir_hide_hours = $turnkeydir_has_hours && !$turnkeydir_status_known && $turnkeydir_other_badges;
+            ?>
+            <?php if ($turnkeydir_has_hours || $turnkeydir_other_badges): ?>
+            <div class="glass-status-badges"<?php if ($turnkeydir_hide_row): ?> style="display:none !important" data-tkd-display=""<?php endif; ?>>
+                <?php if ($turnkeydir_has_hours): ?>
                 <?php
                 // PR-17 (audit §11 High): the previous markup used a
                 // `<span role="button">` which fails to announce as a
@@ -674,46 +646,46 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                 // both at once, gives us free keyboard support, and
                 // doesn't need explicit tabindex.
                 ?>
-                <div class="glass-hours-container">
+                <div class="glass-hours-container"<?php if ($turnkeydir_hide_hours): ?> style="display:none !important" data-tkd-display=""<?php endif; ?>>
+                    <?php /* Live status: class, label and aria-label follow the business's clock (public/js/turnkeydir-live-hours.js). */ ?>
                     <button type="button"
                           class="glass-status-badge hours-clickable <?php echo esc_attr($is_open ? 'status-open' : 'status-closed'); ?>"
                           id="glass-hours-toggle"
                           aria-label="<?php echo esc_attr($is_open ? __('Open — show hours', 'turnkey-directories') : __('Closed — show hours', 'turnkey-directories')); ?>"
                           aria-expanded="false"
-                          aria-controls="glass-hours-dropdown">
+                          aria-controls="glass-hours-dropdown"<?php
+                          turnkeydir_live_hours_attrs($turnkeydir_hours_live, array(
+                              'classes' => array('status-open', 'status-closed'),
+                              'labels'  => array(__('Open', 'turnkey-directories'), __('Closed', 'turnkey-directories')),
+                              'aria'    => array(__('Open — show hours', 'turnkey-directories'), __('Closed — show hours', 'turnkey-directories')),
+                              'hide'    => $turnkeydir_hours_box,
+                          ));
+                          ?>>
                         <i class="fas fa-clock" aria-hidden="true"></i>
-                        <?php echo esc_html($is_open ? __('Open', 'turnkey-directories') : __('Closed', 'turnkey-directories')); ?>
+                        <span data-tkd-label><?php echo esc_html($is_open ? __('Open', 'turnkey-directories') : __('Closed', 'turnkey-directories')); ?></span>
                         <i class="fas fa-chevron-down glass-dropdown-arrow" aria-hidden="true"></i>
                     </button>
                     <div class="glass-hours-dropdown" id="glass-hours-dropdown" role="region" aria-labelledby="glass-hours-toggle" aria-hidden="true">
-                        <div class="glass-hours-list">
-                            <?php 
-                            $days_order = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-                            $today_name = strtolower(current_datetime()->format('l'));
-                            $today_formatted = ucfirst($today_name);
-                            $today_key = $today_name;
-                            $today_hours = isset($normalized_hours[$today_key]) ? $normalized_hours[$today_key] : 'Closed';
-                            $formatted_today_hours = turnkeydir_format_hours_ampm($today_hours, true);
-                            ?>
-                            <div class="glass-hours-row glass-today">
-                                <span class="glass-day-name"><?php echo esc_html($turnkeydir_day_labels[$today_key] ?? $today_formatted); ?></span>
-                                <span class="glass-hours-time"><?php echo esc_html($formatted_today_hours === 'Closed' ? __('Closed', 'turnkey-directories') : $formatted_today_hours); ?></span>
-                            </div>
-                            <?php 
-                            $today_index = array_search($today_formatted, $days_order);
-                            $remaining_days = [];
-                            for ($i = 1; $i < 7; $i++) {
-                                $next_index = ($today_index + $i) % 7;
-                                $remaining_days[] = $days_order[$next_index];
+                        <div class="glass-hours-list"<?php turnkeydir_live_hours_attrs($turnkeydir_hours_live, array('today-class' => 'glass-today', 'rotate' => true)); ?>>
+                            <?php
+                            // Today first (the business's today, or the next
+                            // day that has hours), then the days after it;
+                            // only days with hours. The live-hours script moves
+                            // the highlight and the order when the day changes.
+                            $turnkeydir_later_days = [];
+                            $turnkeydir_earlier_days = [];
+                            foreach ($turnkeydir_day_nums as $day_key => $turnkeydir_day_num) {
+                                if ($turnkeydir_day_num >= $turnkeydir_today_num) {
+                                    $turnkeydir_later_days[] = $day_key;
+                                } else {
+                                    $turnkeydir_earlier_days[] = $day_key;
+                                }
                             }
-                            foreach ($remaining_days as $day): 
-                                $day_key = strtolower($day);
-                                $hours_value = isset($normalized_hours[$day_key]) ? $normalized_hours[$day_key] : 'Closed';
-                                $formatted_hours_value = turnkeydir_format_hours_ampm($hours_value, true);
+                            foreach (array_merge($turnkeydir_later_days, $turnkeydir_earlier_days) as $day_key):
                             ?>
-                            <div class="glass-hours-row">
-                                <span class="glass-day-name"><?php echo esc_html($turnkeydir_day_labels[$day_key] ?? $day); ?></span>
-                                <span class="glass-hours-time"><?php echo esc_html($formatted_hours_value === 'Closed' ? __('Closed', 'turnkey-directories') : $formatted_hours_value); ?></span>
+                            <div class="glass-hours-row<?php echo esc_attr($day_key === $today_key ? ' glass-today' : ''); ?>" data-tkd-day="<?php echo (int) $turnkeydir_day_nums[$day_key]; ?>">
+                                <span class="glass-day-name"><?php echo esc_html($turnkeydir_day_labels[$day_key] ?? ucfirst($day_key)); ?></span>
+                                <span class="glass-hours-time"><?php echo esc_html($turnkeydir_hours_text($day_key, true)); ?></span>
                             </div>
                             <?php endforeach; ?>
                         </div>
@@ -746,7 +718,8 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                 <?php /* Extension point: add-ons can render a claim button here. */ do_action( 'turnkeydir_listing_claim_cta', $listing_id, 'header' ); ?>
                 <?php endif; ?>
             </div>
-        
+            <?php endif; ?>
+
                 <?php /* Featured Image Section (a street-view viewer without its preview photo yet still shows) */ ?>
                 <?php if ('' !== $featured_image || '' !== $mapillary_embed_url): ?>
                     <?php
@@ -1276,11 +1249,12 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
     <?php endif; ?>
                     
     <?php /* Two Column Layout Container */ ?>
-    <div class="glass-two-column-container">
+    <?php /* Without readable hours the left column (the Business Hours card) is left out, so the contact card fills the row instead of sitting next to an empty half. */ ?>
+    <div class="glass-two-column-container"<?php if (!$turnkeydir_has_hours): ?> style="grid-template-columns: 1fr;"<?php endif; ?>>
+        <?php if ($turnkeydir_has_hours): ?>
         <?php /* Left Column */ ?>
         <div class="glass-column glass-column-left">
             <?php /* Business Hours Glass Card */ ?>
-                    <?php if (!empty($normalized_hours)): ?>
             <div class="glass-card-wrapper position-center">
                 <div class="glass-card-top">
                     <div class="glass-border-overlay-1"></div>
@@ -1290,17 +1264,17 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                             <h3><i class="fas fa-clock"></i> <?php esc_html_e('Business Hours', 'turnkey-directories'); ?></h3>
                             </div>
                         <div class="glass-section-content">
-                            <div class="glass-hours-grid">
-                                <?php 
-                                $today_name = strtolower(current_datetime()->format('l'));
-                                foreach ($normalized_hours as $day => $hours): 
-                                    $is_today = strtolower($day) === $today_name;
+                            <?php /* Monday → Sunday, days with hours only; the live-hours script moves "today" to the business's current day. */ ?>
+                            <div class="glass-hours-grid"<?php turnkeydir_live_hours_attrs($turnkeydir_hours_live, array('today-class' => 'today')); ?>>
+                                <?php
+                                foreach ($normalized_hours as $day => $hours):
+                                    $is_today = $day === $today_key;
                                     $class = $is_today ? ' today' : '';
-                                    $display_hours = turnkeydir_format_hours_ampm($hours, false);
+                                    $display_hours = $turnkeydir_hours_text($day, false);
                                 ?>
-                                    <div class="glass-hours-item<?php echo esc_attr( $class ); ?>">
+                                    <div class="glass-hours-item<?php echo esc_attr( $class ); ?>" data-tkd-day="<?php echo (int) $turnkeydir_day_nums[$day]; ?>">
                                         <span class="glass-day"><?php echo esc_html($turnkeydir_day_labels[strtolower($day)] ?? ucfirst($day)); ?></span>
-                                        <span class="glass-hours"><?php echo esc_html($display_hours === 'Closed' ? __('Closed', 'turnkey-directories') : $display_hours); ?></span>
+                                        <span class="glass-hours"><?php echo esc_html($display_hours); ?></span>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
@@ -1308,9 +1282,9 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                     </div>
                 </div>
             </div>
-            <?php endif; ?>
 
         </div>
+        <?php endif; ?>
 
         <?php /* Right Column */ ?>
         <div class="glass-column glass-column-right">
@@ -1346,10 +1320,19 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                             <i class="fas fa-map-marker-alt"></i>
                             <span><?php echo esc_html($address_display); ?></span>
                         </div>
-                        <div class="glass-status-indicator <?php echo esc_attr($is_open ? 'open' : 'closed'); ?>">
+                        <?php /* Live Open / Closed (business's own clock); left out without readable hours, hidden on a day whose hours are unknown. */ ?>
+                        <?php if ($turnkeydir_has_hours): ?>
+                        <div class="glass-status-indicator <?php echo esc_attr($is_open ? 'open' : 'closed'); ?>"<?php if (!$turnkeydir_status_known): ?> style="display:none !important"<?php endif; ?><?php
+                        turnkeydir_live_hours_attrs($turnkeydir_hours_live, array(
+                            'classes' => array('open', 'closed'),
+                            'labels'  => array(__('Open', 'turnkey-directories'), __('Closed', 'turnkey-directories')),
+                            'display' => $turnkeydir_status_known ? null : '',
+                        ));
+                        ?>>
                             <i class="fas fa-clock"></i>
-                            <span><?php echo esc_html($is_open ? __('Open', 'turnkey-directories') : __('Closed', 'turnkey-directories')); ?></span>
+                            <span data-tkd-label><?php echo esc_html($is_open ? __('Open', 'turnkey-directories') : __('Closed', 'turnkey-directories')); ?></span>
                         </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -1538,11 +1521,26 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                                         </span>
                             <?php endif; ?>
                             
-                                    <?php /* Open/Closed status */ ?>
+                                    <?php /* Open/Closed status: live on the business's own clock, hidden on a day whose hours are unknown, none without readable hours. Arrays from the turnkeydir_related_businesses filter that only carry a true/false is_open keep the static badge. */ ?>
+                                    <?php $turnkeydir_related_open = $related['is_open'] ?? null; ?>
+                                    <?php if (!empty($related['hours_live'])): ?>
+                                    <?php if (function_exists('turnkeydir_enqueue_live_hours')) { turnkeydir_enqueue_live_hours(); } ?>
+                                    <span class="glass-status-badge <?php echo esc_attr(true === $turnkeydir_related_open ? 'open' : 'closed'); ?>"<?php if (!is_bool($turnkeydir_related_open)): ?> style="display:none !important"<?php endif; ?><?php
+                                    turnkeydir_live_hours_attrs($related['hours_live'], array(
+                                        'classes' => array('open', 'closed'),
+                                        'labels'  => array(__('Open', 'turnkey-directories'), __('Closed', 'turnkey-directories')),
+                                        'display' => is_bool($turnkeydir_related_open) ? null : '',
+                                    ));
+                                    ?>>
+                                        <i class="fas fa-clock"></i>
+                                        <span data-tkd-label><?php echo esc_html(true === $turnkeydir_related_open ? __('Open', 'turnkey-directories') : __('Closed', 'turnkey-directories')); ?></span>
+                                    </span>
+                                    <?php elseif (is_bool($turnkeydir_related_open)): ?>
                                     <span class="glass-status-badge <?php echo esc_attr($related['is_open'] ? 'open' : 'closed'); ?>">
                                         <i class="fas fa-clock"></i>
                                         <?php echo esc_html($related['is_open'] ? __('Open', 'turnkey-directories') : __('Closed', 'turnkey-directories')); ?>
                                     </span>
+                                    <?php endif; ?>
                                     
                                     <?php /* Sponsored badge if applicable */ ?>
                                     <?php if ($related['sponsored']): ?>

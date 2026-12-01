@@ -178,11 +178,13 @@ function turnkeydir_current_page( $max = 1000 ) {
 /**
  * Open/closed data for the niche page cards.
  *
- * @param string $business_hours_string Stored working hours.
+ * @param string                   $business_hours_string Stored working hours.
+ * @param DateTimeZone|string|null $tz                    Since 3.1.9: the business's time zone
+ *                                                        (IANA name); null or '' = the site's.
  * @return array{is_open: bool|null, closes_at: string, opens_at: string}
  */
-function turnkeydir_parse_business_hours_status( $business_hours_string ) {
-	$status = TURNKEYDIR_Hours::status( $business_hours_string );
+function turnkeydir_parse_business_hours_status( $business_hours_string, $tz = null ) {
+	$status = TURNKEYDIR_Hours::status( $business_hours_string, null, $tz );
 	return array(
 		'is_open'   => $status['is_open'],
 		'closes_at' => $status['closes_at'],
@@ -194,11 +196,13 @@ function turnkeydir_parse_business_hours_status( $business_hours_string ) {
  * Open/closed data for the city page cards; null when today's hours are
  * unknown, so the card shows no status.
  *
- * @param string $hours_text Stored working hours.
+ * @param string                   $hours_text Stored working hours.
+ * @param DateTimeZone|string|null $tz         Since 3.1.9: the business's time zone
+ *                                             (IANA name); null or '' = the site's.
  * @return array{is_open: bool, today_hours: string}|null
  */
-function turnkeydir_city_parse_open_status( $hours_text ) {
-	$status = TURNKEYDIR_Hours::status( $hours_text );
+function turnkeydir_city_parse_open_status( $hours_text, $tz = null ) {
+	$status = TURNKEYDIR_Hours::status( $hours_text, null, $tz );
 	if ( null === $status['is_open'] ) {
 		return null;
 	}
@@ -211,11 +215,13 @@ function turnkeydir_city_parse_open_status( $hours_text ) {
 /**
  * Open/closed data and today's label for the state page cards.
  *
- * @param string $working_hours_raw Stored working hours.
+ * @param string                   $working_hours_raw Stored working hours.
+ * @param DateTimeZone|string|null $tz                Since 3.1.9: the business's time zone
+ *                                                    (IANA name); null or '' = the site's.
  * @return array{is_open: bool|null, label: string}
  */
-function turnkeydir_state_business_hours_today( $working_hours_raw ) {
-	$status = TURNKEYDIR_Hours::status( $working_hours_raw );
+function turnkeydir_state_business_hours_today( $working_hours_raw, $tz = null ) {
+	$status = TURNKEYDIR_Hours::status( $working_hours_raw, null, $tz );
 	if ( null === $status['is_open'] ) {
 		return array( 'is_open' => null, 'label' => '' );
 	}
@@ -307,6 +313,11 @@ function turnkeydir_format_time_ampm( $time_str, $compact = false ) {
 /**
  * Hours string ("14:00 - 21:00") → "2:00PM - 9:00PM" (compact: "2PM - 9PM").
  *
+ * Several ranges separated by "," or ";" are formatted one by one
+ * ("7:30 AM - 12:00 PM, 12:30 PM - 4:00 PM" → "7:30AM - 12:00PM,
+ * 12:30PM - 4:00PM"); up to 3.1.8 one greedy match swallowed every range
+ * but the last. Parts that are not a range are kept as they are.
+ *
  * @param string $hours_str Hours.
  * @param bool   $compact   Drop ":00".
  * @return string
@@ -316,15 +327,286 @@ function turnkeydir_format_hours_ampm( $hours_str, $compact = false ) {
 	if ( in_array( strtolower( trim( $hours_str ) ), array( 'closed', '24/7', '' ), true ) ) {
 		return $hours_str;
 	}
-	if ( preg_match( '/(.+)\s*-\s*(.+)/', $hours_str, $m ) ) {
-		$open  = turnkeydir_format_time_ampm( $m[1], $compact );
-		$close = turnkeydir_format_time_ampm( $m[2], $compact );
-		if ( $open && $close ) {
-			return $open . ' - ' . $close;
-		}
+	$parts = preg_split( '/\s*[,;]\s*/', trim( $hours_str ), -1, PREG_SPLIT_NO_EMPTY );
+	if ( ! is_array( $parts ) ) {
+		$parts = array();
 	}
+	$out     = array();
+	$matched = false;
+	foreach ( $parts as $part ) {
+		// "a - b" with a hyphen, figure dash, en dash, em dash or minus sign
+		// (UTF-8 byte sequences, so invalid UTF-8 can't make the match fail).
+		if ( preg_match( '/^(.+?)\s*(?:-|\xE2\x80[\x92\x93\x94]|\xE2\x88\x92)\s*(.+)$/', $part, $m ) ) {
+			$open  = turnkeydir_format_time_ampm( $m[1], $compact );
+			$close = turnkeydir_format_time_ampm( $m[2], $compact );
+			if ( '' !== $open && '' !== $close ) {
+				$out[]   = $open . ' - ' . $close;
+				$matched = true;
+				continue;
+			}
+		}
+		$out[] = $part;
+	}
+	if ( $matched ) {
+		return implode( ', ', $out );
+	}
+	// No range at all: a single time ("14:00" → "2:00PM"), as before.
 	$single = turnkeydir_format_time_ampm( $hours_str, $compact );
 	return $single ? $single : $hours_str;
+}
+
+/**
+ * Everything a template needs for a listing's hours and live Open/Closed
+ * status, worked out in the business's own time zone.
+ *
+ * @since 3.1.9
+ * @param object|array $row Listing row (working_hours, time_zone, country,
+ *                          state, latitude, longitude; any may be missing).
+ * @param string|null  $raw Hours to read instead of the row's working_hours
+ *                          (for example the admin override); null = the row's.
+ * @return array{has: bool, tz: string, status: array, live: string, week: array}
+ *         has:    the hours could be read (print the badge and hours box);
+ *         tz:     the listing's IANA time zone, '' = the site's;
+ *         status: TURNKEYDIR_Hours::status_for_week() for now in that zone
+ *                 (is_open true|false|null, today, opens_at, closes_at, day);
+ *         live:   JSON for the data-tkd-live attribute, '' without hours;
+ *         week:   the parsed week (TURNKEYDIR_Hours::parse()).
+ */
+function turnkeydir_listing_hours_state( $row, $raw = null ) {
+	if ( null === $raw ) {
+		if ( is_array( $row ) ) {
+			$raw = isset( $row['working_hours'] ) ? $row['working_hours'] : '';
+		} elseif ( is_object( $row ) ) {
+			$raw = isset( $row->working_hours ) ? $row->working_hours : '';
+		} else {
+			$raw = '';
+		}
+	}
+	if ( is_array( $raw ) || is_object( $raw ) ) {
+		$raw = (string) wp_json_encode( $raw );
+	} elseif ( ! is_scalar( $raw ) ) {
+		$raw = '';
+	}
+	$raw = (string) $raw;
+
+	$hours_class = class_exists( 'TURNKEYDIR_Hours' );
+	$week        = $hours_class ? TURNKEYDIR_Hours::parse( $raw ) : array();
+	if ( ! is_array( $week ) ) {
+		$week = array();
+	}
+
+	$tz = '';
+	if ( ( is_object( $row ) || is_array( $row ) ) && class_exists( 'TURNKEYDIR_Timezone' ) && method_exists( 'TURNKEYDIR_Timezone', 'for_listing' ) ) {
+		$tz = (string) TURNKEYDIR_Timezone::for_listing( $row );
+	}
+
+	$status = array();
+	if ( $hours_class && method_exists( 'TURNKEYDIR_Hours', 'status_for_week' ) ) {
+		$status = TURNKEYDIR_Hours::status_for_week( $week, null, $tz );
+	} elseif ( $hours_class ) {
+		$status = TURNKEYDIR_Hours::status( $raw, null, $tz );
+	}
+	$status = array_merge(
+		array(
+			'is_open'   => null,
+			'today'     => '',
+			'opens_at'  => '',
+			'closes_at' => '',
+			'day'       => 0,
+		),
+		is_array( $status ) ? $status : array()
+	);
+	if ( empty( $status['day'] ) ) {
+		$zone = null;
+		if ( '' !== $tz && class_exists( 'TURNKEYDIR_Timezone' ) && method_exists( 'TURNKEYDIR_Timezone', 'zone' ) ) {
+			$zone = TURNKEYDIR_Timezone::zone( $tz );
+		}
+		if ( ! $zone instanceof DateTimeZone ) {
+			$zone = wp_timezone();
+		}
+		$local         = new DateTimeImmutable( 'now', $zone );
+		$status['day'] = (int) $local->format( 'N' );
+	}
+	$status['day'] = (int) $status['day'];
+
+	$live = '';
+	if ( ! empty( $week ) && $hours_class && method_exists( 'TURNKEYDIR_Hours', 'client_data' ) ) {
+		$data = TURNKEYDIR_Hours::client_data( $week, $tz );
+		if ( is_array( $data ) ) {
+			$json = wp_json_encode( $data );
+			if ( is_string( $json ) ) {
+				$live = $json;
+			}
+		}
+	}
+
+	return array(
+		'has'    => ! empty( $week ),
+		'tz'     => $tz,
+		'status' => $status,
+		'live'   => $live,
+		'week'   => $week,
+	);
+}
+
+/**
+ * The extra data-tkd-* attributes of a live hours element, as name (without
+ * "data-tkd-") => attribute value, not yet escaped. Only the names the
+ * live-hours script reads are kept. Arrays are JSON-encoded as lists
+ * ([open value, closed value]); true becomes "1"; null and false leave the
+ * attribute out.
+ *
+ * @since 3.1.9
+ * @param array $pairs classes|icons|labels|aria|bg|display|kind|today-class|rotate|hide => value.
+ * @return array<string,string>
+ */
+function turnkeydir_live_hours_attr_values( array $pairs ) {
+	$allowed = array( 'classes', 'icons', 'labels', 'aria', 'bg', 'display', 'kind', 'today-class', 'rotate', 'hide' );
+	$out     = array();
+	foreach ( $pairs as $key => $value ) {
+		if ( ! in_array( $key, $allowed, true ) || null === $value || false === $value ) {
+			continue;
+		}
+		if ( true === $value ) {
+			$value = '1';
+		} elseif ( is_array( $value ) ) {
+			$value = wp_json_encode( array_values( $value ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		}
+		if ( ! is_scalar( $value ) || false === $value ) {
+			continue;
+		}
+		$out[ $key ] = (string) $value;
+	}
+	return $out;
+}
+
+/**
+ * The attributes that make an element "live" (see
+ * public/js/turnkeydir-live-hours.js): ' data-tkd-live="…"' plus one
+ * ' data-tkd-{name}="…"' per entry of $pairs. Every value is escaped with
+ * esc_attr(). Empty when $live is empty (no readable hours).
+ *
+ * To print them, use turnkeydir_live_hours_attrs().
+ *
+ * @since 3.1.9
+ * @param string|array $live  The 'live' JSON from turnkeydir_listing_hours_state()
+ *                            (or the TURNKEYDIR_Hours::client_data() array).
+ * @param array        $pairs See turnkeydir_live_hours_attr_values().
+ * @return string
+ */
+function turnkeydir_get_live_hours_attrs( $live, array $pairs = array() ) {
+	if ( is_array( $live ) ) {
+		$live = wp_json_encode( $live );
+	}
+	$live = is_string( $live ) ? $live : '';
+	if ( '' === $live ) {
+		return '';
+	}
+	$html = ' data-tkd-live="' . esc_attr( $live ) . '"';
+	foreach ( turnkeydir_live_hours_attr_values( $pairs ) as $key => $value ) {
+		$html .= ' data-tkd-' . esc_attr( $key ) . '="' . esc_attr( $value ) . '"';
+	}
+	return $html;
+}
+
+/**
+ * Print the live hours attributes inside an element's start tag, for
+ * example turnkeydir_live_hours_attrs( $state['live'], array( 'classes' =>
+ * array( 'status-open', 'status-closed' ), 'labels' => array( __( 'Open' ),
+ * __( 'Closed' ) ) ) ) right after the class attribute of the badge.
+ * Prints nothing when $live is empty. Each value is escaped here, so the
+ * call needs no escaping of its own.
+ *
+ * @since 3.1.9
+ * @param string|array $live  See turnkeydir_get_live_hours_attrs().
+ * @param array        $pairs See turnkeydir_live_hours_attr_values().
+ */
+function turnkeydir_live_hours_attrs( $live, array $pairs = array() ) {
+	if ( is_array( $live ) ) {
+		$live = wp_json_encode( $live );
+	}
+	$live = is_string( $live ) ? $live : '';
+	if ( '' === $live ) {
+		return;
+	}
+	printf( ' data-tkd-live="%s"', esc_attr( $live ) );
+	foreach ( turnkeydir_live_hours_attr_values( $pairs ) as $key => $value ) {
+		printf( ' data-tkd-%1$s="%2$s"', esc_attr( $key ), esc_attr( $value ) );
+	}
+}
+
+/**
+ * Load public/js/turnkeydir-live-hours.js, which keeps the Open/Closed
+ * badges right on cached pages. Safe to call more than once and from inside
+ * a template body (the script prints in the footer).
+ *
+ * @since 3.1.9
+ */
+function turnkeydir_enqueue_live_hours() {
+	if ( ! did_action( 'init' ) || ! defined( 'TURNKEYDIR_PLUGIN_URL' ) ) {
+		return;
+	}
+	$handle = 'turnkeydir-live-hours';
+	if ( ! wp_script_is( $handle, 'registered' ) ) {
+		wp_register_script( $handle, TURNKEYDIR_PLUGIN_URL . 'public/js/turnkeydir-live-hours.js', array(), TURNKEYDIR_VERSION, true );
+	}
+	if ( ! wp_script_is( $handle, 'enqueued' ) ) {
+		wp_enqueue_script( $handle );
+	}
+	if ( false === has_filter( 'script_loader_tag', 'turnkeydir_live_hours_script_tag' ) ) {
+		add_filter( 'script_loader_tag', 'turnkeydir_live_hours_script_tag', 10, 2 );
+	}
+}
+
+/**
+ * script_loader_tag: ask page optimisers (LiteSpeed Cache and others that
+ * honour these attributes) not to defer, delay or combine the live-hours
+ * script, so badges on cached pages are corrected when the page loads, not
+ * after the visitor's first click or scroll. Only this script's tag changes.
+ *
+ * @since 3.1.9
+ * @param string $tag    Script HTML.
+ * @param string $handle Script handle.
+ * @return string
+ */
+function turnkeydir_live_hours_script_tag( $tag, $handle ) {
+	if ( 'turnkeydir-live-hours' !== $handle || ! is_string( $tag ) || false !== strpos( $tag, 'data-no-defer=' ) ) {
+		return $tag;
+	}
+	// The tag carries id="turnkeydir-live-hours-js" (WordPress 5.5+); match it
+	// so text inside any inline script printed with it is never touched.
+	$count  = 0;
+	$tagged = preg_replace( '/<script(?=[^>]*\sid\s*=\s*["\']turnkeydir-live-hours-js["\'])(?=[^>]*\ssrc\s*=)/i', '<script data-no-defer="1" data-no-optimize="1"', $tag, 1, $count );
+	if ( is_string( $tagged ) && 0 === $count ) {
+		$tagged = preg_replace( '/<script(?=[^>]*\ssrc\s*=)/i', '<script data-no-defer="1" data-no-optimize="1"', $tag, 1 );
+	}
+	return is_string( $tagged ) ? $tagged : $tag;
+}
+
+/**
+ * LiteSpeed Cache: keep an "Open now" results page in the cache for at most
+ * 5 minutes, so its list of open businesses doesn't go stale for hours (the
+ * badges on it correct themselves in the browser either way). Hooked on
+ * wp_footer at priority 1000 by the niche template, after the street-view
+ * TTL at 999 (TURNKEYDIR_Mapillary_API::apply_page_cache_ttl()); LiteSpeed
+ * keeps the last value set.
+ *
+ * @since 3.1.9
+ */
+function turnkeydir_open_now_page_cache_ttl() {
+	if ( is_admin() ) {
+		return;
+	}
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's own API.
+	$configured = (int) apply_filters( 'litespeed_conf', 'cache-ttl_pub' );
+	if ( $configured <= 0 ) {
+		return; // LiteSpeed Cache is not active.
+	}
+	$wanted = 5 * MINUTE_IN_SECONDS;
+	if ( $wanted < $configured ) {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's own API.
+		do_action( 'litespeed_control_set_ttl', $wanted );
+	}
 }
 
 if ( ! function_exists( 'turnkeydir_listing_image' ) ) {

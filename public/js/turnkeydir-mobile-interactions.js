@@ -505,11 +505,11 @@ class TURNKEYDIRMobileEnhancements {
                     </div>
                 ` : ''}
 
-                ${business.working_hours ? `
+                ${(Array.isArray(business.hours_rows) ? business.hours_rows.length : business.working_hours) ? `
                     <div class="tkd-business-hours">
                         <h4><i class="fas fa-clock"></i> ${this.escapeHtml(tkdT('Business Hours'))}</h4>
                         <div class="tkd-hours-display">
-                            ${this.formatBusinessHours(business.working_hours)}
+                            ${this.formatBusinessHours(business.working_hours, business.hours_rows)}
                         </div>
                     </div>
                 ` : ''}
@@ -530,7 +530,28 @@ class TURNKEYDIRMobileEnhancements {
         `;
     }
     
-    formatBusinessHours(hoursData) {
+    formatBusinessHours(hoursData, rows) {
+        const dayNames = [tkdT('Mon'), tkdT('Tue'), tkdT('Wed'), tkdT('Thu'), tkdT('Fri'), tkdT('Sat'), tkdT('Sun')];
+
+        // Rows from the server (hours_rows: Monday first, { day: ISO day
+        // 1-7, hours: text ready to show }, days without hours left out),
+        // read the same way as the listing page. Responses without them
+        // use the stored value below.
+        if (Array.isArray(rows)) {
+            return rows.map((row) => {
+                const day = row ? parseInt(row.day, 10) : 0;
+                if (!(day >= 1 && day <= 7)) {
+                    return '';
+                }
+                return `
+                    <div class="tkd-hours-row">
+                        <span class="tkd-day">${this.escapeHtml(dayNames[day - 1])}</span>
+                        <span class="tkd-hours">${this.escapeHtml(row.hours)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
         if (typeof hoursData === 'string') {
             try {
                 hoursData = JSON.parse(hoursData);
@@ -539,9 +560,8 @@ class TURNKEYDIRMobileEnhancements {
             }
         }
 
-        if (typeof hoursData === 'object') {
+        if (hoursData && typeof hoursData === 'object') {
             const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-            const dayNames = [tkdT('Mon'), tkdT('Tue'), tkdT('Wed'), tkdT('Thu'), tkdT('Fri'), tkdT('Sat'), tkdT('Sun')];
 
             return days.map((day, index) => {
                 const hours = hoursData[day] || tkdT('Closed');

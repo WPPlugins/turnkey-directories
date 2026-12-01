@@ -33,7 +33,7 @@ class TURNKEYDIR_Activator {
      * check_database_upgrades() fast-paths when turnkeydir_db_version reaches it.
      * Bump this alongside any new upgrade-ladder step.
      */
-    const DB_VERSION = '3.0';
+    const DB_VERSION = '3.1';
 
     /**
      * Activation hook.
@@ -378,6 +378,9 @@ class TURNKEYDIR_Activator {
         if (class_exists('TURNKEYDIR_Listing_Image')) {
             TURNKEYDIR_Listing_Image::detect_tier_column();
         }
+        if (class_exists('TURNKEYDIR_Timezone')) {
+            TURNKEYDIR_Timezone::detect_column();
+        }
     }
 
     /**
@@ -654,7 +657,20 @@ class TURNKEYDIR_Activator {
                 'group' => 'coordinates',
                 'synonyms' => ['long', 'lng', 'x_coordinate']
             ],
-            
+            // The business's own IANA time zone (Outscraper's time_zone),
+            // for "open now" and the live Open/Closed badges. Stored only
+            // through TURNKEYDIR_Timezone::normalize(); existing sites get
+            // the column from the 3.1 step of the upgrade ladder.
+            [
+                'name' => 'time_zone',
+                'label' => __('Time Zone', 'turnkey-directories'),
+                'type' => 'VARCHAR(64)',
+                'null' => true,
+                'description' => __('The business\'s own time zone (for example America/Chicago), used for "open now"', 'turnkey-directories'),
+                'group' => 'coordinates',
+                'synonyms' => ['timezone', 'tz', 'time_zone_name', 'timezone_name', 'iana_timezone']
+            ],
+
             // Description & content
             [
                 'name' => 'about',
@@ -1713,6 +1729,73 @@ class TURNKEYDIR_Activator {
                 }
                 if (class_exists('TURNKEYDIR_Image_Migration')) {
                     TURNKEYDIR_Image_Migration::start();
+                }
+            }
+        }
+
+        // Version 3.1: the business's own time zone. New column time_zone
+        // (an IANA name such as America/Chicago, NULL = worked out from the
+        // state / country, see TURNKEYDIR_Timezone::for_listing()), read by
+        // "open now" and the live Open/Closed badges. Until it exists
+        // TURNKEYDIR_Timezone::has_column() is false and nothing reads or
+        // writes it. No cache purge here: adding the column changes no
+        // output, and maybe_upgrade_install() purges once per version.
+        // The ALTER waits at most 10 s for the table's metadata lock (the
+        // MySQL default is a year, and every later query on the table queues
+        // behind a waiting ALTER); a lock-wait timeout (error 1205) is not
+        // counted as a failure, so a busy site simply tries again later.
+        // Runs only after step 3.0 has completed.
+        // Pinned to the literal '3.1' (it was self::DB_VERSION when written).
+        if (version_compare($current_db_version, '3.1', '<')
+            && version_compare((string) get_option('turnkeydir_db_version', '1.0'), '3.0', '>=')) {
+            turnkeydir_debug_log('Upgrading database to version 3.1 - listing time zone');
+
+            $has_zone   = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$table_name} LIKE %s", 'time_zone'));
+            $zone_added = false;
+            if (!$has_zone && (int) get_option('turnkeydir_time_zone_column_failures', 0) < 3) {
+                $lock_wait = $wpdb->get_var('SELECT @@SESSION.lock_wait_timeout');
+                $wpdb->query('SET SESSION lock_wait_timeout = 10');
+                // No AFTER clause: lets MySQL 8.0.12+ / MariaDB 10.3+ add it instantly.
+                $wpdb->query("ALTER TABLE {$table_name} ADD COLUMN time_zone VARCHAR(64) DEFAULT NULL");
+                $alter_error = $wpdb->last_error;
+                if (is_numeric($lock_wait) && (int) $lock_wait > 0) {
+                    $wpdb->query($wpdb->prepare('SET SESSION lock_wait_timeout = %d', (int) $lock_wait));
+                }
+                $has_zone   = (bool) $wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$table_name} LIKE %s", 'time_zone'));
+                $zone_added = $has_zone;
+                if (!$has_zone) {
+                    if (false !== stripos((string) $alter_error, 'lock wait timeout')) {
+                        // Error 1205: another query held the table. Not a
+                        // failure of the ALTER itself; retried later.
+                        turnkeydir_debug_log('time_zone column ALTER timed out waiting for a table lock; will retry', $alter_error);
+                    } else {
+                        $turnkeydir_zone_failures = (int) get_option('turnkeydir_time_zone_column_failures', 0) + 1;
+                        update_option('turnkeydir_time_zone_column_failures', $turnkeydir_zone_failures, false);
+                        turnkeydir_debug_log("time_zone column ALTER failed (attempt {$turnkeydir_zone_failures}/3)", $alter_error);
+                        if (class_exists('TURNKEYDIR_Migrator')) {
+                            TURNKEYDIR_Migrator::log('3.0', '3.1', 'failure', "time_zone column ALTER failed (attempt {$turnkeydir_zone_failures}/3): " . substr((string) $alter_error, 0, 200));
+                        }
+                    }
+                }
+            }
+            if (class_exists('TURNKEYDIR_Timezone')) {
+                TURNKEYDIR_Timezone::detect_column();
+            }
+
+            // Without the column (the ALTER failed three times) listings
+            // keep using the time zone worked out from their state/country.
+            if ($has_zone || (int) get_option('turnkeydir_time_zone_column_failures', 0) >= 3) {
+                update_option('turnkeydir_db_version', '3.1');
+                turnkeydir_debug_log('Successfully upgraded database to version 3.1');
+                if (class_exists('TURNKEYDIR_Migrator')) {
+                    if ($zone_added) {
+                        $column_note = 'Added the time_zone column.';
+                    } elseif ($has_zone) {
+                        $column_note = 'The time_zone column was already there.';
+                    } else {
+                        $column_note = 'The time_zone column could not be added; listings use the time zone of their state or country.';
+                    }
+                    TURNKEYDIR_Migrator::log('3.0', '3.1', 'success', $column_note);
                 }
             }
         }

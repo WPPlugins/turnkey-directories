@@ -857,8 +857,11 @@ echo '<script type="application/ld+json">' . wp_json_encode( $state_place, JSON_
                     // card's distance block is skipped below.
 
                     // Open/closed status and today's hours come from the
-                    // row's stored working hours; an unreadable value hides
-                    // the status card instead of guessing.
+                    // row's stored working hours, read in the business's own
+                    // time zone; an unreadable value hides the status card
+                    // instead of guessing. When only today's hours are unknown
+                    // the card is printed hidden and turnkeydir-live-hours.js
+                    // shows it once the business's day has hours.
                     $hours_raw = '';
                     foreach (array('working_hours', 'business_hours', 'store_hours') as $hours_field) {
                         if (!empty($business->{$hours_field})) {
@@ -866,7 +869,18 @@ echo '<script type="application/ld+json">' . wp_json_encode( $state_place, JSON_
                             break;
                         }
                     }
-                    $hours_today = turnkeydir_state_business_hours_today($hours_raw);
+                    $h = turnkeydir_listing_hours_state($business, $hours_raw);
+                    $hours_open = true === $h['status']['is_open'];
+                    $hours_unknown = null === $h['status']['is_open'];
+                    // Today's label, worded as turnkeydir_state_business_hours_today()
+                    // does: the hours, or "Open 24 hours" / "Closed today".
+                    $hours_label = '';
+                    if (!$hours_unknown) {
+                        $hours_label = (string) $h['status']['today'];
+                        if ('' === $h['status']['opens_at']) {
+                            $hours_label = $hours_open ? __('Open 24 hours', 'turnkey-directories') : __('Closed today', 'turnkey-directories');
+                        }
+                    }
                 ?>
                 
                 <article class="tkd-top-rated-card">
@@ -935,19 +949,27 @@ echo '<script type="application/ld+json">' . wp_json_encode( $state_place, JSON_
                             </div>
                         </div>
                         
-                        <?php /* Status Grid: only cards with real data render */ ?>
-                        <?php if ($hours_today['is_open'] !== null || $real_distance): ?>
-                        <div class="tkd-status-grid">
-                            <?php if ($hours_today['is_open'] !== null): ?>
-                            <div class="tkd-status-card hours-status-card">
+                        <?php /* Status Grid: only cards with real data render.
+                           While today's hours are unknown the hours card is hidden; with no
+                           distance card next to it the whole grid is hidden instead, so no
+                           empty box shows. The live-hours script shows them again. */ ?>
+                        <?php if ($h['has'] || $real_distance): ?>
+                        <div class="tkd-status-grid"<?php if ($hours_unknown && $h['has'] && !$real_distance): ?> style="display: none !important;" data-tkd-display=""<?php endif; ?>>
+                            <?php if ($h['has']): ?>
+                            <div class="tkd-status-card hours-status-card"<?php
+                                turnkeydir_live_hours_attrs($h['live'], array(
+                                    'icons'   => array('open', 'closed'),
+                                    'labels'  => array(__('OPEN', 'turnkey-directories'), __('CLOSED', 'turnkey-directories')),
+                                    'display' => ($hours_unknown && $real_distance) ? '' : null,
+                                    'hide'    => $real_distance ? null : '.tkd-status-grid',
+                                ));
+                            ?><?php if ($hours_unknown && $real_distance): ?> style="display: none !important;"<?php endif; ?>>
                                 <div class="tkd-status-icon">
-                                    <i class="fas fa-circle <?php echo esc_attr( $hours_today['is_open'] ? 'open' : 'closed' ); ?>"></i>
+                                    <i class="fas fa-circle <?php echo esc_attr( $hours_open ? 'open' : 'closed' ); ?>"></i>
                                 </div>
                                 <div class="tkd-status-content">
-                                    <span class="tkd-status-label"><?php echo $hours_today['is_open'] ? esc_html__('OPEN', 'turnkey-directories') : esc_html__('CLOSED', 'turnkey-directories'); ?></span>
-                                    <?php if (!empty($hours_today['label'])): ?>
-                                    <span class="tkd-status-details"><?php echo esc_html($hours_today['label']); ?></span>
-                                    <?php endif; ?>
+                                    <span class="tkd-status-label" data-tkd-label><?php echo $hours_open ? esc_html__('OPEN', 'turnkey-directories') : esc_html__('CLOSED', 'turnkey-directories'); ?></span>
+                                    <span class="tkd-status-details" data-tkd-today="%s" data-tkd-today-alt="<?php echo esc_attr( wp_json_encode( array( __('Open 24 hours', 'turnkey-directories'), __('Closed today', 'turnkey-directories') ) ) ); ?>"><?php echo esc_html($hours_label); ?></span>
                                 </div>
                             </div>
                             <?php endif; ?>
@@ -1295,6 +1317,11 @@ wp_add_inline_script( 'turnkeydir-dynamic-state', 'var TURNKEYDIR_StatePage = ' 
     'businessCount' => intval( $total_count ),
     'citiesCount'   => intval( $cities_count ),
 ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
+// 3.1.9: keeps the cards' Open/Closed status right on cached pages
+// (TURNKEYDIR_Public enqueues it too; a second call changes nothing).
+if ( function_exists( 'turnkeydir_enqueue_live_hours' ) ) {
+    turnkeydir_enqueue_live_hours();
+}
 ?>
 
 <?php turnkeydir_get_footer(); ?> 

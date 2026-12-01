@@ -583,123 +583,23 @@ class TURNKEYDIR_Listing {
     
     /**
      * Parse business hours into schema.org format
-     * 
+     *
+     * Reads every stored format through the shared hours reader
+     * (TURNKEYDIR_Hours::schema_opening_hours()): "Mo 08:00-17:00", one
+     * entry per range, open 24 hours as 00:00-23:59, a range past midnight
+     * split at midnight, closed and unknown days left out.
+     *
      * @param string $working_hours JSON string or formatted hours
-     * @return array Array of opening hours in schema format
+     * @return array Array of opening hours in schema format (empty: no openingHours)
      */
     private static function parse_opening_hours($working_hours) {
-        $opening_hours = [];
-        
-        // Try to decode as JSON first
-        $hours_array = json_decode($working_hours, true);
-        
-        if (!is_array($hours_array)) {
-            // Clean up the string and try again
-            $cleaned = str_replace(['\\"', '\"', '\\'], ['"', '"', ''], $working_hours);
-            $cleaned = stripslashes($cleaned);
-            $hours_array = json_decode($cleaned, true);
-            
-            if (!is_array($hours_array)) {
-                // Last resort: regex parsing
-                $hours_array = [];
-                if (preg_match_all('/"?(\w+)"?\s*:\s*"?([^",}]+)"?/i', $working_hours, $matches, PREG_SET_ORDER)) {
-                    foreach ($matches as $match) {
-                        $hours_array[$match[1]] = trim($match[2], '"\'');
-                    }
-                }
-            }
+        if (is_array($working_hours) || is_object($working_hours)) {
+            $working_hours = wp_json_encode($working_hours);
         }
-        
-        if (!is_array($hours_array)) {
+        if (!is_scalar($working_hours) || !class_exists('TURNKEYDIR_Hours')) {
             return [];
         }
-        
-        // Map days to schema.org format
-        $day_mapping = [
-            'monday' => 'Mo',
-            'tuesday' => 'Tu', 
-            'wednesday' => 'We',
-            'thursday' => 'Th',
-            'friday' => 'Fr',
-            'saturday' => 'Sa',
-            'sunday' => 'Su'
-        ];
-        
-        foreach ($hours_array as $day => $hours) {
-            // Clean up day name
-            $clean_day = '';
-            if (preg_match('/^(mon|tues|wednes|thurs|fri|satur|sun)/i', $day, $matches)) {
-                $day_start = strtolower($matches[1]);
-                $day_full_mapping = [
-                    'mon' => 'monday',
-                    'tues' => 'tuesday', 
-                    'wednes' => 'wednesday',
-                    'thurs' => 'thursday',
-                    'fri' => 'friday',
-                    'satur' => 'saturday',
-                    'sun' => 'sunday'
-                ];
-                
-                if (isset($day_full_mapping[$day_start])) {
-                    $clean_day = $day_full_mapping[$day_start];
-                }
-            }
-            
-            if (empty($clean_day) || !isset($day_mapping[$clean_day])) {
-                continue;
-            }
-            
-            // Handle structured format from portal: {"open":"09:00","close":"17:00"}
-            if (is_array($hours)) {
-                if (isset($hours['open']) && isset($hours['close'])
-                    && $hours['open'] !== '' && $hours['close'] !== '') {
-                    $opening_hours[] = $day_mapping[$clean_day] . ' ' . $hours['open'] . '-' . $hours['close'];
-                }
-                continue;
-            }
-
-            // Skip if closed
-            if (empty($hours) || strtolower($hours) === 'closed') {
-                continue;
-            }
-            
-            // Handle 24/7
-            if (stripos($hours, '24') !== false) {
-                $opening_hours[] = $day_mapping[$clean_day] . ' 00:00-23:59';
-                continue;
-            }
-            
-            // Parse regular hours (e.g., "9AM-5PM")
-            if (preg_match('/(\d+)(:?\d+)?\s*(AM|PM)?\s*-\s*(\d+)(:?\d+)?\s*(AM|PM)?/i', $hours, $matches)) {
-                $open_hour = intval($matches[1]);
-                $open_minute = isset($matches[2]) ? intval(ltrim($matches[2], ':')) : 0;
-                $open_ampm = isset($matches[3]) ? strtoupper($matches[3]) : 'AM';
-                
-                $close_hour = intval($matches[4]);  
-                $close_minute = isset($matches[5]) ? intval(ltrim($matches[5], ':')) : 0;
-                $close_ampm = isset($matches[6]) ? strtoupper($matches[6]) : 'PM';
-                
-                // Convert to 24-hour format
-                if ($open_ampm === 'PM' && $open_hour < 12) {
-                    $open_hour += 12;
-                } elseif ($open_ampm === 'AM' && $open_hour === 12) {
-                    $open_hour = 0;
-                }
-                
-                if ($close_ampm === 'PM' && $close_hour < 12) {
-                    $close_hour += 12;
-                } elseif ($close_ampm === 'AM' && $close_hour === 12) {
-                    $close_hour = 0;
-                }
-                
-                $open_time = sprintf('%02d:%02d', $open_hour, $open_minute);
-                $close_time = sprintf('%02d:%02d', $close_hour, $close_minute);
-                
-                $opening_hours[] = $day_mapping[$clean_day] . ' ' . $open_time . '-' . $close_time;
-            }
-        }
-        
-        return $opening_hours;
+        return TURNKEYDIR_Hours::schema_opening_hours((string) $working_hours);
     }
     
     /**

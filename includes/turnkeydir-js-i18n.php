@@ -285,6 +285,12 @@ function turnkeydir_js_i18n_strings() {
 		// Strings from turnkeydir-mobile-business-listing.js.
 		'Business Image' => __( 'Business Image', 'turnkey-directories' ),
 		'Load More Reviews' => __( 'Load More Reviews', 'turnkey-directories' ),
+
+		// Strings from turnkeydir-live-hours.js (it also uses 'Open', 'Closed',
+		// 'Unknown' and 'closes %s', listed above for turnkeydir-niche-page.js).
+		'Open 24 hours' => __( 'Open 24 hours', 'turnkey-directories' ),
+		/* translators: %s: today's opening hours, e.g. "9:00 AM - 5:00 PM". */
+		'Today: %s' => __( 'Today: %s', 'turnkey-directories' ),
 	);
 }
 

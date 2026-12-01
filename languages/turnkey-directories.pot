@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: TurnKey Directories 3.1.8\n"
+"Project-Id-Version: TurnKey Directories 3.1.10\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/turnkey-directories\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-12T17:17:04+00:00\n"
+"POT-Creation-Date: 2026-12-01T14:30:28+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: turnkey-directories\n"
@@ -228,37 +228,37 @@ msgid "Revert this field to its original value?"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:295
-#: admin/partials/edit-listing.php:463
+#: admin/partials/edit-listing.php:436
 msgid "Owner image"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:296
-#: admin/partials/edit-listing.php:464
-#: admin/partials/edit-listing.php:584
+#: admin/partials/edit-listing.php:437
+#: admin/partials/edit-listing.php:557
 #: admin/partials/tabs/listings.php:173
 msgid "Street view"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:297
-#: admin/partials/edit-listing.php:465
-#: admin/partials/edit-listing.php:602
-#: admin/partials/edit-listing.php:606
+#: admin/partials/edit-listing.php:438
+#: admin/partials/edit-listing.php:575
+#: admin/partials/edit-listing.php:579
 #: admin/partials/tabs/listings.php:174
 msgid "Imported photo"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:298
-#: admin/partials/edit-listing.php:466
+#: admin/partials/edit-listing.php:439
 msgid "Placeholder"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:302
-#: admin/partials/edit-listing.php:481
+#: admin/partials/edit-listing.php:454
 msgid "Street view (picture not ready yet)"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:303
-#: admin/partials/edit-listing.php:482
+#: admin/partials/edit-listing.php:455
 msgid "Street view (no picture until Mapillary is set up)"
 msgstr ""
 
@@ -267,7 +267,7 @@ msgid "Remove the custom image? The listing shows its street-view photo, importe
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:306
-#: includes/class-turnkeydir-listing-image.php:805
+#: includes/class-turnkeydir-listing-image.php:816
 msgid "The image could not be removed."
 msgstr ""
 
@@ -281,37 +281,37 @@ msgid "Mapillary could not be reached. Try again later."
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:310
-#: public/templates/single-listing.php:217
+#: public/templates/single-listing.php:162
 msgid "Monday"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:311
-#: public/templates/single-listing.php:218
+#: public/templates/single-listing.php:163
 msgid "Tuesday"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:312
-#: public/templates/single-listing.php:219
+#: public/templates/single-listing.php:164
 msgid "Wednesday"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:313
-#: public/templates/single-listing.php:220
+#: public/templates/single-listing.php:165
 msgid "Thursday"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:314
-#: public/templates/single-listing.php:221
+#: public/templates/single-listing.php:166
 msgid "Friday"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:315
-#: public/templates/single-listing.php:222
+#: public/templates/single-listing.php:167
 msgid "Saturday"
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:316
-#: public/templates/single-listing.php:223
+#: public/templates/single-listing.php:168
 msgid "Sunday"
 msgstr ""
 
@@ -430,8 +430,8 @@ msgstr ""
 #: includes/class-turnkeydir-listing-editor.php:109
 #: includes/class-turnkeydir-listing-editor.php:926
 #: includes/class-turnkeydir-listing-editor.php:961
-#: includes/class-turnkeydir-mapillary-api.php:4304
-#: includes/class-turnkeydir-mapillary-api.php:4332
+#: includes/class-turnkeydir-mapillary-api.php:4367
+#: includes/class-turnkeydir-mapillary-api.php:4395
 msgid "Permission denied."
 msgstr ""
 
@@ -468,7 +468,7 @@ msgid "No file uploaded."
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:841
-#: includes/turnkeydir-js-i18n.php:340
+#: includes/turnkeydir-js-i18n.php:346
 msgid "Invalid file type. Supported: JPEG, PNG, GIF, WebP, HEIC, AVIF, BMP, TIFF."
 msgstr ""
 
@@ -737,12 +737,18 @@ msgstr ""
 #: admin/partials/wizard-google.php:219
 #: admin/partials/wizard-google.php:304
 #: includes/turnkeydir-js-i18n.php:139
-#: includes/turnkeydir-js-i18n.php:404
-#: public/templates/dynamic-city.php:1362
-#: public/templates/modern-niche.php:1119
-#: public/templates/single-listing.php:685
-#: public/templates/single-listing.php:1351
-#: public/templates/single-listing.php:1544
+#: includes/turnkeydir-js-i18n.php:410
+#: public/templates/dynamic-city.php:1382
+#: public/templates/dynamic-city.php:1387
+#: public/templates/modern-niche.php:1130
+#: public/templates/modern-niche.php:1135
+#: public/templates/single-listing.php:659
+#: public/templates/single-listing.php:665
+#: public/templates/single-listing.php:1328
+#: public/templates/single-listing.php:1333
+#: public/templates/single-listing.php:1531
+#: public/templates/single-listing.php:1536
+#: public/templates/single-listing.php:1541
 msgid "Open"
 msgstr ""
 
@@ -904,7 +910,7 @@ msgid "Business Name, Business Category, Country, State/Province, and City are r
 msgstr ""
 
 #: admin/partials/add-listing.php:251
-#: admin/partials/edit-listing.php:693
+#: admin/partials/edit-listing.php:666
 #: admin/partials/tabs/analytics.php:222
 msgid "Cancel"
 msgstr ""
@@ -994,8 +1000,8 @@ msgstr ""
 
 #: admin/partials/edit-listing.php:225
 #: includes/class-turnkeydir-niche-page-manager.php:452
-#: public/templates/dynamic-city.php:940
-#: public/templates/modern-niche.php:777
+#: public/templates/dynamic-city.php:937
+#: public/templates/modern-niche.php:782
 msgid "Search"
 msgstr ""
 
@@ -1003,93 +1009,93 @@ msgstr ""
 msgid "Click on the map to set the location or drag the marker. Coordinates update automatically."
 msgstr ""
 
-#: admin/partials/edit-listing.php:425
+#: admin/partials/edit-listing.php:398
 msgid "Preview"
 msgstr ""
 
-#: admin/partials/edit-listing.php:493
+#: admin/partials/edit-listing.php:466
 msgid "Featured Image"
 msgstr ""
 
-#: admin/partials/edit-listing.php:507
+#: admin/partials/edit-listing.php:480
 msgid "Shown now"
 msgstr ""
 
-#: admin/partials/edit-listing.php:511
+#: admin/partials/edit-listing.php:484
 msgid "Your own image is shown first, then the street-view photo, then the imported photo."
 msgstr ""
 
-#: admin/partials/edit-listing.php:513
+#: admin/partials/edit-listing.php:486
 msgid "Your image"
 msgstr ""
 
 #. translators: %s: "click to browse" wrapped in <strong> tags
-#: admin/partials/edit-listing.php:520
+#: admin/partials/edit-listing.php:493
 #, php-format
 msgid "Drag & drop or %s"
 msgstr ""
 
-#: admin/partials/edit-listing.php:521
+#: admin/partials/edit-listing.php:494
 msgid "click to browse"
 msgstr ""
 
-#: admin/partials/edit-listing.php:527
+#: admin/partials/edit-listing.php:500
 msgid "JPEG, PNG, GIF, WebP, HEIC, AVIF, BMP, TIFF - Max 50MB"
 msgstr ""
 
-#: admin/partials/edit-listing.php:543
+#: admin/partials/edit-listing.php:516
 msgid "Selected image preview"
 msgstr ""
 
-#: admin/partials/edit-listing.php:548
+#: admin/partials/edit-listing.php:521
 msgid "Remove"
 msgstr ""
 
-#: admin/partials/edit-listing.php:566
+#: admin/partials/edit-listing.php:539
 msgid "Or paste image URL"
 msgstr ""
 
-#: admin/partials/edit-listing.php:574
+#: admin/partials/edit-listing.php:547
 msgid "A pasted link is used after you save."
 msgstr ""
 
-#: admin/partials/edit-listing.php:580
+#: admin/partials/edit-listing.php:553
 msgid "Remove custom image"
 msgstr ""
 
-#: admin/partials/edit-listing.php:592
+#: admin/partials/edit-listing.php:565
 msgid "Look up now"
 msgstr ""
 
-#: admin/partials/edit-listing.php:595
-#: includes/class-turnkeydir-mapillary-api.php:4264
-#: includes/class-turnkeydir-mapillary-api.php:4287
-#: includes/class-turnkeydir-mapillary-api.php:4391
-#: includes/class-turnkeydir-mapillary-api.php:4495
+#: admin/partials/edit-listing.php:568
+#: includes/class-turnkeydir-mapillary-api.php:4327
+#: includes/class-turnkeydir-mapillary-api.php:4350
+#: includes/class-turnkeydir-mapillary-api.php:4454
+#: includes/class-turnkeydir-mapillary-api.php:4558
 msgid "Open Mapillary settings"
 msgstr ""
 
-#: admin/partials/edit-listing.php:599
+#: admin/partials/edit-listing.php:572
 msgid "Uses the saved map location. Found photos are shown when the listing has no image of its own."
 msgstr ""
 
-#: admin/partials/edit-listing.php:608
+#: admin/partials/edit-listing.php:581
 msgid "From your imported data. It can't be changed here; it is shown when there is no other image."
 msgstr ""
 
-#: admin/partials/edit-listing.php:611
+#: admin/partials/edit-listing.php:584
 msgid "No imported photo."
 msgstr ""
 
-#: admin/partials/edit-listing.php:621
+#: admin/partials/edit-listing.php:594
 msgid "Listing Info"
 msgstr ""
 
-#: admin/partials/edit-listing.php:626
+#: admin/partials/edit-listing.php:599
 msgid "Listing ID"
 msgstr ""
 
-#: admin/partials/edit-listing.php:630
+#: admin/partials/edit-listing.php:603
 #: admin/partials/health.php:293
 #: admin/partials/security-logs.php:169
 #: admin/partials/tabs/listings.php:152
@@ -1098,81 +1104,81 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: admin/partials/edit-listing.php:632
+#: admin/partials/edit-listing.php:605
 #: admin/partials/tabs/listings.php:85
 #: admin/partials/tabs/listings.php:155
-#: includes/class-turnkeydir-activator.php:968
-#: includes/turnkeydir-js-i18n.php:364
+#: includes/class-turnkeydir-activator.php:984
+#: includes/turnkeydir-js-i18n.php:370
 msgid "Edited"
 msgstr ""
 
 #. translators: listing status badge: the listing has not been edited
-#: admin/partials/edit-listing.php:634
+#: admin/partials/edit-listing.php:607
 #: admin/partials/tabs/listings.php:156
-#: includes/turnkeydir-js-i18n.php:366
+#: includes/turnkeydir-js-i18n.php:372
 msgid "Default"
 msgstr ""
 
-#: admin/partials/edit-listing.php:638
+#: admin/partials/edit-listing.php:611
 msgid "Overrides"
 msgstr ""
 
-#: admin/partials/edit-listing.php:639
+#: admin/partials/edit-listing.php:612
 msgid "fields"
 msgstr ""
 
-#: admin/partials/edit-listing.php:644
+#: admin/partials/edit-listing.php:617
 #: admin/partials/tabs/listings.php:157
-#: includes/class-turnkeydir-activator.php:822
+#: includes/class-turnkeydir-activator.php:838
 #: includes/class-turnkeydir-listing-editor.php:727
 #: includes/turnkeydir-js-i18n.php:171
-#: public/templates/dynamic-city.php:789
-#: public/templates/dynamic-city.php:1354
+#: public/templates/dynamic-city.php:786
+#: public/templates/dynamic-city.php:1373
 #: public/templates/dynamic-state.php:715
-#: public/templates/modern-niche.php:1180
-#: public/templates/single-listing.php:726
-#: public/templates/single-listing.php:1530
+#: public/templates/modern-niche.php:1196
+#: public/templates/single-listing.php:698
+#: public/templates/single-listing.php:1513
 msgid "Claimed"
 msgstr ""
 
-#: admin/partials/edit-listing.php:652
+#: admin/partials/edit-listing.php:625
 #: admin/partials/tabs/listings.php:158
-#: includes/class-turnkeydir-activator.php:832
+#: includes/class-turnkeydir-activator.php:848
 #: includes/class-turnkeydir-listing-editor.php:733
 #: includes/turnkeydir-js-i18n.php:169
-#: public/templates/dynamic-city.php:1347
-#: public/templates/modern-niche.php:1170
-#: public/templates/single-listing.php:733
-#: public/templates/single-listing.php:1183
-#: public/templates/single-listing.php:1186
-#: public/templates/single-listing.php:1551
+#: public/templates/dynamic-city.php:1366
+#: public/templates/modern-niche.php:1186
+#: public/templates/single-listing.php:705
+#: public/templates/single-listing.php:1156
+#: public/templates/single-listing.php:1159
+#: public/templates/single-listing.php:1549
 msgid "Sponsored"
 msgstr ""
 
-#: admin/partials/edit-listing.php:660
+#: admin/partials/edit-listing.php:633
 #: admin/partials/tabs/listings.php:159
-#: includes/class-turnkeydir-activator.php:842
+#: includes/class-turnkeydir-activator.php:858
 #: includes/class-turnkeydir-listing-editor.php:739
 #: includes/turnkeydir-js-i18n.php:170
 #: public/templates/dynamic-country.php:399
-#: public/templates/modern-niche.php:1175
-#: public/templates/single-listing.php:740
+#: public/templates/modern-niche.php:1191
+#: public/templates/single-listing.php:712
 msgid "Verified"
 msgstr ""
 
-#: admin/partials/edit-listing.php:668
+#: admin/partials/edit-listing.php:641
 #: admin/partials/tabs/listings.php:160
-#: includes/class-turnkeydir-activator.php:852
+#: includes/class-turnkeydir-activator.php:868
 #: includes/class-turnkeydir-listing-editor.php:745
 msgid "Priority Boost"
 msgstr ""
 
-#: admin/partials/edit-listing.php:687
+#: admin/partials/edit-listing.php:660
 msgid "Unsaved changes"
 msgstr ""
 
-#: admin/partials/edit-listing.php:697
-#: includes/turnkeydir-js-i18n.php:301
+#: admin/partials/edit-listing.php:670
+#: includes/turnkeydir-js-i18n.php:307
 msgid "Save Changes"
 msgstr ""
 
@@ -1322,12 +1328,12 @@ msgstr ""
 #: admin/partials/health.php:222
 #: admin/partials/wizard-google.php:201
 #: admin/partials/wizard-google.php:291
-#: includes/turnkeydir-js-i18n.php:407
+#: includes/turnkeydir-js-i18n.php:413
 msgid "Pending"
 msgstr ""
 
 #: admin/partials/health.php:223
-#: includes/class-turnkeydir-activator.php:661
+#: includes/class-turnkeydir-activator.php:677
 #: includes/class-turnkeydir-listing-editor.php:622
 #: includes/turnkeydir-js-i18n.php:153
 msgid "Description"
@@ -1578,7 +1584,7 @@ msgstr ""
 
 #: admin/partials/security-logs.php:284
 #: includes/turnkeydir-js-i18n.php:259
-#: includes/turnkeydir-js-i18n.php:367
+#: includes/turnkeydir-js-i18n.php:373
 msgid "View"
 msgstr ""
 
@@ -1663,7 +1669,7 @@ msgstr ""
 #: admin/partials/tabs/analytics.php:147
 #: admin/partials/tabs/analytics.php:175
 #: admin/partials/wizard-mapillary.php:111
-#: includes/turnkeydir-js-i18n.php:329
+#: includes/turnkeydir-js-i18n.php:335
 msgid "Save & Continue"
 msgstr ""
 
@@ -1745,12 +1751,12 @@ msgid "Click the button below to pull your first analytics data from Google. Thi
 msgstr ""
 
 #: admin/partials/tabs/analytics.php:262
-#: includes/turnkeydir-js-i18n.php:304
+#: includes/turnkeydir-js-i18n.php:310
 msgid "Sessions"
 msgstr ""
 
 #: admin/partials/tabs/analytics.php:272
-#: includes/turnkeydir-js-i18n.php:305
+#: includes/turnkeydir-js-i18n.php:311
 msgid "Pageviews"
 msgstr ""
 
@@ -1759,7 +1765,7 @@ msgid "Bounce Rate"
 msgstr ""
 
 #: admin/partials/tabs/analytics.php:292
-#: includes/turnkeydir-js-i18n.php:307
+#: includes/turnkeydir-js-i18n.php:313
 msgid "Search Clicks"
 msgstr ""
 
@@ -1768,7 +1774,7 @@ msgid "Avg CTR"
 msgstr ""
 
 #: admin/partials/tabs/analytics.php:322
-#: includes/turnkeydir-js-i18n.php:309
+#: includes/turnkeydir-js-i18n.php:315
 msgid "Avg Position"
 msgstr ""
 
@@ -1905,7 +1911,7 @@ msgstr ""
 
 #: admin/partials/tabs/compatibility.php:100
 #: includes/turnkeydir-js-i18n.php:138
-#: includes/turnkeydir-js-i18n.php:397
+#: includes/turnkeydir-js-i18n.php:403
 msgid "Unknown"
 msgstr ""
 
@@ -2021,7 +2027,7 @@ msgid "Delete Selected"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:118
-#: public/templates/modern-niche.php:522
+#: public/templates/modern-niche.php:527
 msgid "Filters"
 msgstr ""
 
@@ -2040,21 +2046,21 @@ msgid "All"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:134
-#: includes/class-turnkeydir-activator.php:563
+#: includes/class-turnkeydir-activator.php:566
 #: includes/class-turnkeydir-listing-editor.php:568
-#: public/templates/modern-niche.php:658
+#: public/templates/modern-niche.php:663
 msgid "Country"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:140
-#: public/templates/modern-niche.php:662
+#: public/templates/modern-niche.php:667
 msgid "State"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:146
-#: includes/class-turnkeydir-activator.php:581
+#: includes/class-turnkeydir-activator.php:584
 #: includes/class-turnkeydir-listing-editor.php:580
-#: public/templates/modern-niche.php:666
+#: public/templates/modern-niche.php:671
 msgid "City"
 msgstr ""
 
@@ -2072,12 +2078,12 @@ msgid "An image chosen by you or by the business owner"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:173
-#: includes/turnkeydir-js-i18n.php:357
+#: includes/turnkeydir-js-i18n.php:363
 msgid "Street-view photo"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:174
-#: includes/turnkeydir-js-i18n.php:358
+#: includes/turnkeydir-js-i18n.php:364
 msgid "Photo from imported data"
 msgstr ""
 
@@ -2094,7 +2100,7 @@ msgid "No map location, so no street-view photo can be found"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:181
-#: public/templates/modern-niche.php:612
+#: public/templates/modern-niche.php:617
 msgid "Apply Filters"
 msgstr ""
 
@@ -2111,18 +2117,18 @@ msgid "Back to the default order"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:202
-#: public/templates/single-listing.php:953
+#: public/templates/single-listing.php:926
 msgid "Business"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:228
-#: public/templates/modern-niche.php:1368
+#: public/templates/modern-niche.php:1384
 #: public/templates/sitemap-html.php:217
 msgid "Go to page:"
 msgstr ""
 
 #: admin/partials/tabs/listings.php:232
-#: public/templates/modern-niche.php:1378
+#: public/templates/modern-niche.php:1394
 #: public/templates/sitemap-html.php:224
 msgid "Go"
 msgstr ""
@@ -2310,7 +2316,7 @@ msgstr ""
 #. translators: %s: error message from the last Google API call
 #. translators: %s: the street-view search's last error (in English): Mapillary's message, e.g. "Service Unavailable (HTTP 503, code 2)", or a connection error
 #: admin/partials/tabs/settings.php:326
-#: includes/class-turnkeydir-mapillary-api.php:4239
+#: includes/class-turnkeydir-mapillary-api.php:4302
 #, php-format
 msgid "Last error: %s"
 msgstr ""
@@ -2853,7 +2859,7 @@ msgid "Enable Google APIs"
 msgstr ""
 
 #: admin/partials/wizard-google.php:132
-#: includes/turnkeydir-js-i18n.php:408
+#: includes/turnkeydir-js-i18n.php:414
 msgid "Current"
 msgstr ""
 
@@ -2892,8 +2898,8 @@ msgstr ""
 
 #: admin/partials/wizard-google.php:226
 #: admin/partials/wizard-google.php:231
-#: public/templates/dynamic-city.php:1680
-#: public/templates/modern-niche.php:1357
+#: public/templates/dynamic-city.php:1700
+#: public/templates/modern-niche.php:1373
 #: public/templates/sitemap-html.php:206
 msgid "Next"
 msgstr ""
@@ -3234,7 +3240,7 @@ msgid "Skip"
 msgstr ""
 
 #: admin/partials/wizard-section-cards.php:25
-#: includes/turnkeydir-js-i18n.php:409
+#: includes/turnkeydir-js-i18n.php:415
 msgid "Done"
 msgstr ""
 
@@ -3364,372 +3370,380 @@ msgstr ""
 msgid "Skip Setup"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:545
+#: includes/class-turnkeydir-activator.php:548
 #: includes/class-turnkeydir-listing-editor.php:556
 msgid "Business Name"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:548
+#: includes/class-turnkeydir-activator.php:551
 msgid "Name of the business"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:554
+#: includes/class-turnkeydir-activator.php:557
 msgid "Business Category/Niche"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:557
+#: includes/class-turnkeydir-activator.php:560
 msgid "Category or niche of the business"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:566
+#: includes/class-turnkeydir-activator.php:569
 msgid "Country location"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:572
+#: includes/class-turnkeydir-activator.php:575
 #: includes/class-turnkeydir-listing-editor.php:574
 msgid "State/Province"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:575
+#: includes/class-turnkeydir-activator.php:578
 msgid "State/province/region"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:584
+#: includes/class-turnkeydir-activator.php:587
 msgid "City/town"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:592
+#: includes/class-turnkeydir-activator.php:595
 #: includes/class-turnkeydir-listing-editor.php:588
 msgid "Street Address"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:595
+#: includes/class-turnkeydir-activator.php:598
 msgid "Street address"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:601
+#: includes/class-turnkeydir-activator.php:604
 msgid "Postal/ZIP Code"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:604
+#: includes/class-turnkeydir-activator.php:607
 msgid "Postal/ZIP code"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:612
+#: includes/class-turnkeydir-activator.php:615
 #: includes/class-turnkeydir-listing-editor.php:602
 msgid "Phone Number"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:615
+#: includes/class-turnkeydir-activator.php:618
 msgid "Primary phone number"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:621
+#: includes/class-turnkeydir-activator.php:624
 #: includes/class-turnkeydir-listing-editor.php:608
 msgid "Email Address"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:624
+#: includes/class-turnkeydir-activator.php:627
 msgid "Primary email address"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:630
+#: includes/class-turnkeydir-activator.php:633
 #: includes/class-turnkeydir-listing-editor.php:614
 #: includes/turnkeydir-js-i18n.php:151
-#: public/templates/dynamic-city.php:1170
-#: public/templates/dynamic-city.php:1177
-#: public/templates/dynamic-city.php:1583
-#: public/templates/dynamic-city.php:1589
-#: public/templates/dynamic-state.php:992
-#: public/templates/single-listing.php:1040
-#: public/templates/single-listing.php:1045
-#: public/templates/single-listing.php:1511
+#: public/templates/dynamic-city.php:1185
+#: public/templates/dynamic-city.php:1192
+#: public/templates/dynamic-city.php:1603
+#: public/templates/dynamic-city.php:1609
+#: public/templates/dynamic-state.php:1014
+#: public/templates/single-listing.php:1013
+#: public/templates/single-listing.php:1018
+#: public/templates/single-listing.php:1494
 msgid "Website"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:633
+#: includes/class-turnkeydir-activator.php:636
 msgid "Website URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:641
+#: includes/class-turnkeydir-activator.php:644
 #: includes/class-turnkeydir-listing-editor.php:661
 msgid "Latitude"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:644
+#: includes/class-turnkeydir-activator.php:647
 msgid "Geographic latitude"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:650
+#: includes/class-turnkeydir-activator.php:653
 #: includes/class-turnkeydir-listing-editor.php:668
 msgid "Longitude"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:653
+#: includes/class-turnkeydir-activator.php:656
 msgid "Geographic longitude"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:664
+#: includes/class-turnkeydir-activator.php:666
+msgid "Time Zone"
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:669
+msgid "The business's own time zone (for example America/Chicago), used for \"open now\""
+msgstr ""
+
+#: includes/class-turnkeydir-activator.php:680
 msgid "Business description"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:670
+#: includes/class-turnkeydir-activator.php:686
 msgid "Featured Image URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:673
+#: includes/class-turnkeydir-activator.php:689
 msgid "Street-view photo (Mapillary, found automatically)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:689
+#: includes/class-turnkeydir-activator.php:705
 msgid "Photo URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:692
+#: includes/class-turnkeydir-activator.php:708
 msgid "Photo from imported data (used when there is no owner image and no street-view photo)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:700
+#: includes/class-turnkeydir-activator.php:716
 msgid "Custom Featured Image"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:703
+#: includes/class-turnkeydir-activator.php:719
 msgid "Featured image chosen by the directory owner or business owner (always first)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:709
+#: includes/class-turnkeydir-activator.php:725
 #: includes/class-turnkeydir-listing-editor.php:628
 msgid "Working Hours"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:712
+#: includes/class-turnkeydir-activator.php:728
 msgid "Business operating hours"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:720
+#: includes/class-turnkeydir-activator.php:736
 #: includes/class-turnkeydir-listing-editor.php:636
 msgid "Rating"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:723
+#: includes/class-turnkeydir-activator.php:739
 msgid "Average rating (0-5)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:729
+#: includes/class-turnkeydir-activator.php:745
 msgid "Reviews Count"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:734
+#: includes/class-turnkeydir-activator.php:750
 msgid "Number of reviews"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:742
+#: includes/class-turnkeydir-activator.php:758
 #: includes/class-turnkeydir-listing-editor.php:653
 msgid "Reviews URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:745
+#: includes/class-turnkeydir-activator.php:761
 msgid "Link to reviews page"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:754
+#: includes/class-turnkeydir-activator.php:770
 msgid "Reviews Display"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:758
+#: includes/class-turnkeydir-activator.php:774
 msgid "Which reviews to show on the listing page"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:766
+#: includes/class-turnkeydir-activator.php:782
 #: includes/class-turnkeydir-listing-editor.php:677
 msgid "Facebook"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:769
+#: includes/class-turnkeydir-activator.php:785
 msgid "Facebook profile URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:775
+#: includes/class-turnkeydir-activator.php:791
 #: includes/class-turnkeydir-listing-editor.php:683
 msgid "Instagram"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:778
+#: includes/class-turnkeydir-activator.php:794
 msgid "Instagram profile URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:784
+#: includes/class-turnkeydir-activator.php:800
 #: includes/class-turnkeydir-listing-editor.php:689
 msgid "LinkedIn"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:787
+#: includes/class-turnkeydir-activator.php:803
 msgid "LinkedIn profile URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:793
+#: includes/class-turnkeydir-activator.php:809
 #: includes/class-turnkeydir-listing-editor.php:695
 msgid "Twitter"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:796
+#: includes/class-turnkeydir-activator.php:812
 msgid "Twitter profile URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:802
+#: includes/class-turnkeydir-activator.php:818
 #: includes/class-turnkeydir-listing-editor.php:701
 msgid "YouTube"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:805
+#: includes/class-turnkeydir-activator.php:821
 msgid "YouTube channel URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:811
+#: includes/class-turnkeydir-activator.php:827
 #: includes/class-turnkeydir-listing-editor.php:707
 msgid "WhatsApp"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:814
+#: includes/class-turnkeydir-activator.php:830
 msgid "WhatsApp contact"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:826
+#: includes/class-turnkeydir-activator.php:842
 msgid "Business claimed by owner (0=unclaimed, 1=claimed)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:836
+#: includes/class-turnkeydir-activator.php:852
 msgid "Business sponsored for extra features (0=not sponsored, 1=sponsored)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:846
+#: includes/class-turnkeydir-activator.php:862
 msgid "Business verified as legitimate (shows a Verified badge)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:856
+#: includes/class-turnkeydir-activator.php:872
 msgid "Boosted ranking in search results (0=normal, 1=boosted)"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:864
+#: includes/class-turnkeydir-activator.php:880
 #: includes/class-turnkeydir-listing-editor.php:753
 msgid "Video URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:867
+#: includes/class-turnkeydir-activator.php:883
 msgid "YouTube/Vimeo embed URL or uploaded video URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:873
+#: includes/class-turnkeydir-activator.php:889
 #: includes/class-turnkeydir-listing-editor.php:759
 msgid "CTA Button Text"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:876
+#: includes/class-turnkeydir-activator.php:892
 msgid "Call-to-action button label"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:882
+#: includes/class-turnkeydir-activator.php:898
 #: includes/class-turnkeydir-listing-editor.php:765
 msgid "CTA Button URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:885
+#: includes/class-turnkeydir-activator.php:901
 msgid "Call-to-action button destination URL"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:891
+#: includes/class-turnkeydir-activator.php:907
 #: includes/class-turnkeydir-listing-editor.php:771
 msgid "CTA Button Color"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:894
+#: includes/class-turnkeydir-activator.php:910
 msgid "Hex color for CTA button"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:900
+#: includes/class-turnkeydir-activator.php:916
 #: includes/class-turnkeydir-listing-editor.php:777
 msgid "CTA Content Type"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:904
+#: includes/class-turnkeydir-activator.php:920
 msgid "CTA banner content type: text or image"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:910
+#: includes/class-turnkeydir-activator.php:926
 #: includes/class-turnkeydir-listing-editor.php:783
 msgid "CTA Description"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:913
+#: includes/class-turnkeydir-activator.php:929
 msgid "CTA banner description text"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:919
+#: includes/class-turnkeydir-activator.php:935
 #: includes/class-turnkeydir-listing-editor.php:789
 msgid "CTA Button Label"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:922
+#: includes/class-turnkeydir-activator.php:938
 msgid "CTA button label text"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:928
+#: includes/class-turnkeydir-activator.php:944
 msgid "CTA Banner Image"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:931
+#: includes/class-turnkeydir-activator.php:947
 msgid "Image URL for CTA image banner type"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:937
+#: includes/class-turnkeydir-activator.php:953
 #: includes/class-turnkeydir-listing-editor.php:801
-#: public/templates/single-listing.php:1222
+#: public/templates/single-listing.php:1195
 msgid "Business Highlights"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:940
+#: includes/class-turnkeydir-activator.php:956
 msgid "JSON array of highlight slugs"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:948
+#: includes/class-turnkeydir-activator.php:964
 #: includes/class-turnkeydir-listing-editor.php:809
 msgid "Booking Link"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:951
+#: includes/class-turnkeydir-activator.php:967
 msgid "Booking or appointment link"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:959
+#: includes/class-turnkeydir-activator.php:975
 msgid "URL Slug"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:962
+#: includes/class-turnkeydir-activator.php:978
 msgid "URL slug for the listing"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:972
+#: includes/class-turnkeydir-activator.php:988
 msgid "Whether the listing has been edited"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:978
+#: includes/class-turnkeydir-activator.php:994
 msgid "Created Date"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:981
+#: includes/class-turnkeydir-activator.php:997
 msgid "Creation date"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:987
+#: includes/class-turnkeydir-activator.php:1003
 msgid "Updated Date"
 msgstr ""
 
-#: includes/class-turnkeydir-activator.php:990
+#: includes/class-turnkeydir-activator.php:1006
 msgid "Last update date"
 msgstr ""
 
 #. translators: %s: number of listings
-#: includes/class-turnkeydir-activator.php:1565
+#: includes/class-turnkeydir-activator.php:1581
 #, php-format
 msgid "<p><strong>Turnkey Directories 3.1.2 fixed a bulk-import bug.</strong> Until this release the importer silently discarded review counts, websites, emails, descriptions, opening hours and booking links — your %s listings look like they were imported that way. The values were never saved, so they can only be restored by importing your data file again (Setup Wizard &rarr; Import listings). Your existing listings and their URLs are unaffected if you don't.</p>"
 msgstr ""
@@ -3744,9 +3758,9 @@ msgstr ""
 
 #: includes/class-turnkeydir-ajax-handlers.php:86
 #: includes/class-turnkeydir-ajax-handlers.php:126
-#: includes/class-turnkeydir-ajax-handlers.php:402
-#: includes/class-turnkeydir-ajax-handlers.php:463
-#: includes/class-turnkeydir-ajax-handlers.php:510
+#: includes/class-turnkeydir-ajax-handlers.php:456
+#: includes/class-turnkeydir-ajax-handlers.php:517
+#: includes/class-turnkeydir-ajax-handlers.php:564
 msgid "Too many requests. Please wait a moment."
 msgstr ""
 
@@ -3771,27 +3785,55 @@ msgstr ""
 msgid "Failed to load more businesses"
 msgstr ""
 
-#: includes/class-turnkeydir-ajax-handlers.php:412
+#: includes/class-turnkeydir-ajax-handlers.php:433
+#: includes/class-turnkeydir-hours.php:225
+#: includes/turnkeydir-js-i18n.php:142
+#: includes/turnkeydir-js-i18n.php:351
+#: public/templates/dynamic-city.php:1382
+#: public/templates/dynamic-city.php:1387
+#: public/templates/modern-niche.php:1130
+#: public/templates/modern-niche.php:1138
+#: public/templates/single-listing.php:154
+#: public/templates/single-listing.php:659
+#: public/templates/single-listing.php:665
+#: public/templates/single-listing.php:1328
+#: public/templates/single-listing.php:1333
+#: public/templates/single-listing.php:1531
+#: public/templates/single-listing.php:1536
+#: public/templates/single-listing.php:1541
+msgid "Closed"
+msgstr ""
+
+#: includes/class-turnkeydir-ajax-handlers.php:435
+#: includes/class-turnkeydir-hours.php:222
+#: includes/turnkeydir-js-i18n.php:291
+#: includes/turnkeydir-template-functions.php:230
+#: public/templates/dynamic-state.php:881
+#: public/templates/dynamic-state.php:972
+msgid "Open 24 hours"
+msgstr ""
+
+#: includes/class-turnkeydir-ajax-handlers.php:466
 msgid "Query too short"
 msgstr ""
 
-#: includes/class-turnkeydir-ajax-handlers.php:451
+#: includes/class-turnkeydir-ajax-handlers.php:505
 msgid "Failed to get suggestions"
 msgstr ""
 
-#: includes/class-turnkeydir-ajax-handlers.php:473
+#: includes/class-turnkeydir-ajax-handlers.php:527
 msgid "Country is required"
 msgstr ""
 
-#: includes/class-turnkeydir-ajax-handlers.php:498
+#: includes/class-turnkeydir-ajax-handlers.php:552
 msgid "Failed to load states"
 msgstr ""
 
-#: includes/class-turnkeydir-ajax-handlers.php:522
+#: includes/class-turnkeydir-ajax-handlers.php:576
 msgid "Country and state are required"
 msgstr ""
 
-#: includes/class-turnkeydir-ajax-handlers.php:549
+#: includes/class-turnkeydir-ajax-handlers.php:603
 msgid "Failed to load cities"
 msgstr ""
 
@@ -3924,25 +3966,6 @@ msgstr ""
 msgid "Search Console property saved successfully."
 msgstr ""
 
-#: includes/class-turnkeydir-hours.php:199
-#: includes/turnkeydir-template-functions.php:224
-msgid "Open 24 hours"
-msgstr ""
-
-#: includes/class-turnkeydir-hours.php:202
-#: includes/turnkeydir-js-i18n.php:142
-#: includes/turnkeydir-js-i18n.php:345
-#: public/templates/dynamic-city.php:1366
-#: public/templates/modern-niche.php:1122
-#: public/templates/single-listing.php:685
-#: public/templates/single-listing.php:700
-#: public/templates/single-listing.php:716
-#: public/templates/single-listing.php:1303
-#: public/templates/single-listing.php:1351
-#: public/templates/single-listing.php:1544
-msgid "Closed"
-msgstr ""
-
 #. translators: 1: uploaded images, 2: other images, 3: links removed, 4: image edits, 5: seconds. Numbers stand alone after a colon, so no plural forms are needed.
 #: includes/class-turnkeydir-image-migration.php:530
 #, php-format
@@ -3962,14 +3985,14 @@ msgid "Field reverted to original value."
 msgstr ""
 
 #: includes/class-turnkeydir-listing-editor.php:135
-#: includes/turnkeydir-js-i18n.php:347
+#: includes/turnkeydir-js-i18n.php:353
 msgid "Failed to revert field."
 msgstr ""
 
 #: includes/class-turnkeydir-listing-editor.php:165
 #: includes/class-turnkeydir-listing-editor.php:985
-#: includes/class-turnkeydir-listing-image.php:757
-#: includes/class-turnkeydir-listing-image.php:797
+#: includes/class-turnkeydir-listing-image.php:768
+#: includes/class-turnkeydir-listing-image.php:808
 msgid "The specified listing does not exist."
 msgstr ""
 
@@ -4008,7 +4031,7 @@ msgid "Invalid listing ID"
 msgstr ""
 
 #: includes/class-turnkeydir-listing-editor.php:895
-#: includes/class-turnkeydir-listing-image.php:750
+#: includes/class-turnkeydir-listing-image.php:761
 msgid "That isn't a web address of a picture. Paste a link that starts with https://, or upload the picture instead."
 msgstr ""
 
@@ -4018,8 +4041,8 @@ msgstr ""
 
 #: includes/class-turnkeydir-listing-editor.php:923
 #: includes/class-turnkeydir-listing-editor.php:958
-#: includes/class-turnkeydir-mapillary-api.php:4301
-#: includes/class-turnkeydir-mapillary-api.php:4329
+#: includes/class-turnkeydir-mapillary-api.php:4364
+#: includes/class-turnkeydir-mapillary-api.php:4392
 msgid "Your session has expired. Reload the page."
 msgstr ""
 
@@ -4040,8 +4063,8 @@ msgid "This listing has no map location. Set it in the Location section, save, a
 msgstr ""
 
 #: includes/class-turnkeydir-listing-editor.php:981
-#: includes/class-turnkeydir-mapillary-api.php:2793
-#: includes/class-turnkeydir-mapillary-api.php:4358
+#: includes/class-turnkeydir-mapillary-api.php:2856
+#: includes/class-turnkeydir-mapillary-api.php:4421
 msgid "Street view is off: add a Mapillary token in Settings first, then try again."
 msgstr ""
 
@@ -4073,48 +4096,48 @@ msgstr ""
 msgid "Listing created successfully."
 msgstr ""
 
-#: includes/class-turnkeydir-listing-image.php:753
+#: includes/class-turnkeydir-listing-image.php:764
 msgid "Images from this address can't be shown. Please use another image address or upload the image."
 msgstr ""
 
-#: includes/class-turnkeydir-listing-image.php:764
+#: includes/class-turnkeydir-listing-image.php:775
 msgid "The image could not be saved."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:2381
+#: includes/class-turnkeydir-mapillary-api.php:2444
 msgid "Street view is off: there is no Mapillary token yet. Add one in Settings to find street-view photos."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:2382
+#: includes/class-turnkeydir-mapillary-api.php:2445
 msgid "Street view is switched off in Settings."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:2390
+#: includes/class-turnkeydir-mapillary-api.php:2453
 msgid "Street-view photo found."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:2391
+#: includes/class-turnkeydir-mapillary-api.php:2454
 msgid "Street-view photo found. Its link has run out and is renewed automatically."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:2397
+#: includes/class-turnkeydir-mapillary-api.php:2460
 msgid "This listing has no map location, so no street-view photo can be found. Set it in the Location section and save; the photo is then looked for automatically."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:2402
+#: includes/class-turnkeydir-mapillary-api.php:2465
 msgid "No street-view photo near this location. It is checked again every few months."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:2406
+#: includes/class-turnkeydir-mapillary-api.php:2469
 msgid "Not checked yet. The last try failed; it is tried again automatically."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:2407
+#: includes/class-turnkeydir-mapillary-api.php:2470
 msgid "Not checked yet. It is checked automatically in the background."
 msgstr ""
 
 #. translators: %s: number of listings
-#: includes/class-turnkeydir-mapillary-api.php:4224
+#: includes/class-turnkeydir-mapillary-api.php:4287
 #, php-format
 msgid "%s listing checked"
 msgid_plural "%s listings checked"
@@ -4122,7 +4145,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: number of listings checked, 2: number of listings to check
-#: includes/class-turnkeydir-mapillary-api.php:4226
+#: includes/class-turnkeydir-mapillary-api.php:4289
 #, php-format
 msgid "%1$s of %2$s listing checked"
 msgid_plural "%1$s of %2$s listings checked"
@@ -4130,7 +4153,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of street-view photos
-#: includes/class-turnkeydir-mapillary-api.php:4228
+#: includes/class-turnkeydir-mapillary-api.php:4291
 #, php-format
 msgid "%s street-view photo found"
 msgid_plural "%s street-view photos found"
@@ -4138,7 +4161,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of listings
-#: includes/class-turnkeydir-mapillary-api.php:4230
+#: includes/class-turnkeydir-mapillary-api.php:4293
 #, php-format
 msgid "%s with no street view nearby"
 msgid_plural "%s with no street view nearby"
@@ -4146,140 +4169,140 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of listings Mapillary couldn't answer for; the hourly job tries them again
-#: includes/class-turnkeydir-mapillary-api.php:4234
+#: includes/class-turnkeydir-mapillary-api.php:4297
 #, php-format
 msgid "%s to try again later"
 msgid_plural "%s to try again later"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4244
+#: includes/class-turnkeydir-mapillary-api.php:4307
 msgid "Checking street-view photos again"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4245
+#: includes/class-turnkeydir-mapillary-api.php:4308
 msgid "Finding street-view photos"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4247
+#: includes/class-turnkeydir-mapillary-api.php:4310
 msgid "Less than a minute left."
 msgstr ""
 
 #. translators: %s: time left, e.g. "35 mins"
-#: includes/class-turnkeydir-mapillary-api.php:4250
+#: includes/class-turnkeydir-mapillary-api.php:4313
 #, php-format
 msgid "About %s left."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4253
+#: includes/class-turnkeydir-mapillary-api.php:4316
 msgid "Your server blocks the background requests this search uses, so it only moves on when WordPress runs its scheduled tasks (on site visits) or while a TurnKey Directories page is open."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4254
+#: includes/class-turnkeydir-mapillary-api.php:4317
 msgid "This runs in the background, also when you leave this page or log out."
 msgstr ""
 
 #. translators: %s: time until the next attempt, e.g. "2 mins"
-#: includes/class-turnkeydir-mapillary-api.php:4257
+#: includes/class-turnkeydir-mapillary-api.php:4320
 #, php-format
 msgid "Mapillary is busy or can't be reached. Trying again in about %s — this carries on by itself."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4261
+#: includes/class-turnkeydir-mapillary-api.php:4324
 msgid "Street-view search paused: Mapillary refused the token"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4262
+#: includes/class-turnkeydir-mapillary-api.php:4325
 msgid "Check the Mapillary token in Settings, then press Resume. Otherwise the search tries again by itself in a few hours."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4266
-#: includes/class-turnkeydir-mapillary-api.php:4274
+#: includes/class-turnkeydir-mapillary-api.php:4329
+#: includes/class-turnkeydir-mapillary-api.php:4337
 msgid "Street-view search paused"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4267
+#: includes/class-turnkeydir-mapillary-api.php:4330
 msgid "Mapillary is busy or can't be reached. The search carries on by itself."
 msgstr ""
 
 #. translators: %s: time until the search carries on, e.g. "25 mins"
-#: includes/class-turnkeydir-mapillary-api.php:4270
+#: includes/class-turnkeydir-mapillary-api.php:4333
 #, php-format
 msgid "Mapillary is busy or can't be reached. The search carries on by itself in about %s."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4275
+#: includes/class-turnkeydir-mapillary-api.php:4338
 msgid "Press Resume to carry on. Until then new listings are still checked in the background, more slowly."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4278
+#: includes/class-turnkeydir-mapillary-api.php:4341
 msgid "Street-view search finished"
 msgstr ""
 
 #. translators: %s: number of listings
-#: includes/class-turnkeydir-mapillary-api.php:4281
+#: includes/class-turnkeydir-mapillary-api.php:4344
 #, php-format
 msgid "%s listing could not be checked; it is tried again automatically later."
 msgid_plural "%s listings could not be checked; they are tried again automatically later."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4284
+#: includes/class-turnkeydir-mapillary-api.php:4347
 msgid "Street-view search stopped"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4285
+#: includes/class-turnkeydir-mapillary-api.php:4348
 msgid "Mapillary was switched off or its token was removed."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4348
+#: includes/class-turnkeydir-mapillary-api.php:4411
 msgid "No listing has a map location yet, so there is nothing to check."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4349
+#: includes/class-turnkeydir-mapillary-api.php:4412
 msgid "Every listing with a map location has already been checked for a street-view photo. New and imported listings are checked automatically."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4382
+#: includes/class-turnkeydir-mapillary-api.php:4445
 msgid "Unknown request."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4432
+#: includes/class-turnkeydir-mapillary-api.php:4495
 msgid "That didn't work. Please try again."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4459
+#: includes/class-turnkeydir-mapillary-api.php:4522
 msgid "Street-view search progress"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4465
+#: includes/class-turnkeydir-mapillary-api.php:4528
 msgid "Pause"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4466
+#: includes/class-turnkeydir-mapillary-api.php:4529
 msgid "Resume"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4467
-#: includes/class-turnkeydir-mapillary-api.php:4496
+#: includes/class-turnkeydir-mapillary-api.php:4530
+#: includes/class-turnkeydir-mapillary-api.php:4559
 msgid "Dismiss"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4489
-#: includes/class-turnkeydir-mapillary-api.php:4563
+#: includes/class-turnkeydir-mapillary-api.php:4552
+#: includes/class-turnkeydir-mapillary-api.php:4626
 msgid "TurnKey Directories:"
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4492
+#: includes/class-turnkeydir-mapillary-api.php:4555
 msgid "Switch Mapillary on to show street-view listings first."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4493
+#: includes/class-turnkeydir-mapillary-api.php:4556
 msgid "Add a Mapillary token to show street-view listings first."
 msgstr ""
 
 #. translators: 1: number of listings, 2: settings URL
-#: includes/class-turnkeydir-mapillary-api.php:4538
+#: includes/class-turnkeydir-mapillary-api.php:4601
 #, php-format
 msgid "Street-view photo links expire about 30 days after Mapillary hands them out, and Mapillary is switched off or has no client token, so they can't be renewed. The photo on %1$s listing will disappear (without a broken image) when its link expires. <a href=\"%2$s\">Add a Mapillary client token</a> to keep it."
 msgid_plural "Street-view photo links expire about 30 days after Mapillary hands them out, and Mapillary is switched off or has no client token, so they can't be renewed. The photos on %1$s listings will disappear (without broken images) as their links expire. <a href=\"%2$s\">Add a Mapillary client token</a> to keep them."
@@ -4287,25 +4310,25 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: settings URL
-#: includes/class-turnkeydir-mapillary-api.php:4552
+#: includes/class-turnkeydir-mapillary-api.php:4615
 #, php-format
 msgid "Mapillary rejected the client token, so street-view photo links can't be renewed and photos will disappear as their links expire. <a href=\"%s\">Check the Mapillary client token</a>."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4556
+#: includes/class-turnkeydir-mapillary-api.php:4619
 msgid "WordPress background tasks (WP-Cron) don't seem to run on this site, so street-view photo links are only renewed while an administrator has the dashboard open. Photos can disappear when their links expire. Ask your host to enable WP-Cron or to run it from a system cron job."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4600
+#: includes/class-turnkeydir-mapillary-api.php:4663
 msgid "Automatic renewal of street-view photo links is paused: Mapillary rejected the client token."
 msgstr ""
 
-#: includes/class-turnkeydir-mapillary-api.php:4603
+#: includes/class-turnkeydir-mapillary-api.php:4666
 msgid "Street-view photo links are renewed automatically in the background before they expire."
 msgstr ""
 
 #. translators: 1: time since the last run, e.g. "5 mins", 2: number of links renewed in total
-#: includes/class-turnkeydir-mapillary-api.php:4608
+#: includes/class-turnkeydir-mapillary-api.php:4671
 #, php-format
 msgid "Street-view photo links are renewed automatically before they expire. Last check: %1$s ago; %2$s link renewed so far."
 msgid_plural "Street-view photo links are renewed automatically before they expire. Last check: %1$s ago; %2$s links renewed so far."
@@ -4489,9 +4512,9 @@ msgstr ""
 #. translators: %s: number of businesses in the state.
 #. translators: %s: number of businesses.
 #: includes/class-turnkeydir-shortcodes.php:120
-#: public/templates/dynamic-city.php:1847
+#: public/templates/dynamic-city.php:1867
 #: public/templates/dynamic-country.php:603
-#: public/templates/dynamic-state.php:1151
+#: public/templates/dynamic-state.php:1173
 #, php-format
 msgid "%s businesses"
 msgstr ""
@@ -4521,18 +4544,18 @@ msgid "Open Google Search Console"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:29
-#: includes/turnkeydir-js-i18n.php:349
+#: includes/turnkeydir-js-i18n.php:355
 msgid "Searching..."
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:30
-#: public/templates/modern-niche.php:883
+#: public/templates/modern-niche.php:888
 msgid "Near Me"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:31
-#: public/templates/modern-niche.php:603
-#: public/templates/modern-niche.php:923
+#: public/templates/modern-niche.php:608
+#: public/templates/modern-niche.php:928
 msgid "Open Now"
 msgstr ""
 
@@ -4853,8 +4876,8 @@ msgid "Street view is not available on mobile. Please use desktop view."
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:126
-#: public/templates/modern-niche.php:1071
-#: public/templates/modern-niche.php:1089
+#: public/templates/modern-niche.php:1076
+#: public/templates/modern-niche.php:1094
 msgid "Add to favorites"
 msgstr ""
 
@@ -4867,19 +4890,19 @@ msgid "Removed from favorites"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:129
-#: public/templates/dynamic-city.php:836
-#: public/templates/modern-niche.php:534
+#: public/templates/dynamic-city.php:833
+#: public/templates/modern-niche.php:539
 msgid "Top Rated (4.5+)"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:130
-#: public/templates/dynamic-city.php:918
-#: public/templates/modern-niche.php:929
+#: public/templates/dynamic-city.php:915
+#: public/templates/modern-niche.php:934
 msgid "Highest Rated"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:131
-#: public/templates/modern-niche.php:929
+#: public/templates/modern-niche.php:934
 msgid "Most Reviews"
 msgstr ""
 
@@ -4924,8 +4947,8 @@ msgstr ""
 #. translators: %s: number of reviews.
 #: includes/turnkeydir-js-i18n.php:146
 #: public/templates/dynamic-country.php:575
-#: public/templates/dynamic-state.php:906
-#: public/templates/dynamic-state.php:1123
+#: public/templates/dynamic-state.php:920
+#: public/templates/dynamic-state.php:1145
 #, php-format
 msgid "%s reviews"
 msgstr ""
@@ -4939,8 +4962,8 @@ msgid "Phone"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:152
-#: public/templates/modern-niche.php:1252
-#: public/templates/single-listing.php:1564
+#: public/templates/modern-niche.php:1268
+#: public/templates/single-listing.php:1562
 msgid "View Details"
 msgstr ""
 
@@ -4959,7 +4982,7 @@ msgstr ""
 #. translators: %s: business address
 #. translators: %s: selected location (truncated to 40 characters)
 #: includes/turnkeydir-js-i18n.php:159
-#: public/templates/modern-niche.php:876
+#: public/templates/modern-niche.php:881
 #, php-format
 msgid "Location: %s"
 msgstr ""
@@ -4995,60 +5018,60 @@ msgid "Could not copy to clipboard. Please copy manually:"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:172
-#: public/templates/dynamic-city.php:1037
-#: public/templates/dynamic-state.php:875
-#: public/templates/modern-niche.php:1185
+#: public/templates/dynamic-city.php:1039
+#: public/templates/dynamic-state.php:889
+#: public/templates/modern-niche.php:1201
 msgid "Top Rated"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:173
-#: public/templates/modern-niche.php:1190
+#: public/templates/modern-niche.php:1206
 msgid "100+ Reviews"
 msgstr ""
 
 #. translators: %s: business name
 #: includes/turnkeydir-js-i18n.php:175
-#: public/templates/modern-niche.php:1044
+#: public/templates/modern-niche.php:1049
 #, php-format
 msgid "Street view of %s"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:176
-#: public/templates/dynamic-city.php:1397
-#: public/templates/dynamic-city.php:1510
-#: public/templates/modern-niche.php:1049
-#: public/templates/modern-niche.php:1067
-#: public/templates/single-listing.php:900
+#: public/templates/dynamic-city.php:1417
+#: public/templates/dynamic-city.php:1530
+#: public/templates/modern-niche.php:1054
+#: public/templates/modern-niche.php:1072
+#: public/templates/single-listing.php:873
 msgid "Street View"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:177
-#: public/templates/modern-niche.php:1079
-#: public/templates/modern-niche.php:1097
+#: public/templates/modern-niche.php:1084
+#: public/templates/modern-niche.php:1102
 msgid "Select for comparison"
 msgstr ""
 
 #. translators: %s: number of reviews
 #. translators: %s: number of reviews.
 #: includes/turnkeydir-js-i18n.php:179
-#: public/templates/dynamic-city.php:1068
-#: public/templates/modern-niche.php:1152
+#: public/templates/dynamic-city.php:1070
+#: public/templates/modern-niche.php:1168
 #, php-format
 msgid "(%s reviews)"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:180
-#: public/templates/dynamic-city.php:1615
-#: public/templates/dynamic-city.php:1621
-#: public/templates/modern-niche.php:1247
-#: public/templates/single-listing.php:1072
-#: public/templates/single-listing.php:1077
-#: public/templates/single-listing.php:1502
+#: public/templates/dynamic-city.php:1635
+#: public/templates/dynamic-city.php:1641
+#: public/templates/modern-niche.php:1263
+#: public/templates/single-listing.php:1045
+#: public/templates/single-listing.php:1050
+#: public/templates/single-listing.php:1485
 msgid "Call"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:181
-#: public/templates/single-listing.php:1342
+#: public/templates/single-listing.php:1316
 msgid "Loading map..."
 msgstr ""
 
@@ -5065,7 +5088,7 @@ msgid "Please try refreshing the page"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:185
-#: public/templates/modern-niche.php:632
+#: public/templates/modern-niche.php:637
 msgid "Choose location"
 msgstr ""
 
@@ -5084,16 +5107,16 @@ msgstr ""
 #. translators: %s: minimum star rating
 #. translators: %s: minimum star rating, e.g. "4.5"
 #: includes/turnkeydir-js-i18n.php:190
-#: public/templates/modern-niche.php:171
-#: public/templates/modern-niche.php:506
-#: public/templates/modern-niche.php:897
+#: public/templates/modern-niche.php:176
+#: public/templates/modern-niche.php:511
+#: public/templates/modern-niche.php:902
 #, php-format
 msgid "%s+ stars"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:191
-#: public/templates/modern-niche.php:538
-#: public/templates/modern-niche.php:903
+#: public/templates/modern-niche.php:543
+#: public/templates/modern-niche.php:908
 msgid "Claimed Only"
 msgstr ""
 
@@ -5106,8 +5129,8 @@ msgstr ""
 #. translators: %s: minimum number of reviews
 #. translators: %s: minimum number of reviews (live-updated by the slider)
 #: includes/turnkeydir-js-i18n.php:195
-#: public/templates/modern-niche.php:562
-#: public/templates/modern-niche.php:910
+#: public/templates/modern-niche.php:567
+#: public/templates/modern-niche.php:915
 #, php-format
 msgid "At least %s reviews"
 msgstr ""
@@ -5115,32 +5138,32 @@ msgstr ""
 #. translators: %s: distance in miles
 #. translators: %s: distance in miles (live-updated by the slider)
 #: includes/turnkeydir-js-i18n.php:197
-#: public/templates/modern-niche.php:582
-#: public/templates/modern-niche.php:890
+#: public/templates/modern-niche.php:587
+#: public/templates/modern-niche.php:895
 #, php-format
 msgid "Within %s miles"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:198
-#: public/templates/modern-niche.php:588
-#: public/templates/modern-niche.php:916
+#: public/templates/modern-niche.php:593
+#: public/templates/modern-niche.php:921
 msgid "Emergency Services"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:199
-#: public/templates/modern-niche.php:589
-#: public/templates/modern-niche.php:916
+#: public/templates/modern-niche.php:594
+#: public/templates/modern-niche.php:921
 msgid "Residential"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:200
-#: public/templates/modern-niche.php:590
-#: public/templates/modern-niche.php:916
+#: public/templates/modern-niche.php:595
+#: public/templates/modern-niche.php:921
 msgid "Commercial"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:201
-#: public/templates/modern-niche.php:507
+#: public/templates/modern-niche.php:512
 msgid "Open now"
 msgstr ""
 
@@ -5157,7 +5180,7 @@ msgid "Nearest first"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:205
-#: public/templates/modern-niche.php:511
+#: public/templates/modern-niche.php:516
 msgid "Add filters"
 msgstr ""
 
@@ -5168,7 +5191,7 @@ msgstr ""
 #. translators: %s: number of businesses
 #. translators: %s: number of businesses found
 #: includes/turnkeydir-js-i18n.php:208
-#: public/templates/modern-niche.php:840
+#: public/templates/modern-niche.php:845
 #, php-format
 msgid "%s businesses found"
 msgstr ""
@@ -5244,8 +5267,8 @@ msgid "%s services"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:231
-#: includes/turnkeydir-js-i18n.php:413
-#: public/templates/dynamic-city.php:1460
+#: includes/turnkeydir-js-i18n.php:419
+#: public/templates/dynamic-city.php:1480
 msgid "Loading..."
 msgstr ""
 
@@ -5338,7 +5361,7 @@ msgid "Failed to load more businesses. Please try again."
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:257
-#: public/templates/single-listing.php:437
+#: public/templates/single-listing.php:395
 msgid "No description has been added for this business yet."
 msgstr ""
 
@@ -5359,14 +5382,14 @@ msgid "Visit Website"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:263
-#: public/templates/single-listing.php:1290
+#: public/templates/single-listing.php:1264
 msgid "Business Hours"
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:264
-#: public/templates/dynamic-city.php:1150
-#: public/templates/dynamic-city.php:1157
-#: public/templates/dynamic-state.php:981
+#: public/templates/dynamic-city.php:1165
+#: public/templates/dynamic-city.php:1172
+#: public/templates/dynamic-state.php:1003
 msgid "Call Now"
 msgstr ""
 
@@ -5437,7 +5460,7 @@ msgid "Unable to load map. Please check your internet connection."
 msgstr ""
 
 #: includes/turnkeydir-js-i18n.php:286
-#: includes/turnkeydir-js-i18n.php:342
+#: includes/turnkeydir-js-i18n.php:348
 msgid "Business Image"
 msgstr ""
 
@@ -5445,229 +5468,237 @@ msgstr ""
 msgid "Load More Reviews"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:299
+#. translators: %s: today's opening hours, e.g. "9:00 AM - 5:00 PM".
+#: includes/turnkeydir-js-i18n.php:293
+#: public/templates/dynamic-city.php:1124
+#: public/templates/dynamic-city.php:1127
+#, php-format
+msgid "Today: %s"
+msgstr ""
+
+#: includes/turnkeydir-js-i18n.php:305
 msgid "You have unsaved changes"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:300
+#: includes/turnkeydir-js-i18n.php:306
 msgid "Discard"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:306
+#: includes/turnkeydir-js-i18n.php:312
 msgid "Bounce Rate %"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:308
+#: includes/turnkeydir-js-i18n.php:314
 msgid "CTR %"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:310
+#: includes/turnkeydir-js-i18n.php:316
 msgid "End date must be after start date."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:311
+#: includes/turnkeydir-js-i18n.php:317
 msgid "Maximum range is 90 days."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:312
+#: includes/turnkeydir-js-i18n.php:318
 msgid "Jan"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:313
+#: includes/turnkeydir-js-i18n.php:319
 msgid "Feb"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:314
+#: includes/turnkeydir-js-i18n.php:320
 msgid "Mar"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:315
+#: includes/turnkeydir-js-i18n.php:321
 msgid "Apr"
 msgstr ""
 
 #. translators: three-letter abbreviation of the month May
-#: includes/turnkeydir-js-i18n.php:317
+#: includes/turnkeydir-js-i18n.php:323
 msgid "May"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:318
+#: includes/turnkeydir-js-i18n.php:324
 msgid "Jun"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:319
+#: includes/turnkeydir-js-i18n.php:325
 msgid "Jul"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:320
+#: includes/turnkeydir-js-i18n.php:326
 msgid "Aug"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:321
+#: includes/turnkeydir-js-i18n.php:327
 msgid "Sep"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:322
+#: includes/turnkeydir-js-i18n.php:328
 msgid "Oct"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:323
+#: includes/turnkeydir-js-i18n.php:329
 msgid "Nov"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:324
+#: includes/turnkeydir-js-i18n.php:330
 msgid "Dec"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:325
+#: includes/turnkeydir-js-i18n.php:331
 msgid "Select a site..."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:326
+#: includes/turnkeydir-js-i18n.php:332
 msgid "No sites found"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:327
+#: includes/turnkeydir-js-i18n.php:333
 msgid "Failed to load sites"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:328
+#: includes/turnkeydir-js-i18n.php:334
 msgid "Please enter a Search Console property URL."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:330
+#: includes/turnkeydir-js-i18n.php:336
 msgid "Failed to save. Please try again."
 msgstr ""
 
 #. translators: %s: number of sessions
-#: includes/turnkeydir-js-i18n.php:332
+#: includes/turnkeydir-js-i18n.php:338
 #, php-format
 msgid "%s sessions"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:335
+#: includes/turnkeydir-js-i18n.php:341
 msgid "Users:"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:336
+#: includes/turnkeydir-js-i18n.php:342
 msgid "Sessions:"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:337
+#: includes/turnkeydir-js-i18n.php:343
 msgid "Clicks:"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:341
+#: includes/turnkeydir-js-i18n.php:347
 msgid "File is too large. Maximum size is 50MB."
 msgstr ""
 
 #. translators: separator between opening and closing time in the working-hours editor
-#: includes/turnkeydir-js-i18n.php:344
+#: includes/turnkeydir-js-i18n.php:350
 msgid "to"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:346
+#: includes/turnkeydir-js-i18n.php:352
 msgid "Failed to revert."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:348
+#: includes/turnkeydir-js-i18n.php:354
 msgid "You have unsaved changes. Are you sure you want to leave?"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:350
+#: includes/turnkeydir-js-i18n.php:356
 msgid "No results found"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:351
+#: includes/turnkeydir-js-i18n.php:357
 msgid "Search failed"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:354
+#: includes/turnkeydir-js-i18n.php:360
 msgid "Failed to load listings."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:355
+#: includes/turnkeydir-js-i18n.php:361
 msgid "Network error loading listings."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:356
+#: includes/turnkeydir-js-i18n.php:362
 msgid "Image chosen by the owner"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:359
+#: includes/turnkeydir-js-i18n.php:365
 msgid "No Image"
 msgstr ""
 
 #. translators: %s: number of listings that show a street-view photo (e.g. "1,234" or "12.3K")
-#: includes/turnkeydir-js-i18n.php:361
+#: includes/turnkeydir-js-i18n.php:367
 #, php-format
 msgid "Street view: %s"
 msgstr ""
 
 #. translators: Image filter option on Manage Listings. 1: option name (e.g. "No image"), 2: number of listings
-#: includes/turnkeydir-js-i18n.php:363
+#: includes/turnkeydir-js-i18n.php:369
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:368
+#: includes/turnkeydir-js-i18n.php:374
 msgid "Edit"
 msgstr ""
 
 #. translators: %s: total number of listings, wrapped in <strong> tags
-#: includes/turnkeydir-js-i18n.php:370
+#: includes/turnkeydir-js-i18n.php:376
 #, php-format
 msgid "All %s listings are selected."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:371
-#: public/templates/modern-niche.php:1527
+#: includes/turnkeydir-js-i18n.php:377
+#: public/templates/modern-niche.php:1564
 msgid "Clear selection"
 msgstr ""
 
 #. translators: %s: number of listings on the current page, wrapped in <strong> tags
-#: includes/turnkeydir-js-i18n.php:373
+#: includes/turnkeydir-js-i18n.php:379
 #, php-format
 msgid "All %s listings on this page are selected."
 msgstr ""
 
 #. translators: %s: total number of listings
-#: includes/turnkeydir-js-i18n.php:375
+#: includes/turnkeydir-js-i18n.php:381
 #, php-format
 msgid "Select all %s listings"
 msgstr ""
 
 #. translators: confirmation before "Select all" + Delete with a search or filter set. %s: number of listings that match (keep it apart from a counted noun: the script can't pick a plural form)
-#: includes/turnkeydir-js-i18n.php:377
+#: includes/turnkeydir-js-i18n.php:383
 #, php-format
 msgid "Delete the listings that match your search and filters (%s)? This cannot be undone."
 msgstr ""
 
 #. translators: confirmation before "Select all" + Delete without a search or filter. %s: number of listings in the directory (keep it apart from a counted noun: the script can't pick a plural form)
-#: includes/turnkeydir-js-i18n.php:379
+#: includes/turnkeydir-js-i18n.php:385
 #, php-format
 msgid "Delete every listing in your directory (%s in total)? This cannot be undone."
 msgstr ""
 
 #. translators: progress while deleting many listings. %s: number of listings deleted until now (keep it apart from a counted noun: the script can't pick a plural form)
-#: includes/turnkeydir-js-i18n.php:381
+#: includes/turnkeydir-js-i18n.php:387
 #, php-format
 msgid "Deleting listings... Deleted so far: %s."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:382
+#: includes/turnkeydir-js-i18n.php:388
 msgid "No listings match your search and filters."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:383
+#: includes/turnkeydir-js-i18n.php:389
 msgid "Try other filters, or show all listings again."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:384
+#: includes/turnkeydir-js-i18n.php:390
 msgid "Show all listings"
 msgstr ""
 
 #. translators: %s: total number of pages (shown next to the "Go to page" input)
-#: includes/turnkeydir-js-i18n.php:386
+#: includes/turnkeydir-js-i18n.php:392
 #, php-format
 msgid "of %s page"
 msgstr ""
@@ -5675,48 +5706,48 @@ msgstr ""
 #. translators: %s: total number of pages (shown next to the "Go to page" input)
 #. translators: %s: total number of pages
 #. translators: %s: dynamic value
-#: includes/turnkeydir-js-i18n.php:388
-#: public/templates/modern-niche.php:1384
+#: includes/turnkeydir-js-i18n.php:394
+#: public/templates/modern-niche.php:1400
 #: public/templates/sitemap-html.php:228
 #, php-format
 msgid "of %s pages"
 msgstr ""
 
 #. translators: shown on Manage Listings after "Find street-view photos" started the search
-#: includes/turnkeydir-js-i18n.php:390
+#: includes/turnkeydir-js-i18n.php:396
 msgid "Looking for street-view photos in the background. You can follow the progress in Settings › Integrations."
 msgstr ""
 
 #. translators: link from Manage Listings to the street-view search progress in Settings > Integrations
-#: includes/turnkeydir-js-i18n.php:392
+#: includes/turnkeydir-js-i18n.php:398
 msgid "View progress"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/turnkeydir-js-i18n.php:396
+#: includes/turnkeydir-js-i18n.php:402
 #, php-format
 msgid "Error: %s"
 msgstr ""
 
 #. translators: %s: error message
-#: includes/turnkeydir-js-i18n.php:399
+#: includes/turnkeydir-js-i18n.php:405
 #, php-format
 msgid "Save failed: %s"
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:400
+#: includes/turnkeydir-js-i18n.php:406
 msgid "Look for street-view photos again for every listing with a map location? The photos shown now stay until a newer one is found. This runs in the background, so you can leave this page."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:410
+#: includes/turnkeydir-js-i18n.php:416
 msgid "API key should start with \"MLY|\""
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:411
+#: includes/turnkeydir-js-i18n.php:417
 msgid "Mapillary API key should start with \"MLY|\"."
 msgstr ""
 
-#: includes/turnkeydir-js-i18n.php:412
+#: includes/turnkeydir-js-i18n.php:418
 msgid "Network error. Please check your connection and try again."
 msgstr ""
 
@@ -5762,7 +5793,9 @@ msgstr ""
 msgid "Mexico"
 msgstr ""
 
-#: includes/turnkeydir-template-functions.php:224
+#: includes/turnkeydir-template-functions.php:230
+#: public/templates/dynamic-state.php:881
+#: public/templates/dynamic-state.php:972
 msgid "Closed today"
 msgstr ""
 
@@ -5771,231 +5804,231 @@ msgid "Pwrd by"
 msgstr ""
 
 #: public/templates/dynamic-city.php:358
-#: public/templates/dynamic-city.php:707
+#: public/templates/dynamic-city.php:704
 #: public/templates/dynamic-country.php:281
 #: public/templates/dynamic-country.php:321
 #: public/templates/dynamic-state.php:381
 #: public/templates/dynamic-state.php:649
-#: public/templates/modern-niche.php:286
+#: public/templates/modern-niche.php:291
 msgid "Home"
 msgstr ""
 
 #. translators: 1: number of listings, 2: business category (lowercase), 3: city name, 4: state name, 5: average star rating, e.g. "4.5".
-#: public/templates/dynamic-city.php:610
+#: public/templates/dynamic-city.php:607
 #, php-format
 msgid "We list %1$d %2$s in %3$s, %4$s with an average rating of %5$s stars."
 msgstr ""
 
 #. translators: 1: number of listings, 2: business category (lowercase), 3: city name, 4: state name.
-#: public/templates/dynamic-city.php:612
+#: public/templates/dynamic-city.php:609
 #, php-format
 msgid "We list %1$d %2$s in %3$s, %4$s."
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name, 3: state name.
-#: public/templates/dynamic-city.php:618
+#: public/templates/dynamic-city.php:615
 #, php-format
 msgid "How many %1$s are in %2$s, %3$s?"
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name.
 #. translators: 1: category name (lowercase), 2: state name.
-#: public/templates/dynamic-city.php:630
+#: public/templates/dynamic-city.php:627
 #: public/templates/dynamic-state.php:510
 #, php-format
 msgid "What is the average rating for %1$s in %2$s?"
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name, 3: state name, 4: average star rating, e.g. "4.5".
-#: public/templates/dynamic-city.php:634
+#: public/templates/dynamic-city.php:631
 #, php-format
 msgid "The average rating for %1$s in %2$s, %3$s is %4$s out of 5 stars across the listings shown."
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name.
 #. translators: 1: category name (lowercase), 2: state name.
-#: public/templates/dynamic-city.php:642
+#: public/templates/dynamic-city.php:639
 #: public/templates/dynamic-state.php:543
 #, php-format
 msgid "How do I find the best %1$s in %2$s?"
 msgstr ""
 
 #. translators: %s: business category (lowercase).
-#: public/templates/dynamic-city.php:646
+#: public/templates/dynamic-city.php:643
 #, php-format
 msgid "Use our directory to compare %s by ratings, reviews, services offered, and location. Look for businesses that have been claimed by their owners with high ratings and recent positive reviews."
 msgstr ""
 
-#: public/templates/dynamic-city.php:652
+#: public/templates/dynamic-city.php:649
 msgid "Are the listings on this page verified?"
 msgstr ""
 
-#: public/templates/dynamic-city.php:655
+#: public/templates/dynamic-city.php:652
 msgid "Listings that have been claimed by their business owners show a Claimed badge on their listing page, and businesses verified as legitimate show a Verified badge; other listings are imported from public sources and carry no badge yet."
 msgstr ""
 
-#: public/templates/dynamic-city.php:705
+#: public/templates/dynamic-city.php:702
 #: public/templates/dynamic-country.php:319
 #: public/templates/dynamic-state.php:647
 msgid "Breadcrumb"
 msgstr ""
 
 #. translators: 1: business category, 2: city name, 3: state name.
-#: public/templates/dynamic-city.php:723
-#: public/templates/dynamic-city.php:1304
+#: public/templates/dynamic-city.php:720
+#: public/templates/dynamic-city.php:1323
 #, php-format
 msgid "%1$s in %2$s, %3$s"
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name.
 #. translators: 1: category name (lowercase), 2: state name.
-#: public/templates/dynamic-city.php:729
+#: public/templates/dynamic-city.php:726
 #: public/templates/dynamic-state.php:669
 #, php-format
 msgid "Find the best %1$s in %2$s."
 msgstr ""
 
-#: public/templates/dynamic-city.php:731
+#: public/templates/dynamic-city.php:728
 #: public/templates/dynamic-state.php:671
 msgid "Compare local businesses by customer ratings and reviews."
 msgstr ""
 
 #. translators: %s: city name.
 #. translators: %s: state name.
-#: public/templates/dynamic-city.php:743
+#: public/templates/dynamic-city.php:740
 #: public/templates/dynamic-state.php:683
 #, php-format
 msgid "Local Businesses in %s"
 msgstr ""
 
-#: public/templates/dynamic-city.php:753
+#: public/templates/dynamic-city.php:750
 #: public/templates/dynamic-country.php:370
 #: public/templates/dynamic-state.php:693
 msgid "Average Rating"
 msgstr ""
 
-#: public/templates/dynamic-city.php:772
+#: public/templates/dynamic-city.php:769
 #: public/templates/dynamic-state.php:704
 msgid "Customer Reviews"
 msgstr ""
 
 #. translators: %s: an ampersand ("&"), passed separately so the heading markup stays unchanged.
-#: public/templates/dynamic-city.php:808
+#: public/templates/dynamic-city.php:805
 #, php-format
 msgid "Search %s Filter Options"
 msgstr ""
 
-#: public/templates/dynamic-city.php:813
+#: public/templates/dynamic-city.php:810
 msgid "Find exactly what you're looking for with our search and filtering options"
 msgstr ""
 
-#: public/templates/dynamic-city.php:822
+#: public/templates/dynamic-city.php:819
 msgid "Quick Filters"
 msgstr ""
 
-#: public/templates/dynamic-city.php:826
+#: public/templates/dynamic-city.php:823
 msgid "Toggle Quick Filters"
 msgstr ""
 
-#: public/templates/dynamic-city.php:828
+#: public/templates/dynamic-city.php:825
 msgid "Select Quick Filters"
 msgstr ""
 
-#: public/templates/dynamic-city.php:846
+#: public/templates/dynamic-city.php:843
 msgid "Active Filters"
 msgstr ""
 
 #. translators: %s: the search term entered by the visitor.
 #. translators: %s: search term (truncated to 30 characters)
-#: public/templates/dynamic-city.php:854
-#: public/templates/modern-niche.php:868
+#: public/templates/dynamic-city.php:851
+#: public/templates/modern-niche.php:873
 #, php-format
 msgid "Search: \"%s\""
 msgstr ""
 
 #. translators: %s: minimum star rating, e.g. "4.5".
-#: public/templates/dynamic-city.php:864
+#: public/templates/dynamic-city.php:861
 #, php-format
 msgid "Rating: %s+ Stars"
 msgstr ""
 
-#: public/templates/dynamic-city.php:879
+#: public/templates/dynamic-city.php:876
 msgid "Search Businesses"
 msgstr ""
 
-#: public/templates/dynamic-city.php:886
+#: public/templates/dynamic-city.php:883
 msgid "Search by name, service, or specialty"
 msgstr ""
 
-#: public/templates/dynamic-city.php:897
+#: public/templates/dynamic-city.php:894
 msgid "Minimum Rating"
 msgstr ""
 
-#: public/templates/dynamic-city.php:901
-#: public/templates/modern-niche.php:554
+#: public/templates/dynamic-city.php:898
+#: public/templates/modern-niche.php:559
 msgid "Any Rating"
 msgstr ""
 
-#: public/templates/dynamic-city.php:902
-#: public/templates/modern-niche.php:555
+#: public/templates/dynamic-city.php:899
+#: public/templates/modern-niche.php:560
 msgid "3+ Stars"
 msgstr ""
 
-#: public/templates/dynamic-city.php:903
-#: public/templates/modern-niche.php:556
+#: public/templates/dynamic-city.php:900
+#: public/templates/modern-niche.php:561
 msgid "4+ Stars"
 msgstr ""
 
-#: public/templates/dynamic-city.php:904
-#: public/templates/modern-niche.php:557
+#: public/templates/dynamic-city.php:901
+#: public/templates/modern-niche.php:562
 msgid "4.5+ Stars"
 msgstr ""
 
-#: public/templates/dynamic-city.php:905
+#: public/templates/dynamic-city.php:902
 msgid "5 Stars Only"
 msgstr ""
 
-#: public/templates/dynamic-city.php:913
+#: public/templates/dynamic-city.php:910
 msgid "Sort Results By"
 msgstr ""
 
-#: public/templates/dynamic-city.php:917
+#: public/templates/dynamic-city.php:914
 msgid "Sponsored First"
 msgstr ""
 
-#: public/templates/dynamic-city.php:919
+#: public/templates/dynamic-city.php:916
 msgid "Most Reviewed"
 msgstr ""
 
-#: public/templates/dynamic-city.php:920
+#: public/templates/dynamic-city.php:917
 msgid "Alphabetical"
 msgstr ""
 
-#: public/templates/dynamic-city.php:921
+#: public/templates/dynamic-city.php:918
 msgid "Nearest First"
 msgstr ""
 
-#: public/templates/dynamic-city.php:934
-#: public/templates/dynamic-city.php:1731
+#: public/templates/dynamic-city.php:931
+#: public/templates/dynamic-city.php:1751
 msgid "Clear Filters"
 msgstr ""
 
 #. translators: 1: business category, 2: city name.
 #. translators: 1: category name, 2: state name.
-#: public/templates/dynamic-city.php:961
+#: public/templates/dynamic-city.php:958
 #: public/templates/dynamic-state.php:797
 #, php-format
 msgid "Top Rated %1$s in %2$s"
 msgstr ""
 
-#: public/templates/dynamic-city.php:965
+#: public/templates/dynamic-city.php:962
 #: public/templates/dynamic-state.php:801
 msgid "Discover the highest-rated local businesses based on customer ratings"
 msgstr ""
 
 #. translators: %s: distance in miles, e.g. "2.4".
 #. translators: %s: distance in miles, e.g. "3.2".
-#: public/templates/dynamic-city.php:1014
+#: public/templates/dynamic-city.php:1011
 #: public/templates/dynamic-state.php:850
 #, php-format
 msgid "%s mi"
@@ -6003,82 +6036,80 @@ msgstr ""
 
 #. translators: %s: distance in kilometers, e.g. "3.9".
 #. translators: %s: distance in kilometers, e.g. "5.1".
-#: public/templates/dynamic-city.php:1016
+#: public/templates/dynamic-city.php:1013
 #: public/templates/dynamic-state.php:852
 #, php-format
 msgid "%s km"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1091
-#: public/templates/dynamic-state.php:929
+#: public/templates/dynamic-city.php:1093
+#: public/templates/dynamic-state.php:943
 msgid "Common Services"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1109
-#: public/templates/dynamic-state.php:947
+#: public/templates/dynamic-city.php:1112
+#: public/templates/dynamic-city.php:1121
+#: public/templates/dynamic-state.php:962
+#: public/templates/dynamic-state.php:971
 msgid "OPEN"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1109
-#: public/templates/dynamic-state.php:947
+#: public/templates/dynamic-city.php:1112
+#: public/templates/dynamic-city.php:1121
+#: public/templates/dynamic-state.php:962
+#: public/templates/dynamic-state.php:971
 msgid "CLOSED"
 msgstr ""
 
-#. translators: %s: today's opening hours, e.g. "9:00 AM - 5:00 PM".
-#: public/templates/dynamic-city.php:1112
-#, php-format
-msgid "Today: %s"
-msgstr ""
-
-#: public/templates/dynamic-city.php:1124
-#: public/templates/dynamic-state.php:961
+#: public/templates/dynamic-city.php:1139
+#: public/templates/dynamic-state.php:983
 msgid "Distance"
 msgstr ""
 
 #. translators: 1: distance in miles, 2: distance in kilometers.
-#: public/templates/dynamic-city.php:1127
-#: public/templates/dynamic-state.php:964
+#: public/templates/dynamic-city.php:1142
+#: public/templates/dynamic-state.php:986
 #, php-format
 msgid "%1$s • %2$s from center"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1155
+#: public/templates/dynamic-city.php:1170
 msgid "Phone number not available for this listing"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1175
+#: public/templates/dynamic-city.php:1190
 msgid "Website not available for this listing"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1187
-#: public/templates/dynamic-city.php:1194
-#: public/templates/dynamic-city.php:1600
-#: public/templates/dynamic-city.php:1606
-#: public/templates/dynamic-state.php:1000
-#: public/templates/single-listing.php:1056
-#: public/templates/single-listing.php:1061
-#: public/templates/single-listing.php:1519
+#: public/templates/dynamic-city.php:1202
+#: public/templates/dynamic-city.php:1209
+#: public/templates/dynamic-city.php:1620
+#: public/templates/dynamic-city.php:1626
+#: public/templates/dynamic-state.php:1022
+#: public/templates/single-listing.php:1029
+#: public/templates/single-listing.php:1034
+#: public/templates/single-listing.php:1502
 msgid "Directions"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1192
+#: public/templates/dynamic-city.php:1207
 msgid "Address not available for directions"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1204
-#: public/templates/dynamic-city.php:1211
-#: public/templates/dynamic-state.php:1008
+#: public/templates/dynamic-city.php:1219
+#: public/templates/dynamic-city.php:1226
+#: public/templates/dynamic-state.php:1030
 msgid "Book Service"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1209
+#: public/templates/dynamic-city.php:1224
 msgid "Online booking not available for this listing"
 msgstr ""
 
 #. translators: %s: number of reviews.
 #. translators: %s: number of reviews
-#: public/templates/dynamic-city.php:1335
-#: public/templates/single-listing.php:655
+#: public/templates/dynamic-city.php:1354
+#: public/templates/single-listing.php:613
 #, php-format
 msgid "%s review"
 msgid_plural "%s reviews"
@@ -6086,160 +6117,160 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: business name.
-#: public/templates/dynamic-city.php:1387
-#: public/templates/dynamic-city.php:1429
+#: public/templates/dynamic-city.php:1407
+#: public/templates/dynamic-city.php:1449
 #, php-format
 msgid "Street View of %s"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1402
+#: public/templates/dynamic-city.php:1422
 msgid "Street view image temporarily unavailable"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1403
+#: public/templates/dynamic-city.php:1423
 msgid "Image failed to load"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1422
+#: public/templates/dynamic-city.php:1442
 msgid "Loading map…"
 msgstr ""
 
 #. translators: %s: an ampersand ("&"), passed separately so the badge markup stays unchanged.
-#: public/templates/dynamic-city.php:1446
+#: public/templates/dynamic-city.php:1466
 #, php-format
 msgid "Street View %s Map"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1452
+#: public/templates/dynamic-city.php:1472
 msgid "Interactive street view temporarily unavailable"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1453
+#: public/templates/dynamic-city.php:1473
 msgid "Due to embedding restrictions"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1459
+#: public/templates/dynamic-city.php:1479
 msgid "Street view available"
 msgstr ""
 
 #. translators: 1: business name, 2: business category, 3: city name, 4: state name.
-#: public/templates/dynamic-city.php:1467
+#: public/templates/dynamic-city.php:1487
 #, php-format
 msgid "%1$s - %2$s in %3$s, %4$s"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1477
+#: public/templates/dynamic-city.php:1497
 msgid "Photo"
 msgstr ""
 
 #. translators: 1: business category, 2: city name.
 #. translators: 1: category name, 2: state name.
-#: public/templates/dynamic-city.php:1492
+#: public/templates/dynamic-city.php:1512
 #: public/templates/dynamic-state.php:663
 #, php-format
 msgid "%1$s in %2$s"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1508
+#: public/templates/dynamic-city.php:1528
 msgid "Street View & Map"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1512
-#: public/templates/single-listing.php:907
+#: public/templates/dynamic-city.php:1532
+#: public/templates/single-listing.php:880
 msgid "Business Photo"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1553
-#: public/templates/single-listing.php:1013
+#: public/templates/dynamic-city.php:1573
+#: public/templates/single-listing.php:986
 msgid "Quick Actions"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1566
-#: public/templates/dynamic-city.php:1572
-#: public/templates/single-listing.php:1024
-#: public/templates/single-listing.php:1029
+#: public/templates/dynamic-city.php:1586
+#: public/templates/dynamic-city.php:1592
+#: public/templates/single-listing.php:997
+#: public/templates/single-listing.php:1002
 msgid "Book"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1635
+#: public/templates/dynamic-city.php:1655
 msgid "Pagination Navigation"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1646
-#: public/templates/modern-niche.php:1317
+#: public/templates/dynamic-city.php:1666
+#: public/templates/modern-niche.php:1333
 #: public/templates/sitemap-html.php:169
 msgid "Previous page"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1648
+#: public/templates/dynamic-city.php:1668
 msgid "Previous"
 msgstr ""
 
 #. translators: %d: page number.
 #. translators: %d: page number
 #. translators: %d: dynamic value
-#: public/templates/dynamic-city.php:1668
-#: public/templates/modern-niche.php:1341
+#: public/templates/dynamic-city.php:1688
+#: public/templates/modern-niche.php:1357
 #: public/templates/sitemap-html.php:192
 #, php-format
 msgid "Go to page %d"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1678
-#: public/templates/modern-niche.php:1356
+#: public/templates/dynamic-city.php:1698
+#: public/templates/modern-niche.php:1372
 #: public/templates/sitemap-html.php:205
 msgid "Next page"
 msgstr ""
 
 #. translators: %s: business category.
-#: public/templates/dynamic-city.php:1705
+#: public/templates/dynamic-city.php:1725
 #, php-format
 msgid "No %s Found"
 msgstr ""
 
 #. translators: 1: city name, 2: state name.
-#: public/templates/dynamic-city.php:1713
+#: public/templates/dynamic-city.php:1733
 #, php-format
 msgid "No businesses match your search criteria in %1$s, %2$s."
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name, 3: state name.
-#: public/templates/dynamic-city.php:1719
+#: public/templates/dynamic-city.php:1739
 #, php-format
 msgid "We couldn't find any %1$s businesses in %2$s, %3$s."
 msgstr ""
 
-#: public/templates/dynamic-city.php:1738
+#: public/templates/dynamic-city.php:1758
 msgid "Browse All Categories"
 msgstr ""
 
 #. translators: %s: business category.
-#: public/templates/dynamic-city.php:1756
+#: public/templates/dynamic-city.php:1776
 #, php-format
 msgid "Explore %s in Nearby Cities"
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: state name.
-#: public/templates/dynamic-city.php:1763
+#: public/templates/dynamic-city.php:1783
 #, php-format
 msgid "Find quality %1$s services in other cities across %2$s"
 msgstr ""
 
 #. translators: %s: average star rating, e.g. "4.5".
-#: public/templates/dynamic-city.php:1854
+#: public/templates/dynamic-city.php:1874
 #, php-format
 msgid "%s avg rating"
 msgstr ""
 
 #. translators: %d: number of featured (sponsored) businesses in the city.
-#: public/templates/dynamic-city.php:1861
+#: public/templates/dynamic-city.php:1881
 #, php-format
 msgid "%d featured"
 msgstr ""
 
 #. translators: %s: business category.
 #. translators: %s: category name.
-#: public/templates/dynamic-city.php:1871
+#: public/templates/dynamic-city.php:1891
 #: public/templates/dynamic-country.php:463
 #: public/templates/dynamic-state.php:779
 #, php-format
@@ -6248,65 +6279,65 @@ msgstr ""
 
 #. translators: %s: an ampersand ("&"), passed separately so the button markup stays unchanged.
 #. translators: %s: an ampersand ("&") joining "States" and "Cities"; may be replaced by a word such as "and".
-#: public/templates/dynamic-city.php:1905
-#: public/templates/dynamic-state.php:1185
+#: public/templates/dynamic-city.php:1925
+#: public/templates/dynamic-state.php:1207
 #, php-format
 msgid "View All States %s Cities"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1920
+#: public/templates/dynamic-city.php:1940
 #: public/templates/dynamic-country.php:802
-#: public/templates/dynamic-state.php:1202
+#: public/templates/dynamic-state.php:1224
 msgid "Share This Directory"
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name.
 #. translators: 1: business category (lower case), 2: country.
 #. translators: 1: category name (lowercase), 2: state name.
-#: public/templates/dynamic-city.php:1926
+#: public/templates/dynamic-city.php:1946
 #: public/templates/dynamic-country.php:808
-#: public/templates/dynamic-state.php:1208
+#: public/templates/dynamic-state.php:1230
 #, php-format
 msgid "Help others find quality %1$s in %2$s"
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name, 3: state name.
-#: public/templates/dynamic-city.php:1943
+#: public/templates/dynamic-city.php:1963
 #, php-format
 msgid "Found great %1$s in %2$s, %3$s! Check out this directory:"
 msgstr ""
 
 #. translators: 1: business category, 2: city name, 3: state name.
-#: public/templates/dynamic-city.php:1964
+#: public/templates/dynamic-city.php:1984
 #, php-format
 msgid "Great %1$s Directory for %2$s, %3$s"
 msgstr ""
 
 #. translators: 1: business category (lowercase), 2: city name, 3: state name, 4: page URL.
-#: public/templates/dynamic-city.php:1966
+#: public/templates/dynamic-city.php:1986
 #, php-format
 msgid "I found this helpful directory of %1$s in %2$s, %3$s. Check it out: %4$s"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1971
+#: public/templates/dynamic-city.php:1991
 #: public/templates/dynamic-country.php:849
-#: public/templates/dynamic-state.php:1254
-#: public/templates/modern-niche.php:1520
+#: public/templates/dynamic-state.php:1276
+#: public/templates/modern-niche.php:1557
 msgid "Email"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1977
+#: public/templates/dynamic-city.php:1997
 #: public/templates/dynamic-country.php:855
-#: public/templates/dynamic-state.php:1260
+#: public/templates/dynamic-state.php:1282
 msgid "Copy Link"
 msgstr ""
 
-#: public/templates/dynamic-city.php:1987
+#: public/templates/dynamic-city.php:2007
 #: public/templates/dynamic-country.php:861
-#: public/templates/dynamic-state.php:1270
-#: public/templates/modern-niche.php:1524
-#: public/templates/single-listing.php:887
-#: public/templates/single-listing.php:981
+#: public/templates/dynamic-state.php:1292
+#: public/templates/modern-niche.php:1561
+#: public/templates/single-listing.php:860
+#: public/templates/single-listing.php:954
 msgid "Share"
 msgstr ""
 
@@ -6374,7 +6405,7 @@ msgstr ""
 #. translators: %s: country.
 #. translators: %s: state name.
 #: public/templates/dynamic-country.php:523
-#: public/templates/dynamic-state.php:1069
+#: public/templates/dynamic-state.php:1091
 #, php-format
 msgid "%s Business Insights"
 msgstr ""
@@ -6382,7 +6413,7 @@ msgstr ""
 #. translators: 1: business category (lower case), 2: country.
 #. translators: 1: category name (lowercase), 2: state name.
 #: public/templates/dynamic-country.php:529
-#: public/templates/dynamic-state.php:1076
+#: public/templates/dynamic-state.php:1098
 #, php-format
 msgid "Discover trends and patterns in %1$s businesses across %2$s"
 msgstr ""
@@ -6398,13 +6429,13 @@ msgstr ""
 #. translators: %s: average star rating of the state.
 #. translators: %s: average star rating, e.g. "4.5".
 #: public/templates/dynamic-country.php:550
-#: public/templates/dynamic-state.php:1098
+#: public/templates/dynamic-state.php:1120
 #, php-format
 msgid "%s ★ avg"
 msgstr ""
 
 #: public/templates/dynamic-country.php:564
-#: public/templates/dynamic-state.php:1112
+#: public/templates/dynamic-state.php:1134
 msgid "Most Customer Feedback"
 msgstr ""
 
@@ -6413,7 +6444,7 @@ msgid "States with highest review activity"
 msgstr ""
 
 #: public/templates/dynamic-country.php:589
-#: public/templates/dynamic-state.php:1137
+#: public/templates/dynamic-state.php:1159
 msgid "Business Hubs"
 msgstr ""
 
@@ -6430,7 +6461,7 @@ msgstr ""
 #. translators: Pre-filled tweet text. 1: business category (lower case), 2: country.
 #. translators: 1: category name (lowercase), 2: state name.
 #: public/templates/dynamic-country.php:823
-#: public/templates/dynamic-state.php:1225
+#: public/templates/dynamic-state.php:1247
 #, php-format
 msgid "Found great %1$s in %2$s! Check out this directory:"
 msgstr ""
@@ -6438,7 +6469,7 @@ msgstr ""
 #. translators: Pre-filled email subject. 1: business category, 2: country.
 #. translators: 1: category name, 2: state name.
 #: public/templates/dynamic-country.php:842
-#: public/templates/dynamic-state.php:1246
+#: public/templates/dynamic-state.php:1268
 #, php-format
 msgid "Great %1$s Directory for %2$s"
 msgstr ""
@@ -6446,7 +6477,7 @@ msgstr ""
 #. translators: Pre-filled email body. 1: business category (lower case), 2: country, 3: page URL.
 #. translators: 1: category name (lowercase), 2: state name, 3: page URL.
 #: public/templates/dynamic-country.php:845
-#: public/templates/dynamic-state.php:1249
+#: public/templates/dynamic-state.php:1271
 #, php-format
 msgid "I found this helpful directory of %1$s in %2$s. Check it out: %3$s"
 msgstr ""
@@ -6513,309 +6544,309 @@ msgstr ""
 msgid "Explore %1$s services in major cities across %2$s"
 msgstr ""
 
-#: public/templates/dynamic-state.php:1087
+#: public/templates/dynamic-state.php:1109
 msgid "Highest Rated Cities"
 msgstr ""
 
-#: public/templates/dynamic-state.php:1088
+#: public/templates/dynamic-state.php:1110
 msgid "Cities with the best average ratings"
 msgstr ""
 
-#: public/templates/dynamic-state.php:1113
+#: public/templates/dynamic-state.php:1135
 msgid "Cities with highest review activity"
 msgstr ""
 
 #. translators: %s: category name (lowercase).
-#: public/templates/dynamic-state.php:1140
+#: public/templates/dynamic-state.php:1162
 #, php-format
 msgid "Cities with most %s options"
 msgstr ""
 
-#: public/templates/modern-niche.php:173
+#: public/templates/modern-niche.php:178
 msgid "open now"
 msgstr ""
 
-#: public/templates/modern-niche.php:174
+#: public/templates/modern-niche.php:179
 msgid "verified"
 msgstr ""
 
 #. translators: %s: minimum number of reviews, e.g. "50"
-#: public/templates/modern-niche.php:177
+#: public/templates/modern-niche.php:182
 #, php-format
 msgid "%s+ reviews"
 msgstr ""
 
-#: public/templates/modern-niche.php:292
+#: public/templates/modern-niche.php:297
 msgid "Directory"
 msgstr ""
 
 #. translators: %s: niche / category name
-#: public/templates/modern-niche.php:304
+#: public/templates/modern-niche.php:309
 #, php-format
 msgid "%s Directory"
 msgstr ""
 
 #. translators: %s: business category name, e.g. "Plumber"
-#: public/templates/modern-niche.php:465
+#: public/templates/modern-niche.php:470
 #, php-format
 msgid "Find the Best %s Near You"
 msgstr ""
 
 #. translators: 1: number of businesses, 2: number of countries
-#: public/templates/modern-niche.php:471
+#: public/templates/modern-niche.php:476
 #, php-format
 msgid "Browse %1$s businesses across %2$s countries"
 msgstr ""
 
-#: public/templates/modern-niche.php:488
+#: public/templates/modern-niche.php:493
 msgid "What are you looking for?"
 msgstr ""
 
-#: public/templates/modern-niche.php:493
+#: public/templates/modern-niche.php:498
 msgid "Clear search"
 msgstr ""
 
-#: public/templates/modern-niche.php:523
+#: public/templates/modern-niche.php:528
 msgid "Close filters"
 msgstr ""
 
-#: public/templates/modern-niche.php:530
+#: public/templates/modern-niche.php:535
 msgid "Popular Filters"
 msgstr ""
 
-#: public/templates/modern-niche.php:542
+#: public/templates/modern-niche.php:547
 msgid "Nearby (5mi)"
 msgstr ""
 
 #. translators: %s: an ampersand ("&") joining the two words of this heading.
-#: public/templates/modern-niche.php:551
+#: public/templates/modern-niche.php:556
 #, php-format
 msgid "Quality %s Rating"
 msgstr ""
 
 #. translators: %d: maximum number of reviews a business has
-#: public/templates/modern-niche.php:567
+#: public/templates/modern-niche.php:572
 #, php-format
 msgid "Max: %d reviews available"
 msgstr ""
 
 #. translators: %s: an ampersand ("&") joining the two words of this heading.
-#: public/templates/modern-niche.php:576
+#: public/templates/modern-niche.php:581
 #, php-format
 msgid "Location %s Distance"
 msgstr ""
 
-#: public/templates/modern-niche.php:587
+#: public/templates/modern-niche.php:592
 msgid "All Services"
 msgstr ""
 
-#: public/templates/modern-niche.php:597
+#: public/templates/modern-niche.php:602
 msgid "Availability"
 msgstr ""
 
-#: public/templates/modern-niche.php:611
-#: public/templates/modern-niche.php:961
+#: public/templates/modern-niche.php:616
+#: public/templates/modern-niche.php:966
 msgid "Clear All"
 msgstr ""
 
-#: public/templates/modern-niche.php:641
+#: public/templates/modern-niche.php:646
 msgid "Choose Location"
 msgstr ""
 
-#: public/templates/modern-niche.php:642
+#: public/templates/modern-niche.php:647
 msgid "Close location"
 msgstr ""
 
-#: public/templates/modern-niche.php:647
+#: public/templates/modern-niche.php:652
 msgid "Search destinations"
 msgstr ""
 
-#: public/templates/modern-niche.php:654
+#: public/templates/modern-niche.php:659
 msgid "Near you"
 msgstr ""
 
-#: public/templates/modern-niche.php:676
+#: public/templates/modern-niche.php:681
 msgid "Use current location"
 msgstr ""
 
-#: public/templates/modern-niche.php:677
+#: public/templates/modern-niche.php:682
 msgid "Find businesses near you automatically"
 msgstr ""
 
-#: public/templates/modern-niche.php:763
+#: public/templates/modern-niche.php:768
 msgid "Clear"
 msgstr ""
 
-#: public/templates/modern-niche.php:764
+#: public/templates/modern-niche.php:769
 msgid "Apply Location"
 msgstr ""
 
 #. translators: %s: number of matching businesses
-#: public/templates/modern-niche.php:795
+#: public/templates/modern-niche.php:800
 #, php-format
 msgid "%s Results"
 msgstr ""
 
 #. translators: %s: search term entered by the visitor
-#: public/templates/modern-niche.php:805
+#: public/templates/modern-niche.php:810
 #, php-format
 msgid "for \"%s\""
 msgstr ""
 
 #. translators: %s: location being searched, e.g. "Austin, Texas, United States"
-#: public/templates/modern-niche.php:813
+#: public/templates/modern-niche.php:818
 #, php-format
 msgid "in %s"
 msgstr ""
 
 #. translators: %s: comma-separated list of active filters, e.g. "4.5+ stars, open now"
-#: public/templates/modern-niche.php:820
+#: public/templates/modern-niche.php:825
 #, php-format
 msgid "filtered by %s"
 msgstr ""
 
 #. translators: %s: total number of businesses in this category
-#: public/templates/modern-niche.php:827
+#: public/templates/modern-niche.php:832
 #, php-format
 msgid "of %s total"
 msgstr ""
 
 #. translators: %s: business category name, e.g. "Plumber"
-#: public/templates/modern-niche.php:835
+#: public/templates/modern-niche.php:840
 #, php-format
 msgid "All %s Businesses"
 msgstr ""
 
-#: public/templates/modern-niche.php:929
+#: public/templates/modern-niche.php:934
 msgid "Nearest"
 msgstr ""
 
-#: public/templates/modern-niche.php:929
+#: public/templates/modern-niche.php:934
 msgid "Name A-Z"
 msgstr ""
 
-#: public/templates/modern-niche.php:929
+#: public/templates/modern-niche.php:934
 msgid "Newest"
 msgstr ""
 
-#: public/templates/modern-niche.php:938
+#: public/templates/modern-niche.php:943
 msgid "Active Filters:"
 msgstr ""
 
 #. translators: %s: label of the active filter, e.g. "Open Now"
-#: public/templates/modern-niche.php:952
+#: public/templates/modern-niche.php:957
 #, php-format
 msgid "Remove %s"
 msgstr ""
 
-#: public/templates/modern-niche.php:959
+#: public/templates/modern-niche.php:964
 msgid "Clear all filters"
 msgstr ""
 
 #. translators: %s: business name
-#: public/templates/modern-niche.php:1057
+#: public/templates/modern-niche.php:1062
 #, php-format
 msgid "%s - Business location"
 msgstr ""
 
-#: public/templates/modern-niche.php:1063
-#: public/templates/single-listing.php:990
+#: public/templates/modern-niche.php:1068
+#: public/templates/single-listing.php:963
 msgid "No image available"
 msgstr ""
 
-#: public/templates/modern-niche.php:1266
+#: public/templates/modern-niche.php:1282
 msgid "No businesses found"
 msgstr ""
 
-#: public/templates/modern-niche.php:1267
+#: public/templates/modern-niche.php:1283
 msgid "Try adjusting your search criteria or selecting a different location"
 msgstr ""
 
-#: public/templates/modern-niche.php:1269
+#: public/templates/modern-niche.php:1285
 msgid "Reset Search"
 msgstr ""
 
 #. translators: 1: number of the first result shown, 2: number of the last result shown (followed by "of %s results")
-#: public/templates/modern-niche.php:1287
+#: public/templates/modern-niche.php:1303
 #, php-format
 msgid "Showing %1$s-%2$s"
 msgstr ""
 
 #. translators: %s: total number of results (preceded by "Showing %1$s-%2$s")
-#: public/templates/modern-niche.php:1293
+#: public/templates/modern-niche.php:1309
 #, php-format
 msgid "of %s results"
 msgstr ""
 
-#: public/templates/modern-niche.php:1301
+#: public/templates/modern-niche.php:1317
 #: public/templates/sitemap-html.php:153
 msgid "Show:"
 msgstr ""
 
-#: public/templates/modern-niche.php:1306
+#: public/templates/modern-niche.php:1322
 #: public/templates/sitemap-html.php:159
 msgid "per page"
 msgstr ""
 
-#: public/templates/modern-niche.php:1313
+#: public/templates/modern-niche.php:1329
 #: public/templates/sitemap-html.php:166
 msgid "First page"
 msgstr ""
 
-#: public/templates/modern-niche.php:1314
+#: public/templates/modern-niche.php:1330
 #: public/templates/sitemap-html.php:167
 msgid "First"
 msgstr ""
 
-#: public/templates/modern-niche.php:1318
+#: public/templates/modern-niche.php:1334
 #: public/templates/sitemap-html.php:170
 msgid "Prev"
 msgstr ""
 
-#: public/templates/modern-niche.php:1337
+#: public/templates/modern-niche.php:1353
 msgid "Current page"
 msgstr ""
 
-#: public/templates/modern-niche.php:1351
-#: public/templates/modern-niche.php:1359
+#: public/templates/modern-niche.php:1367
+#: public/templates/modern-niche.php:1375
 #: public/templates/sitemap-html.php:200
 #: public/templates/sitemap-html.php:208
 msgid "Last page"
 msgstr ""
 
-#: public/templates/modern-niche.php:1360
+#: public/templates/modern-niche.php:1376
 #: public/templates/sitemap-html.php:209
 msgid "Last"
 msgstr ""
 
 #. translators: %d: total number of pages
 #. translators: %d: dynamic value
-#: public/templates/modern-niche.php:1374
+#: public/templates/modern-niche.php:1390
 #: public/templates/sitemap-html.php:222
 #, php-format
 msgid "Enter page number (1-%d)"
 msgstr ""
 
-#: public/templates/modern-niche.php:1377
+#: public/templates/modern-niche.php:1393
 #: public/templates/sitemap-html.php:223
 msgid "Jump to specified page"
 msgstr ""
 
-#: public/templates/modern-niche.php:1498
+#: public/templates/modern-niche.php:1535
 msgid "Compare Businesses"
 msgstr ""
 
-#: public/templates/modern-niche.php:1499
+#: public/templates/modern-niche.php:1536
 msgid "Close"
 msgstr ""
 
 #. translators: %d: number of selected businesses (always 0 on page load; updated by JavaScript)
-#: public/templates/modern-niche.php:1513
+#: public/templates/modern-niche.php:1550
 #, php-format
 msgid "%d selected"
 msgstr ""
 
-#: public/templates/modern-niche.php:1516
+#: public/templates/modern-niche.php:1553
 msgid "Compare"
 msgstr ""
 
@@ -6842,159 +6873,161 @@ msgid "from %s center"
 msgstr ""
 
 #. translators: %1$s: distance in miles
-#: public/templates/single-listing.php:287
+#: public/templates/single-listing.php:237
 #, php-format
 msgid "%1$s mi"
 msgstr ""
 
 #. translators: %1$s: distance in kilometers
-#: public/templates/single-listing.php:289
+#: public/templates/single-listing.php:239
 #, php-format
 msgid "%1$s km"
 msgstr ""
 
-#: public/templates/single-listing.php:542
+#: public/templates/single-listing.php:500
 msgid "Skip to main content"
 msgstr ""
 
 #. translators: separator between category, city and state, e.g. "Plumber in Austin in Texas" (keep the surrounding spaces)
-#: public/templates/single-listing.php:608
+#: public/templates/single-listing.php:566
 msgid " in "
 msgstr ""
 
-#: public/templates/single-listing.php:681
+#: public/templates/single-listing.php:654
+#: public/templates/single-listing.php:660
 msgid "Open — show hours"
 msgstr ""
 
-#: public/templates/single-listing.php:681
+#: public/templates/single-listing.php:654
+#: public/templates/single-listing.php:660
 msgid "Closed — show hours"
 msgstr ""
 
 #. translators: %1$s: business name
-#: public/templates/single-listing.php:781
-#: public/templates/single-listing.php:804
+#: public/templates/single-listing.php:754
+#: public/templates/single-listing.php:777
 #, php-format
 msgid "Street View of %1$s"
 msgstr ""
 
-#: public/templates/single-listing.php:827
+#: public/templates/single-listing.php:800
 msgid "Click for Interactive Street View"
 msgstr ""
 
-#: public/templates/single-listing.php:828
+#: public/templates/single-listing.php:801
 msgid "Look around and walk down the street"
 msgstr ""
 
-#: public/templates/single-listing.php:836
-#: public/templates/single-listing.php:927
+#: public/templates/single-listing.php:809
+#: public/templates/single-listing.php:900
 msgid "Loading street view…"
 msgstr ""
 
 #. translators: %1$s: business name
-#: public/templates/single-listing.php:848
-#: public/templates/single-listing.php:934
+#: public/templates/single-listing.php:821
+#: public/templates/single-listing.php:907
 #, php-format
 msgid "Interactive Street View - %1$s"
 msgstr ""
 
 #. translators: %1$s: business name
-#: public/templates/single-listing.php:884
+#: public/templates/single-listing.php:857
 #, php-format
 msgid "Share location of %1$s"
 msgstr ""
 
-#: public/templates/single-listing.php:903
+#: public/templates/single-listing.php:876
 msgid "© Mapillary contributors, CC BY-SA"
 msgstr ""
 
-#: public/templates/single-listing.php:918
+#: public/templates/single-listing.php:891
 msgid "Close street view"
 msgstr ""
 
 #. translators: %1$s: city name
-#: public/templates/single-listing.php:957
+#: public/templates/single-listing.php:930
 #, php-format
 msgid "in %1$s"
 msgstr ""
 
-#: public/templates/single-listing.php:964
+#: public/templates/single-listing.php:937
 msgid "This business has not been claimed yet"
 msgstr ""
 
-#: public/templates/single-listing.php:968
+#: public/templates/single-listing.php:941
 msgid "Know this business? Help others by uploading photos"
 msgstr ""
 
 #. translators: %1$s: business name
-#: public/templates/single-listing.php:1021
+#: public/templates/single-listing.php:994
 #, php-format
 msgid "Book appointment with %1$s"
 msgstr ""
 
 #. translators: %1$s: business name
-#: public/templates/single-listing.php:1037
+#: public/templates/single-listing.php:1010
 #, php-format
 msgid "Visit website of %1$s"
 msgstr ""
 
 #. translators: %1$s: business name
-#: public/templates/single-listing.php:1053
+#: public/templates/single-listing.php:1026
 #, php-format
 msgid "Get directions to %1$s"
 msgstr ""
 
 #. translators: 1: business name, 2: phone number
-#: public/templates/single-listing.php:1069
+#: public/templates/single-listing.php:1042
 #, php-format
 msgid "Call %1$s at %2$s"
 msgstr ""
 
-#: public/templates/single-listing.php:1117
+#: public/templates/single-listing.php:1090
 msgid "Business Video"
 msgstr ""
 
-#: public/templates/single-listing.php:1132
+#: public/templates/single-listing.php:1105
 msgid "Your browser does not support the video tag."
 msgstr ""
 
 #. translators: %s: business niche/category name
-#: public/templates/single-listing.php:1257
+#: public/templates/single-listing.php:1230
 #, php-format
 msgid "Common %s services"
 msgstr ""
 
-#: public/templates/single-listing.php:1259
+#: public/templates/single-listing.php:1232
 msgid "Common services"
 msgstr ""
 
 #. translators: %1$s: ampersand character (&)
-#: public/templates/single-listing.php:1335
+#: public/templates/single-listing.php:1309
 #, php-format
 msgid "Location %1$s Directions"
 msgstr ""
 
 #. translators: %1$s: ampersand character (&)
-#: public/templates/single-listing.php:1377
+#: public/templates/single-listing.php:1360
 #, php-format
 msgid "Social Media %1$s Online Presence"
 msgstr ""
 
-#: public/templates/single-listing.php:1432
+#: public/templates/single-listing.php:1415
 msgid "Social media not available"
 msgstr ""
 
 #. translators: %1$s: city name
-#: public/templates/single-listing.php:1455
+#: public/templates/single-listing.php:1438
 #, php-format
 msgid "Similar Businesses in %1$s"
 msgstr ""
 
-#: public/templates/single-listing.php:1536
+#: public/templates/single-listing.php:1519
 msgid "Unclaimed"
 msgstr ""
 
 #. translators: %1$s: city name
-#: public/templates/single-listing.php:1577
+#: public/templates/single-listing.php:1575
 #, php-format
 msgid "More businesses in %1$s may be available. Check back later for updates!"
 msgstr ""

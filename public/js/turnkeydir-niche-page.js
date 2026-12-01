@@ -546,19 +546,23 @@ function showCompareModal() {
     let html = '<div class="tkd-compare-grid">';
     
     businesses.forEach(function(business) {
-        const hoursStatus = parseBusinessHoursJS(business.business_hours || '');
+        const hoursStatus = turnkeydirHoursStatus(business);
         const isOpen = hoursStatus.isOpen;
         const closesAt = hoursStatus.closesAt;
-        
+        // With hours, the live-hours script rebuilds this same pill while the
+        // modal stays open (data-tkd-kind="compare").
+        const hoursLive = turnkeydirHoursAttr(business);
+        const pillLive = hoursLive ? ' data-tkd-live="' + hoursLive + '" data-tkd-kind="compare"' : '';
+
         // v2.14.31: each field row now carries a FontAwesome icon next to its label
         // (status/clock, location/map-marker, phone, website/globe, description/info)
         // and the status value renders as a rounded pill rather than a coloured bullet.
         // Pure presentational change — data & field set unchanged.
         const statusPill = isOpen === null
-            ? '<span class="tkd-compare-status-pill unknown">' + turnkeydirEscapeHtml(tkdT('Unknown')) + '</span>'
+            ? '<span class="tkd-compare-status-pill unknown"' + pillLive + '>' + turnkeydirEscapeHtml(tkdT('Unknown')) + '</span>'
             : (isOpen
-                ? '<span class="tkd-compare-status-pill open"><i class="fas fa-circle"></i> ' + turnkeydirEscapeHtml(tkdT('Open')) + (closesAt ? ' · ' + turnkeydirEscapeHtml(tkdT('closes %s', closesAt)) : '') + '</span>'
-                : '<span class="tkd-compare-status-pill closed"><i class="fas fa-circle"></i> ' + turnkeydirEscapeHtml(tkdT('Closed')) + '</span>');
+                ? '<span class="tkd-compare-status-pill open"' + pillLive + '><i class="fas fa-circle"></i> ' + turnkeydirEscapeHtml(tkdT('Open')) + (closesAt ? ' · ' + turnkeydirEscapeHtml(tkdT('closes %s', closesAt)) : '') + '</span>'
+                : '<span class="tkd-compare-status-pill closed"' + pillLive + '><i class="fas fa-circle"></i> ' + turnkeydirEscapeHtml(tkdT('Closed')) + '</span>');
 
         html += `
             <div class="tkd-compare-item">
@@ -605,6 +609,7 @@ function showCompareModal() {
     
     html += '</div>';
     modalBody.innerHTML = html;
+    turnkeydirRefreshLiveHours(modalBody);
     modal.classList.add('show');
     document.body.style.overflow = 'hidden';
 }
@@ -907,7 +912,12 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error('TURNKEYDIR: CRITICAL - Rendering failed after clearing grid. Existing cards were:', existingCardsCount);
         }
     }
-    
+
+    // Live Open/Closed badges on the cards just built.
+    if (cardsCreated > 0) {
+        turnkeydirRefreshLiveHours(grid);
+    }
+
     // PHASE 2: Initialize favorites and pills after cards are created
     if (typeof addFavoriteButtons === 'function') {
         addFavoriteButtons();
@@ -938,15 +948,15 @@ function filterBusinessesByOpenStatus(businessList, openNowOnly) {
     var openBusinesses = 0;
     
     var filtered = businessList.filter(function(business) {
-        // Check if business has hours data
-        if (!business.business_hours || business.business_hours === '' || business.business_hours === '0') {
+        // Check if business has readable hours ("hours" from the server)
+        if (!business || !business.hours) {
             // No hours data - skip this business
             return false;
         }
-        
+
         businessesWithHours++;
-        
-        var hoursStatus = parseBusinessHoursJS(business.business_hours || '');
+
+        var hoursStatus = turnkeydirHoursStatus(business);
         var isOpen = hoursStatus.isOpen === true;
         
         if (isOpen) {
@@ -964,111 +974,65 @@ function filterBusinessesByOpenStatus(businessList, openNowOnly) {
     return filtered;
 }
 
-// PHASE 1: Memoization cache for business hours parsing
-var businessHoursCache = {};
+/**
+ * Open / closed right now for one entry of turnkeydirBusinessLocations, read
+ * from its "hours" data (TURNKEYDIR_Hours::client_data(): the week and the
+ * business's own time zone) by the live-hours script
+ * (public/js/turnkeydir-live-hours.js). That script is not a dependency of
+ * this file, so it is looked up on every call: without it, or without hours,
+ * the status is unknown (isOpen null). Never throws.
+ */
+function turnkeydirHoursStatus(business) {
+    const unknown = { isOpen: null, closesAt: '', opensAt: '' };
+    const live = window.TURNKEYDIR_LiveHours;
+    if (!business || !business.hours || !live || typeof live.status !== 'function') {
+        return unknown;
+    }
+    try {
+        const st = live.status(business.hours);
+        if (!st || (st.isOpen !== true && st.isOpen !== false)) {
+            return unknown;
+        }
+        return {
+            isOpen: st.isOpen,
+            closesAt: st.closesAt ? String(st.closesAt) : '',
+            opensAt: st.opensAt ? String(st.opensAt) : ''
+        };
+    } catch (e) {
+        return unknown;
+    }
+}
 
-// PHASE 1: JavaScript function to parse business hours and determine open/closed status
-function parseBusinessHoursJS(hoursData) {
-    // Return cached result if available
-    var cacheKey = typeof hoursData === 'string' ? hoursData : JSON.stringify(hoursData);
-    if (businessHoursCache[cacheKey]) {
-        return businessHoursCache[cacheKey];
+/**
+ * A business's "hours" data as JSON, HTML-escaped for a data-tkd-live
+ * attribute; '' when it has none.
+ */
+function turnkeydirHoursAttr(business) {
+    if (!business || !business.hours) {
+        return '';
     }
-    
-    if (!hoursData) {
-        var result = { isOpen: null, closesAt: '', opensAt: '' };
-        businessHoursCache[cacheKey] = result;
-        return result;
+    try {
+        const json = typeof business.hours === 'string' ? business.hours : JSON.stringify(business.hours);
+        return json ? turnkeydirEscapeHtml(json) : '';
+    } catch (e) {
+        return '';
     }
-    
-    // Parse JSON if it's a string
-    let hoursObj = hoursData;
-    if (typeof hoursData === 'string') {
-        try {
-            hoursObj = JSON.parse(hoursData);
-        } catch (e) {
-            // Keep as string for plain text parsing below
-        }
+}
+
+/**
+ * Bring the live Open/Closed elements under root up to date right away (the
+ * live-hours script also re-checks the whole page every minute).
+ */
+function turnkeydirRefreshLiveHours(root) {
+    const live = window.TURNKEYDIR_LiveHours;
+    if (!root || !live || typeof live.refresh !== 'function') {
+        return;
     }
-    
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    // v2.14.12: revert PR-3 sweep — `gmdate` is a PHP function; in JS this throws ReferenceError
-    const now = new Date();
-    const currentDay = days[now.getDay()];
-    const currentTime = now.getHours() * 60 + now.getMinutes(); // Minutes since midnight
-    
-    // Handle JSON object format (e.g., {"Monday": "9AM-5PM", "Tuesday": "9AM-5PM"})
-    if (typeof hoursObj === 'object' && hoursObj !== null) {
-        // Find today's hours - check various key formats
-        let todayHours = null;
-        for (let key in hoursObj) {
-            // Match keys containing current day name (handles "Monday", "Mondayday", etc.)
-            if (key.toLowerCase().includes(currentDay.toLowerCase())) {
-                todayHours = hoursObj[key];
-                break;
-            }
-        }
-        
-        if (!todayHours) {
-            var result = { isOpen: null, closesAt: '', opensAt: '' };
-            businessHoursCache[cacheKey] = result;
-            return result;
-        }
-        
-        // Check for "Open 24 hours"
-        if (/open 24 hours/i.test(todayHours)) {
-            var result = { isOpen: true, closesAt: '12:00 AM', opensAt: '12:00 AM' };
-            businessHoursCache[cacheKey] = result;
-            return result;
-        }
-        
-        // Check for "Closed"
-        if (/closed/i.test(todayHours)) {
-            var result = { isOpen: false, closesAt: '', opensAt: '' };
-            businessHoursCache[cacheKey] = result;
-            return result;
-        }
-        
-        // Parse time range (handles "7AM-5PM", "7:30AM-5PM", "9:00 AM - 5:00 PM")
-        const timeMatch = todayHours.match(/(\d{1,2}):?(\d{2})?\s*(AM|PM)?[\s\-]+(\d{1,2}):?(\d{2})?\s*(AM|PM)?/i);
-        if (timeMatch) {
-            let openHour = parseInt(timeMatch[1]);
-            const openMin = timeMatch[2] ? parseInt(timeMatch[2]) : 0;
-            const openPeriod = timeMatch[3] ? timeMatch[3].toUpperCase() : '';
-            let closeHour = parseInt(timeMatch[4]);
-            const closeMin = timeMatch[5] ? parseInt(timeMatch[5]) : 0;
-            const closePeriod = timeMatch[6] ? timeMatch[6].toUpperCase() : '';
-            
-            // Convert to 24-hour format
-            if (openPeriod === 'PM' && openHour !== 12) openHour += 12;
-            if (openPeriod === 'AM' && openHour === 12) openHour = 0;
-            if (closePeriod === 'PM' && closeHour !== 12) closeHour += 12;
-            if (closePeriod === 'AM' && closeHour === 12) closeHour = 0;
-            
-            const openTime = openHour * 60 + openMin;
-            const closeTime = closeHour * 60 + closeMin;
-            const isOpen = currentTime >= openTime && currentTime < closeTime;
-            
-            // Format closing time for display
-            let displayCloseHour = closeHour;
-            let displayClosePeriod = 'AM';
-            if (displayCloseHour >= 12) {
-                displayClosePeriod = 'PM';
-                if (displayCloseHour > 12) displayCloseHour -= 12;
-            }
-            if (displayCloseHour === 0) displayCloseHour = 12;
-            
-            const closesAt = `${displayCloseHour}:${String(closeMin).padStart(2, '0')} ${displayClosePeriod}`;
-            
-            var result = { isOpen, closesAt, opensAt: '' };
-            businessHoursCache[cacheKey] = result;
-            return result;
-        }
+    try {
+        live.refresh(root);
+    } catch (e) {
+        // Never let the badges stop the rest of the page.
     }
-    
-    var result = { isOpen: null, closesAt: '', opensAt: '' };
-    businessHoursCache[cacheKey] = result;
-    return result;
 }
 
 /**
@@ -1155,11 +1119,21 @@ function createCardHTML(business) {
         return '';
     }
     
-    // PHASE 1: Parse business hours for open/closed status
-    const hoursStatus = parseBusinessHoursJS(business.business_hours || '');
+    // PHASE 1: Open/closed status from the business's "hours" data (its own
+    // time zone). Same badge markup as the PHP card in modern-niche.php: no
+    // badge without hours, hidden while today's hours are unknown, and the
+    // data-tkd-* attributes let the live-hours script keep it current.
+    const hoursStatus = turnkeydirHoursStatus(business);
     const isOpen = hoursStatus.isOpen;
-    const closesAt = hoursStatus.closesAt;
-    
+    const hoursLive = turnkeydirHoursAttr(business);
+    const hoursBadgeAttrs = hoursLive
+        ? (isOpen === null ? ' style="display:none !important;" data-tkd-display=""' : '')
+            + ' data-tkd-live="' + hoursLive + '"'
+            + ' data-tkd-classes="' + turnkeydirEscapeHtml(JSON.stringify(['tkd-status-open', 'tkd-status-closed'])) + '"'
+            + ' data-tkd-icons="' + turnkeydirEscapeHtml(JSON.stringify(['fa-check-circle', 'fa-times-circle'])) + '"'
+            + ' data-tkd-labels="' + turnkeydirEscapeHtml(JSON.stringify([tkdT('Open'), tkdT('Closed')])) + '"'
+        : '';
+
     // PHASE 4: Get social proof badges
     const socialBadges = getSocialProofBadges(business);
     
@@ -1245,10 +1219,10 @@ function createCardHTML(business) {
                         <a href="${businessUrl}" target="_blank" rel="noopener" style="color: ${textColor}; text-decoration: none; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);">
                             ${businessName}
                         </a>
-                        ${isOpen !== null ? `
-                            <span class="tkd-status-badge-inline ${isOpen ? 'tkd-status-open' : 'tkd-status-closed'}" style="display: inline-flex !important; align-items: center !important; gap: 4px !important; padding: 2px 8px !important; border-radius: 4px !important; font-size: 11px !important; font-weight: 600 !important; margin-left: 8px !important; background: ${isOpen ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'} !important; color: ${isOpen ? '#22c55e' : '#ef4444'} !important; border: 1px solid ${isOpen ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'} !important;">
-                                <i class="fas fa-${isOpen ? 'check' : 'times'}-circle" style="color: inherit !important;"></i>
-                                ${isOpen ? turnkeydirEscapeHtml(tkdT('Open')) : turnkeydirEscapeHtml(tkdT('Closed'))}
+                        ${hoursLive ? `
+                            <span class="tkd-status-badge-inline ${isOpen === true ? 'tkd-status-open' : 'tkd-status-closed'}"${hoursBadgeAttrs}>
+                                <i class="fas ${isOpen === true ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+                                ${isOpen === true ? turnkeydirEscapeHtml(tkdT('Open')) : turnkeydirEscapeHtml(tkdT('Closed'))}
                             </span>
                         ` : ''}
                     </h3>

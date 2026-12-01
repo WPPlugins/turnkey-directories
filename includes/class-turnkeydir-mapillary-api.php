@@ -798,6 +798,69 @@ class TURNKEYDIR_Mapillary_API {
     }
 
     /**
+     * Point the interactive viewer at the street for ordinary photos.
+     *
+     * Mapillary opens a photo at its centre. Most phone photos in the
+     * listings' street view are taken with the camera tilted up, and the
+     * listing page shows them in a wide, short box, so that centre is
+     * mostly sky and the street is cut off below. The embed accepts the
+     * viewer's centre as x/y (0-1 across and down the image, as in
+     * mapillary.com links), so ordinary photos open a little below their
+     * centre. 360° panoramas are level already and keep Mapillary's view.
+     *
+     * Which kind a photo is comes from its thumbnail link, which names
+     * the thumbnail's size ("stp=s1024x768"): a 360° panorama's is 2:1.
+     * Without a size the link is left as it is, and so is a split view
+     * (its photo pane already shows the whole photo height). The listing
+     * page's script then fits the centre to the viewer's box.
+     *
+     * @since 3.1.10
+     *
+     * @param string $embed_url     mapillary.com/embed link.
+     * @param string $thumbnail_url The photo's thumbnail link.
+     * @return string
+     */
+    public static function aim_viewer($embed_url, $thumbnail_url) {
+        $embed_url = (string) $embed_url;
+        if (!self::is_mapillary_embed_url($embed_url) || preg_match('/[?&](?:x|y)=/', $embed_url)) {
+            return $embed_url;
+        }
+        // Split view: the photo pane next to the map shows the photo's whole
+        // height, so a lower centre would only leave a black band below it.
+        if (preg_match('/[?&]style=split(?:&|$)/', $embed_url)) {
+            return $embed_url;
+        }
+        if (!preg_match('/[?&;]stp=[^&]*?(\d{2,4})x(\d{2,4})/', (string) $thumbnail_url, $m) || (int) $m[2] <= 0) {
+            return $embed_url;
+        }
+        if ((int) $m[1] / (int) $m[2] >= 1.9) {
+            return $embed_url; // 360° panorama (2:1): Mapillary's own view is level.
+        }
+
+        /**
+         * Filters where the interactive street view looks first for an
+         * ordinary (not 360°) photo: array( x, y ), each 0-1 across and down
+         * the photo. Return an empty array to keep Mapillary's own view.
+         *
+         * @since 3.1.10
+         * @param float[] $center        Default array( 0.5, 0.62 ).
+         * @param string  $embed_url     The viewer link.
+         * @param string  $thumbnail_url The photo's thumbnail link.
+         */
+        $center = apply_filters('turnkeydir_mapillary_viewer_center', array(0.5, 0.62), $embed_url, $thumbnail_url);
+        if (!is_array($center) || 2 !== count($center)) {
+            return $embed_url;
+        }
+        $center = array_values($center);
+        if (!is_numeric($center[0]) || !is_numeric($center[1])) {
+            return $embed_url;
+        }
+        $x = max(0.0, min(1.0, (float) $center[0]));
+        $y = max(0.0, min(1.0, (float) $center[1]));
+        return $embed_url . (false === strpos($embed_url, '?') ? '?' : '&') . 'x=' . rtrim(rtrim(sprintf('%.4F', $x), '0'), '.') . '&y=' . rtrim(rtrim(sprintf('%.4F', $y), '0'), '.');
+    }
+
+    /**
      * Get the legacy embed URL (keeping for backwards compatibility)
      * NOTE: This may fail due to iframe restrictions
      * 

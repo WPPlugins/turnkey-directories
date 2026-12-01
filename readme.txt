@@ -4,7 +4,7 @@ Tags: directory, business directory, listings, directory plugin, local seo
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.8
+Stable tag: 3.1.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -133,7 +133,7 @@ Yes. Every action and filter is listed with its arguments in `includes/class-tur
 * **Changing images:** `TURNKEYDIR_Listing_Image::set_custom_image( $id, $url, $by )` and `clear_custom_image( $id, $by )` set or remove a listing's own image. Code that writes `custom_featured_image`, `mapillary_image_url` or `photo` itself must call `TURNKEYDIR_Listing_Image::touch( $ids )` afterwards; importers fire the `turnkeydir_listings_imported` action with the new listing IDs instead. The `turnkeydir_image_tiers_ready` action fires when the one-time image update has finished.
 * **Image hosts:** the `turnkeydir_blocked_image_hosts` filter lists hosts whose images are never shown (default `google.com`, `googleapis.com`).
 * **Order of listings:** `TURNKEYDIR_Listing_Image::order_by( $sort, $geo, $alias )` builds the order used on every list; the `turnkeydir_listing_order_by` filter changes it (keep a unique last key so paging stays correct).
-* **Street view:** `TURNKEYDIR_Mapillary_API::refresh_listing( $id )` looks up one listing now; `TURNKEYDIR_Mapillary_API::start_fast_pass()` starts the background search. Filters `turnkeydir_mapillary_fast_concurrency`, `turnkeydir_mapillary_fast_rpm`, `turnkeydir_mapillary_fast_purge_interval` and `turnkeydir_mapillary_api_base` tune it.
+* **Street view:** `TURNKEYDIR_Mapillary_API::refresh_listing( $id )` looks up one listing now; `TURNKEYDIR_Mapillary_API::start_fast_pass()` starts the background search. Filters `turnkeydir_mapillary_fast_concurrency`, `turnkeydir_mapillary_fast_rpm`, `turnkeydir_mapillary_fast_purge_interval` and `turnkeydir_mapillary_api_base` tune it. `turnkeydir_mapillary_viewer_center` sets where the listing page's interactive viewer first looks in an ordinary (not 360°) photo: `array( x, y )`, each 0-1 across and down the photo, default `array( 0.5, 0.62 )`. The page keeps the point inside the range its viewer box allows, so the photo always fills the box; return an empty array to keep Mapillary's own view.
 * **Edit Listing:** the `turnkeydir_edit_listing_sections` action adds admin-only panels below the listing fields (they are posted with Save, so don't reuse listing field names).
 * **Setup wizard:** the `turnkeydir_wizard_leave` action and the `turnkeydir_wizard_activities`, `turnkeydir_wizard_sections`, `turnkeydir_wizard_substeps` and `turnkeydir_wizard_exit_url` filters let add-ons add their own sections, steps and running work. `TURNKEYDIR_Installation_Wizard::instance()` offers `get_step_url()`, `get_step_number()`, `get_resume_slug()`, `next_url()`, `prev_url()`, `leave_url()` and `reset_progress()`; in the browser, `TURNKEYDIRWizard.setBusy()` / `clearBusy()`.
 * **Admin helpers:** `turnkeydir_admin_current_tab()` (the dashboard tab being shown), `turnkeydir_asset_version( $file )` (a version that changes whenever the file changes) and `turnkeydir_admin_send_nocache()`.
@@ -153,6 +153,23 @@ Visit **Settings → Danger Zone → Delete all plugin data on uninstall** and c
 5. Admin dashboard with analytics.
 
 == Changelog ==
+
+= 3.1.10 =
+* Fixed: the interactive street view on listing pages opened looking at the sky for ordinary street photos (most are phone photos taken with the camera tilted up), so visitors had to drag the view down to see the street. It now opens aimed at the street. 360° panoramas keep Mapillary's own level view. Developers can change the starting point with the `turnkeydir_mapillary_viewer_center` filter.
+* After the update, cached pages are cleared once (the next time an administrator opens wp-admin), so listing pages pick up the change. If you use a CDN, clear it after updating.
+
+= 3.1.9 =
+* Fixed: when hours were imported in Outscraper's usual format (`{"Monday": ["8AM-5PM"], …}`), the listing page's Business Hours box showed "Closed" on every day, although the Open/Closed badge read them correctly. The box now shows the real hours, including split shifts and "Open 24 hours".
+* Fixed: hours imported from Outscraper's `working_hours_csv_compatible` column (`Monday,7:30AM,5:30PM|Tuesday,…`) were not read at all. The hours box said "Closed" every day and the search, city and state pages showed no Open/Closed badge. They are now read, including closed days, 24-hour days, split shifts and hours past midnight. No re-import is needed.
+* New: the Open/Closed badge is right at the moment the visitor looks, also on cached pages. The page carries each business's weekly hours, and a small script works out the badge in the visitor's browser when the page opens and every minute after, so it no longer shows the status from when the page was cached.
+* New: each business is open or closed on its own clock. Listings have a new Time Zone field, which imports fill from Outscraper's `time_zone` column (with TurnKey Directories Pro 2.1.4). A listing without one uses the time zone of its US state (and of its location in states that span two zones), else of its country when the country has a single time zone, else your site's time zone. Before, every business used your site's time zone.
+* Changed: a listing with no hours, or with hours that can't be read, shows no Open/Closed badge and no hours box, instead of a red "Closed" badge and "Closed" on every day. Days the hours don't mention are no longer shown as closed, and text such as "By appointment" is shown as written.
+* Fixed: the Compare window on niche search pages showed "Unknown" for businesses with Outscraper-format hours.
+* Fixed: the mobile quick view showed no hours for most imported listings. It now lists the same hours as the listing page.
+* Fixed: the "Open now" filter checks each business on its own clock. A page of "Open now" results stays in the LiteSpeed Cache for at most 5 minutes.
+* Fixed: the structured data for search engines (openingHours) now covers every hours format, splits hours past midnight correctly and leaves out closed days. City pages include it too.
+* Fixed: in Edit Listing, a listing whose stored hours couldn't be read showed made-up 9:00 to 17:00 hours. It now shows empty fields.
+* The Time Zone column is added to the listings table the next time an administrator opens wp-admin after updating, and cached pages are cleared once, as in earlier updates. If you use a CDN, clear it after updating.
 
 = 3.1.8 =
 * Fixed: niche search page titles showed the average rating with six decimals, for example "4.806667 Star Average". They now show one decimal ("4.8 Star Average"), written the way your site's language writes numbers. The meta description uses the same format.
@@ -326,6 +343,12 @@ A reliability, SEO and performance release based on a full code audit. It also p
 * Initial release.
 
 == Upgrade Notice ==
+
+= 3.1.10 =
+The interactive street view on listing pages now opens aimed at the street instead of the sky.
+
+= 3.1.9 =
+Business hours imported from Outscraper (both formats) now show correctly, and the Open/Closed badge is worked out live in the visitor's browser on each business's own clock. The new Time Zone column is added on your next wp-admin visit.
 
 = 3.1.8 =
 Bug fixes: average ratings in niche page titles are rounded to one decimal, a redirect loop on the landing page's page 2 is gone, split posts work again with plain permalinks, and redirects keep searches such as "Austin, TX" intact.
