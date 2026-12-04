@@ -84,7 +84,10 @@ class TURNKEYDIR_Analytics_Fetcher {
 
         $access_token = $oauth->get_valid_access_token();
         if ( ! $access_token ) {
-            self::log_sync( 'error', 'Could not obtain valid access token' );
+            // Google's own reason (e.g. the connection ended after the 7-day
+            // limit of apps in Testing), when the refresh recorded one.
+            $refresh_error = $oauth->get_last_refresh_error();
+            self::log_sync( 'error', '' !== $refresh_error ? 'Could not obtain valid access token: ' . $refresh_error : 'Could not obtain valid access token' );
             return array( 'status' => 'error', 'reason' => 'token_failed' );
         }
 

@@ -40,7 +40,14 @@ if ( empty( $turnkeydir_section_cards ) ) {
                 <span class="tkd-section-card-icon dashicons <?php echo esc_attr( $turnkeydir_card['icon'] ); ?>" aria-hidden="true"></span>
                 <h3 class="tkd-section-card-title"><?php echo esc_html( $turnkeydir_card['label'] ); ?></h3>
                 <span class="tkd-section-state tkd-section-state-<?php echo esc_attr( $turnkeydir_card['state'] ); ?>">
-                    <?php echo esc_html( isset( $turnkeydir_card_states[ $turnkeydir_card['state'] ] ) ? $turnkeydir_card_states[ $turnkeydir_card['state'] ] : $turnkeydir_card['state'] ); ?>
+                    <?php
+                    if ( ! empty( $turnkeydir_card['state_label'] ) ) {
+                        // The section's own wording for its state (Google: "Reconnect needed").
+                        echo esc_html( $turnkeydir_card['state_label'] );
+                    } else {
+                        echo esc_html( isset( $turnkeydir_card_states[ $turnkeydir_card['state'] ] ) ? $turnkeydir_card_states[ $turnkeydir_card['state'] ] : $turnkeydir_card['state'] );
+                    }
+                    ?>
                 </span>
             </div>
             <?php if ( '' !== $turnkeydir_card['description'] ) : ?>

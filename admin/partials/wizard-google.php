@@ -27,10 +27,27 @@ $google_oauth      = new TURNKEYDIR_Google_OAuth();
 // VERIFIED check: dead tokens (recreated Google Cloud client) auto-disconnect
 // here, so this page can never show a stale "connected" state that hides the
 // authorize button — the exact lockout the founder hit in §14 testing.
-$google_connected  = $google_oauth->is_connected_verified();
+// render_wizard_page() runs it before the toolbar (so the toolbar's Google
+// pill agrees with this step) and passes the result as $google_verified.
+$google_connected  = ( isset( $google_verified ) && is_bool( $google_verified ) ) ? $google_verified : $google_oauth->is_connected_verified();
 $google_email      = $google_oauth->get_connected_email();
 $has_credentials   = $google_oauth->has_credentials();
 $oauth_message     = $google_oauth->get_message();
+
+// Google Auth Platform's Audience page: test users and "Publish app".
+$audience_url = method_exists( $google_oauth, 'get_audience_url' ) ? (string) $google_oauth->get_audience_url() : 'https://console.cloud.google.com/auth/audience';
+
+// Google ended the connection itself (for example the 7-day limit for apps
+// in "Testing"): the reason is shown above the connect button. Read after
+// is_connected_verified(), which is what can end it. The method_exists()
+// guards keep this page working with an OAuth class without these methods.
+$google_ended_message = '';
+if ( ! $google_connected && method_exists( $google_oauth, 'get_ended_connection' ) && method_exists( $google_oauth, 'get_ended_message' ) ) {
+    $google_ended = $google_oauth->get_ended_connection();
+    if ( ! empty( $google_ended ) ) {
+        $google_ended_message = (string) $google_oauth->get_ended_message( $google_ended );
+    }
+}
 
 $client_id           = defined( 'TURNKEYDIR_GOOGLE_CLIENT_ID' ) ? TURNKEYDIR_GOOGLE_CLIENT_ID : get_option( 'turnkeydir_google_client_id', '' );
 $client_secret       = defined( 'TURNKEYDIR_GOOGLE_CLIENT_SECRET' ) ? TURNKEYDIR_GOOGLE_CLIENT_SECRET : turnkeydir_get_secret( 'turnkeydir_google_client_secret', '' );
@@ -116,8 +133,24 @@ if ( $turnkeydir_creds_notice ) {
                 <p class="tkd-hint-text">
                     <?php esc_html_e( 'Google data not syncing, or did you recreate your Google Cloud credentials? Click "Reconnect Google Account" to authorize again.', 'turnkey-directories' ); ?>
                 </p>
+                <p class="tkd-hint-text">
+                    <?php esc_html_e( 'If Google disconnects after about 7 days, your Google Cloud app is still in Testing — publish it under Audience.', 'turnkey-directories' ); ?>
+                    <?php esc_html_e( 'After publishing, click "Reconnect Google Account" once: a connection made while the app was in Testing still ends after 7 days.', 'turnkey-directories' ); ?>
+                    <a href="<?php echo esc_url( $audience_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open Audience page', 'turnkey-directories' ); ?></a>
+                </p>
 
             <?php else : ?>
+                <?php if ( '' !== $google_ended_message ) : ?>
+                    <!-- Google ended the connection: say why, above the connect button -->
+                    <div class="tkd-wizard-error tkd-google-ended">
+                        <span class="dashicons dashicons-warning"></span>
+                        <div>
+                            <p><strong><?php esc_html_e( 'Google disconnected', 'turnkey-directories' ); ?></strong></p>
+                            <p style="margin-top:4px;"><?php echo esc_html( $google_ended_message ); ?></p>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <!-- Setup Steps — Accordion -->
                 <div class="tkd-setup-container">
 
@@ -241,14 +274,14 @@ if ( $turnkeydir_creds_notice ) {
                                         <div class="tkd-consent-col tkd-consent-col-important">
                                             <h4 class="tkd-consent-col-title tkd-consent-col-title-warn">
                                                 <span class="dashicons dashicons-warning"></span>
-                                                <?php esc_html_e( 'Critical Step', 'turnkey-directories' ); ?>
+                                                <?php esc_html_e( 'Critical Steps', 'turnkey-directories' ); ?>
                                             </h4>
 
                                             <div class="tkd-critical-step">
                                                 <div class="tkd-mini-step tkd-mini-step-highlight">
                                                     <span class="tkd-mini-step-num tkd-mini-step-num-warn">2E</span>
                                                     <div>
-                                                        <p><strong><?php esc_html_e( 'Add yourself as a test user!', 'turnkey-directories' ); ?></strong></p>
+                                                        <p><strong><?php esc_html_e( 'Add yourself as a test user (for now)', 'turnkey-directories' ); ?></strong></p>
                                                         <p><?php esc_html_e( 'Go to the "Audience" tab → under "Test users" click "Add users" → enter your email → Save:', 'turnkey-directories' ); ?></p>
                                                         <div class="tkd-copy-field">
                                                             <code><?php echo esc_html( wp_get_current_user()->user_email ); ?></code>
@@ -257,19 +290,36 @@ if ( $turnkeydir_creds_notice ) {
                                                                 <?php esc_html_e( 'Copy', 'turnkey-directories' ); ?>
                                                             </button>
                                                         </div>
-                                                        <a href="https://console.cloud.google.com/auth/audience" target="_blank" class="tkd-btn-compact" style="margin-top:4px;">
+                                                        <a href="<?php echo esc_url( $audience_url ); ?>" target="_blank" class="tkd-btn-compact" style="margin-top:4px;">
                                                             <span class="dashicons dashicons-external"></span>
                                                             <?php esc_html_e( 'Open Audience', 'turnkey-directories' ); ?>
                                                         </a>
                                                         <div class="tkd-warning-note">
                                                             <span class="dashicons dashicons-warning"></span>
-                                                            <?php esc_html_e( 'Required while the app is in "Testing" — without this you\'ll get an "Access blocked" error!', 'turnkey-directories' ); ?>
+                                                            <?php esc_html_e( 'While the app is in "Testing", only test users can connect. Without this you get an "Access blocked" error. Step 2F takes the app out of Testing.', 'turnkey-directories' ); ?>
                                                         </div>
                                                     </div>
                                                 </div>
 
+                                                <div class="tkd-mini-step tkd-mini-step-highlight">
+                                                    <span class="tkd-mini-step-num tkd-mini-step-num-warn">2F</span>
+                                                    <div>
+                                                        <p><strong><?php esc_html_e( 'Publish the app (stops the weekly disconnect)', 'turnkey-directories' ); ?></strong></p>
+                                                        <p><?php esc_html_e( 'On the same "Audience" page, under "Publishing status", click "Publish app" → Confirm. It then says "In production".', 'turnkey-directories' ); ?></p>
+                                                        <a href="<?php echo esc_url( $audience_url ); ?>" target="_blank" rel="noopener noreferrer" class="tkd-btn-compact">
+                                                            <span class="dashicons dashicons-external"></span>
+                                                            <?php esc_html_e( 'Open Audience page', 'turnkey-directories' ); ?>
+                                                        </a>
+                                                        <div class="tkd-warning-note">
+                                                            <span class="dashicons dashicons-warning"></span>
+                                                            <?php esc_html_e( 'Google ends the connection of an app left in "Testing" after 7 days.', 'turnkey-directories' ); ?>
+                                                        </div>
+                                                        <p style="margin-top:6px;"><?php esc_html_e( 'When you connect, Google shows "Google hasn\'t verified this app". Click "Advanced" → "Go to [your app name] (unsafe)". It is your own app, so this is safe. Verification is not needed for your own use.', 'turnkey-directories' ); ?></p>
+                                                    </div>
+                                                </div>
+
                                                 <div class="tkd-mini-step">
-                                                    <span class="tkd-mini-step-num">2F</span>
+                                                    <span class="tkd-mini-step-num">2G</span>
                                                     <div><p><?php esc_html_e( 'Scopes (optional): the plugin requests the scopes it needs at sign-in, so you can skip the "Data Access" tab.', 'turnkey-directories' ); ?></p></div>
                                                 </div>
                                             </div>
@@ -472,7 +522,9 @@ if ( $turnkeydir_creds_notice ) {
                                             <ul class="tkd-faq-list">
                                                 <li><strong><?php esc_html_e( 'Need a Google Cloud account?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'No — use your regular Google account, it\'s free.', 'turnkey-directories' ); ?></li>
                                                 <li><strong><?php esc_html_e( 'Cost?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Free. These APIs have no charge.', 'turnkey-directories' ); ?></li>
-                                                <li><strong><?php esc_html_e( '"Access blocked"?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Add your email as test user in Step 2E.', 'turnkey-directories' ); ?></li>
+                                                <li><strong><?php esc_html_e( '"Access blocked"?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Your app is still in "Testing". Add your email as a test user (Step 2E) or publish the app (Step 2F).', 'turnkey-directories' ); ?></li>
+                                                <li><strong><?php esc_html_e( 'Disconnected after 7 days?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Your app is still in "Testing". Publish it (Step 2F), then reconnect.', 'turnkey-directories' ); ?></li>
+                                                <li><strong><?php esc_html_e( '"Google hasn\'t verified this app"?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Normal for your own app. Click "Advanced" → "Go to [your app name] (unsafe)".', 'turnkey-directories' ); ?></li>
                                                 <li><strong><?php esc_html_e( 'Made a mistake?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Click "Clear Credentials & Start Over" below.', 'turnkey-directories' ); ?></li>
                                             </ul>
                                         </div>
@@ -484,15 +536,18 @@ if ( $turnkeydir_creds_notice ) {
                     <?php else : ?>
                         <!-- Already has credentials — show connect button -->
                         <div class="tkd-ready-to-connect">
-                            <div class="tkd-wizard-success" style="margin-bottom:8px;">
-                                <span class="dashicons dashicons-yes-alt"></span>
-                                <p><?php esc_html_e( 'Credentials configured! Connect your Google account.', 'turnkey-directories' ); ?></p>
-                            </div>
+                            <?php if ( '' === $google_ended_message ) : ?>
+                                <div class="tkd-wizard-success" style="margin-bottom:8px;">
+                                    <span class="dashicons dashicons-yes-alt"></span>
+                                    <p><?php esc_html_e( 'Credentials configured! Connect your Google account.', 'turnkey-directories' ); ?></p>
+                                </div>
+                            <?php endif; ?>
 
                             <div class="tkd-wizard-warning" style="margin-bottom:8px;">
                                 <span class="dashicons dashicons-warning"></span>
                                 <div>
-                                    <p><strong><?php esc_html_e( '"Access blocked"?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Add your email as test user:', 'turnkey-directories' ); ?></p>
+                                    <p><strong><?php esc_html_e( 'Publish your Google Cloud app.', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Google ends the connection of an app left in "Testing" after 7 days. On the Audience page, click "Publish app" → Confirm.', 'turnkey-directories' ); ?></p>
+                                    <p style="margin-top:6px;"><strong><?php esc_html_e( '"Access blocked"?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'The app is still in "Testing". Publish it, or add your email as a test user for now:', 'turnkey-directories' ); ?></p>
                                     <div class="tkd-copy-field">
                                         <code><?php echo esc_html( wp_get_current_user()->user_email ); ?></code>
                                         <button type="button" class="tkd-btn-compact tkd-copy-btn" data-copy="<?php echo esc_attr( wp_get_current_user()->user_email ); ?>">
@@ -500,9 +555,10 @@ if ( $turnkeydir_creds_notice ) {
                                             <?php esc_html_e( 'Copy', 'turnkey-directories' ); ?>
                                         </button>
                                     </div>
-                                    <a href="https://console.cloud.google.com/auth/audience" target="_blank" class="tkd-btn-compact" style="margin-top:4px;">
+                                    <p style="margin-top:6px;"><strong><?php esc_html_e( '"Google hasn\'t verified this app"?', 'turnkey-directories' ); ?></strong> <?php esc_html_e( 'Normal for your own app. Click "Advanced" → "Go to [your app name] (unsafe)".', 'turnkey-directories' ); ?></p>
+                                    <a href="<?php echo esc_url( $audience_url ); ?>" target="_blank" rel="noopener noreferrer" class="tkd-btn-compact" style="margin-top:4px;">
                                         <span class="dashicons dashicons-external"></span>
-                                        <?php esc_html_e( 'Open Audience (Test users)', 'turnkey-directories' ); ?>
+                                        <?php esc_html_e( 'Open Audience page', 'turnkey-directories' ); ?>
                                     </a>
                                 </div>
                             </div>

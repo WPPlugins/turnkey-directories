@@ -489,8 +489,10 @@ class TURNKEYDIR_Installation_Wizard {
      *
      * Each entry: label, description, icon (dashicons class), state
      * (done|partial|todo|running|attention), summary, url (opens that
-     * section with return=dashboard) and action_label. Keyed by step slug;
-     * only steps present in get_steps() are included.
+     * section with return=dashboard), action_label and state_label (the
+     * section's own wording for its state, e.g. Google's "Reconnect needed";
+     * '' = the standard wording for the state). Keyed by step slug; only
+     * steps present in get_steps() are included.
      *
      * @return array
      */
@@ -503,18 +505,41 @@ class TURNKEYDIR_Installation_Wizard {
             $connected = false;
             $has_creds = false;
             $email     = '';
+            $ended     = null;
             if ( class_exists( 'TURNKEYDIR_Google_OAuth' ) ) {
                 $oauth     = new TURNKEYDIR_Google_OAuth();
                 $connected = $oauth->is_connected();
                 $has_creds = $oauth->has_credentials();
                 $email     = $connected ? (string) $oauth->get_connected_email() : '';
+                // Google ended the connection itself (e.g. the 7-day limit
+                // for apps in "Testing"). Guarded: older OAuth classes lack it.
+                if ( ! $connected && method_exists( $oauth, 'get_ended_connection' ) ) {
+                    $ended = $oauth->get_ended_connection();
+                }
             }
+            $action_label = '';
+            $state_label  = '';
             if ( $connected ) {
                 $state   = 'done';
                 $summary = '' !== $email
                     /* translators: %s: the connected Google account's email address */
                     ? sprintf( __( 'Connected as %s', 'turnkey-directories' ), $email )
                     : __( 'Connected', 'turnkey-directories' );
+            } elseif ( is_array( $ended ) && ! empty( $ended ) ) {
+                $state       = 'attention';
+                $state_label = __( 'Reconnect needed', 'turnkey-directories' );
+                $ended_time  = isset( $ended['time'] ) ? (int) $ended['time'] : 0;
+                // wp_date(): the record holds a real Unix timestamp, so the
+                // day matches the OAuth class's message, notice and email
+                // (date_i18n() would read it as already shifted to local time).
+                $summary     = $ended_time > 0
+                    /* translators: %s: date Google ended the connection */
+                    ? sprintf( __( 'Google ended the connection on %s.', 'turnkey-directories' ), wp_date( (string) get_option( 'date_format', 'F j, Y' ), $ended_time ) )
+                    : __( 'Google ended the connection.', 'turnkey-directories' );
+                if ( ! empty( $ended['testing'] ) ) {
+                    $summary .= ' ' . __( 'That is the 7-day limit Google sets for apps in "Testing" mode.', 'turnkey-directories' );
+                }
+                $action_label = __( 'Reconnect', 'turnkey-directories' );
             } elseif ( $has_creds ) {
                 $state   = 'partial';
                 $summary = __( 'Keys saved, account not connected yet', 'turnkey-directories' );
@@ -522,6 +547,11 @@ class TURNKEYDIR_Installation_Wizard {
                 $state   = 'todo';
                 $summary = __( 'Not connected', 'turnkey-directories' );
             }
+            if ( '' === $action_label ) {
+                $action_label = 'done' === $state ? __( 'Change', 'turnkey-directories' ) : __( 'Set up', 'turnkey-directories' );
+            }
+            // "Reconnect" opens the same Google step as the OAuth class's
+            // get_reconnect_url(), keeping return=dashboard like every card.
             $sections['google'] = array(
                 'label'        => __( 'Google', 'turnkey-directories' ),
                 'description'  => __( 'Search Console and Analytics', 'turnkey-directories' ),
@@ -529,7 +559,8 @@ class TURNKEYDIR_Installation_Wizard {
                 'state'        => $state,
                 'summary'      => $summary,
                 'url'          => $this->get_step_url( 'google', $back ),
-                'action_label' => 'done' === $state ? __( 'Change', 'turnkey-directories' ) : __( 'Set up', 'turnkey-directories' ),
+                'action_label' => $action_label,
+                'state_label'  => $state_label,
             );
         }
 
@@ -585,6 +616,7 @@ class TURNKEYDIR_Installation_Wizard {
                 'summary'      => '',
                 'url'          => $this->get_step_url( $slug, $back ),
                 'action_label' => __( 'Open', 'turnkey-directories' ),
+                'state_label'  => '',
             ) );
             $clean[ $slug ] = array(
                 'label'        => (string) $section['label'],
@@ -594,6 +626,7 @@ class TURNKEYDIR_Installation_Wizard {
                 'summary'      => (string) $section['summary'],
                 'url'          => (string) $section['url'],
                 'action_label' => (string) $section['action_label'],
+                'state_label'  => is_scalar( $section['state_label'] ) ? (string) $section['state_label'] : '',
             );
         }
         return $clean;
@@ -912,6 +945,17 @@ class TURNKEYDIR_Installation_Wizard {
         // closes itself; it gets no toolbar.
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display flag; no state change.
         $is_popup = isset( $_GET['popup'] ) && '1' === $_GET['popup'];
+
+        // The Google step proves the connection with is_connected_verified(),
+        // which is what notices (and records) a connection Google ended. Run
+        // it before the toolbar so the toolbar's Google pill shows the same
+        // state as the step; wizard-google.php reuses $google_verified, so
+        // there is still at most one token request.
+        $google_verified = null;
+        if ( 'google' === $current_slug && class_exists( 'TURNKEYDIR_Google_OAuth' ) ) {
+            $google_verified = ( new TURNKEYDIR_Google_OAuth() )->is_connected_verified();
+        }
+
         if ( ! $is_popup ) {
             include TURNKEYDIR_PLUGIN_DIR . 'admin/partials/wizard-toolbar.php';
         }

@@ -4,7 +4,7 @@ Tags: directory, business directory, listings, directory plugin, local seo
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.10
+Stable tag: 3.1.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -153,6 +153,13 @@ Visit **Settings → Danger Zone → Delete all plugin data on uninstall** and c
 5. Admin dashboard with analytics.
 
 == Changelog ==
+
+= 3.1.11 =
+* Fixed: the Google (Search Console and Analytics) connection dropped about once a week. This is Google's rule for apps whose Google Cloud consent screen is still in "Testing": Google ends their connections after 7 days. The setup wizard now has a "Publish the app" step (Google Auth Platform → Audience → Publish app) and explains the "Google hasn't verified this app" screen. If your connection keeps dropping, publish the app there and reconnect once.
+* When Google ends the connection, the plugin now says why and what to do: an admin notice, one email to the site admin, a "Reconnect needed" state on the setup tile, and the reason in Settings and on the Health page. Before, it disconnected silently.
+* Your chosen Search Console site and Analytics property are kept when Google ends the connection, so reconnecting with the same Google account brings your data back without picking them again.
+* "Connected since" in Settings now shows when you connected, not the last token renewal. The Health page shows the latest analytics sync entries, and warns when saved keys can't be read because the WordPress security keys were changed.
+* Disconnecting now also asks Google to revoke the plugin's access.
 
 = 3.1.10 =
 * Fixed: the interactive street view on listing pages opened looking at the sky for ordinary street photos (most are phone photos taken with the camera tilted up), so visitors had to drag the view down to see the street. It now opens aimed at the street. 360° panoramas keep Mapillary's own level view. Developers can change the starting point with the `turnkeydir_mapillary_viewer_center` filter.
@@ -343,6 +350,9 @@ A reliability, SEO and performance release based on a full code audit. It also p
 * Initial release.
 
 == Upgrade Notice ==
+
+= 3.1.11 =
+Explains and helps fix a Google connection that drops every 7 days (Google Cloud app still in "Testing"), and keeps your Search Console and Analytics choices when you reconnect.
 
 = 3.1.10 =
 The interactive street view on listing pages now opens aimed at the street instead of the sky.

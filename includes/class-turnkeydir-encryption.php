@@ -57,6 +57,20 @@ class TURNKEYDIR_Encryption {
     private static $last_decrypt_used_legacy = false;
 
     /**
+     * Set when the last decrypt() could not open a blob for good: the key
+     * did not match (AUTH_KEY/AUTH_SALT changed) or the blob is damaged.
+     * Not set when no key material is derivable yet (early load), which is
+     * temporary.
+     */
+    private static $last_decrypt_failed = false;
+
+    /**
+     * Option holding when a stored secret last failed to decrypt (Unix
+     * time; the Health page warns while it is set).
+     */
+    const DECRYPT_FAILED_OPTION = 'turnkeydir_secret_decrypt_failed';
+
+    /**
      * Is libsodium-based authenticated encryption available?
      *
      * @return bool
@@ -136,6 +150,7 @@ class TURNKEYDIR_Encryption {
         if (!self::is_encrypted($value)) {
             return $value;
         }
+        self::$last_decrypt_failed = false;
         if (!self::is_available()) {
             self::warn_missing_sodium();
             return $value; // Cannot decrypt; leave as-is.
@@ -144,6 +159,7 @@ class TURNKEYDIR_Encryption {
         $blob = base64_decode(substr($value, strlen(self::PREFIX)), true);
         if ($blob === false || strlen($blob) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
             turnkeydir_debug_log('TURNKEYDIR_Encryption::decrypt malformed blob');
+            self::$last_decrypt_failed = true;
             return '';
         }
 
@@ -190,12 +206,49 @@ class TURNKEYDIR_Encryption {
                     error_log('[TurnkeyDir enc] decrypt FAILED auth: ' . self::forensics($value)); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- diagnostic only
                 }
                 turnkeydir_debug_log('TURNKEYDIR_Encryption::decrypt authentication failed (wp_salt rotated?)');
+                self::$last_decrypt_failed = true;
                 return '';
             }
             return $plain;
         } catch (Exception $e) {
             turnkeydir_debug_log('TURNKEYDIR_Encryption::decrypt failed: ' . $e->getMessage());
+            self::$last_decrypt_failed = true;
             return '';
+        }
+    }
+
+    /**
+     * True when the LAST decrypt() could not open its blob for good (see
+     * $last_decrypt_failed). Reading the flag clears it.
+     *
+     * @return bool
+     */
+    public static function consume_decrypt_failed_flag() {
+        $was = self::$last_decrypt_failed;
+        self::$last_decrypt_failed = false;
+        return $was;
+    }
+
+    /**
+     * Remember that a stored secret could not be decrypted, for the Health
+     * page. Written at most once a day, so a site whose keys changed does
+     * not write the option on every request.
+     */
+    public static function note_decrypt_failure() {
+        $last = (int) get_option(self::DECRYPT_FAILED_OPTION, 0);
+        if ($last > 0 && $last <= time() && time() - $last < DAY_IN_SECONDS) {
+            return;
+        }
+        update_option(self::DECRYPT_FAILED_OPTION, time(), false);
+    }
+
+    /**
+     * A secret was saved again: forget an earlier decryption failure (a
+     * secret that still can't be read sets it again when it is read).
+     */
+    public static function clear_decrypt_failure() {
+        if (false !== get_option(self::DECRYPT_FAILED_OPTION, false)) {
+            delete_option(self::DECRYPT_FAILED_OPTION);
         }
     }
 
@@ -481,7 +534,11 @@ if (!function_exists('turnkeydir_get_secret')) {
                 // reads it back fine with no re-entry. Callers receive
                 // $default, so behavior is "missing", never an error. A
                 // re-save through any settings/wizard surface simply
-                // overwrites the dead blob.
+                // overwrites the dead blob. A blob that can't be opened for
+                // good is noted for the Health page (changed AUTH_KEY/AUTH_SALT).
+                if (TURNKEYDIR_Encryption::consume_decrypt_failed_flag()) {
+                    TURNKEYDIR_Encryption::note_decrypt_failure();
+                }
                 return $default;
             }
             return $plain;
@@ -547,6 +604,9 @@ if (!function_exists('turnkeydir_set_secret')) {
         $encrypted = TURNKEYDIR_Encryption::encrypt($value);
         $updated   = update_option($option_name, $encrypted, false);
         turnkeydir_secret_evict_option_caches($option_name);
+        if ($updated) {
+            TURNKEYDIR_Encryption::clear_decrypt_failure();
+        }
         return $updated;
     }
 }

@@ -86,7 +86,9 @@ $toolbar_from_listings = ( isset( $_GET['source'] ) && is_scalar( $_GET['source'
                                 sprintf(
                                     /* translators: %s: section state, e.g. "done" or "not set up yet" */
                                     __( 'Status: %s', 'turnkey-directories' ),
-                                    isset( $toolbar_state_text[ $toolbar_item['state'] ] ) ? $toolbar_state_text[ $toolbar_item['state'] ] : $toolbar_item['state']
+                                    ! empty( $toolbar_item['state_label'] )
+                                        ? $toolbar_item['state_label']
+                                        : ( isset( $toolbar_state_text[ $toolbar_item['state'] ] ) ? $toolbar_state_text[ $toolbar_item['state'] ] : $toolbar_item['state'] )
                                 )
                             );
                             ?>

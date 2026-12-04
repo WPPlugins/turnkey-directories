@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: TurnKey Directories 3.1.10\n"
+"Project-Id-Version: TurnKey Directories 3.1.11\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/turnkey-directories\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T14:30:28+00:00\n"
+"POT-Creation-Date: 2026-12-03T16:08:31+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: turnkey-directories\n"
@@ -69,9 +69,9 @@ msgid "Failed to load properties. You can enter your Property ID manually below.
 msgstr ""
 
 #: admin/class-turnkeydir-admin.php:222
-#: admin/class-turnkeydir-installation-wizard.php:763
-#: admin/partials/tabs/settings.php:410
-#: admin/partials/wizard-google.php:589
+#: admin/class-turnkeydir-installation-wizard.php:796
+#: admin/partials/tabs/settings.php:436
+#: admin/partials/wizard-google.php:645
 msgid "Saving..."
 msgstr ""
 
@@ -333,7 +333,7 @@ msgstr ""
 
 #: admin/class-turnkeydir-admin.php:338
 #: admin/partials/wizard-data-import.php:117
-#: admin/partials/wizard-google.php:556
+#: admin/partials/wizard-google.php:612
 #: admin/partials/wizard-mapillary.php:116
 msgid "Back to dashboard"
 msgstr ""
@@ -415,18 +415,19 @@ msgstr ""
 #: admin/class-turnkeydir-analytics-admin.php:38
 #: admin/class-turnkeydir-analytics-admin.php:84
 #: admin/class-turnkeydir-analytics-admin.php:113
-#: admin/class-turnkeydir-installation-wizard.php:794
-#: admin/class-turnkeydir-installation-wizard.php:955
-#: admin/class-turnkeydir-installation-wizard.php:1011
-#: admin/class-turnkeydir-installation-wizard.php:1036
-#: admin/class-turnkeydir-installation-wizard.php:1278
-#: admin/class-turnkeydir-installation-wizard.php:1311
+#: admin/class-turnkeydir-installation-wizard.php:827
+#: admin/class-turnkeydir-installation-wizard.php:999
+#: admin/class-turnkeydir-installation-wizard.php:1055
+#: admin/class-turnkeydir-installation-wizard.php:1080
+#: admin/class-turnkeydir-installation-wizard.php:1322
+#: admin/class-turnkeydir-installation-wizard.php:1355
 #: includes/class-turnkeydir-admin-notice.php:176
-#: includes/class-turnkeydir-google-oauth.php:596
-#: includes/class-turnkeydir-google-oauth.php:724
-#: includes/class-turnkeydir-google-oauth.php:751
-#: includes/class-turnkeydir-google-oauth.php:793
-#: includes/class-turnkeydir-google-oauth.php:816
+#: includes/class-turnkeydir-google-oauth.php:1116
+#: includes/class-turnkeydir-google-oauth.php:1228
+#: includes/class-turnkeydir-google-oauth.php:1356
+#: includes/class-turnkeydir-google-oauth.php:1383
+#: includes/class-turnkeydir-google-oauth.php:1425
+#: includes/class-turnkeydir-google-oauth.php:1448
 #: includes/class-turnkeydir-listing-editor.php:109
 #: includes/class-turnkeydir-listing-editor.php:926
 #: includes/class-turnkeydir-listing-editor.php:961
@@ -643,15 +644,15 @@ msgid "You do not have permission to view this page."
 msgstr ""
 
 #. translators: %s: the connected Google account's email address
-#: admin/class-turnkeydir-installation-wizard.php:516
+#: admin/class-turnkeydir-installation-wizard.php:526
 #, php-format
 msgid "Connected as %s"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:517
-#: admin/partials/health.php:126
-#: admin/partials/health.php:166
-#: admin/partials/health.php:186
+#: admin/class-turnkeydir-installation-wizard.php:527
+#: admin/partials/health.php:152
+#: admin/partials/health.php:218
+#: admin/partials/health.php:238
 #: admin/partials/tabs/settings.php:313
 #: admin/partials/tabs/sitemap.php:160
 #: admin/partials/tabs/sitemap.php:186
@@ -659,83 +660,107 @@ msgstr ""
 msgid "Connected"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:520
+#: admin/class-turnkeydir-installation-wizard.php:530
+#: admin/partials/health.php:154
+#: admin/partials/health.php:212
+msgid "Reconnect needed"
+msgstr ""
+
+#. translators: %s: date Google ended the connection
+#: admin/class-turnkeydir-installation-wizard.php:537
+#, php-format
+msgid "Google ended the connection on %s."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:538
+msgid "Google ended the connection."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:540
+msgid "That is the 7-day limit Google sets for apps in \"Testing\" mode."
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:542
+msgid "Reconnect"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:545
 msgid "Keys saved, account not connected yet"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:523
-#: admin/partials/health.php:126
-#: admin/partials/health.php:162
-#: admin/partials/health.php:186
+#: admin/class-turnkeydir-installation-wizard.php:548
+#: admin/partials/health.php:156
+#: admin/partials/health.php:214
+#: admin/partials/health.php:238
 msgid "Not connected"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:526
-msgid "Google"
-msgstr ""
-
-#: admin/class-turnkeydir-installation-wizard.php:527
-msgid "Search Console and Analytics"
-msgstr ""
-
-#: admin/class-turnkeydir-installation-wizard.php:532
-#: admin/class-turnkeydir-installation-wizard.php:545
+#: admin/class-turnkeydir-installation-wizard.php:551
+#: admin/class-turnkeydir-installation-wizard.php:576
 msgid "Change"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:532
-#: admin/class-turnkeydir-installation-wizard.php:545
-#: admin/class-turnkeydir-installation-wizard.php:561
+#: admin/class-turnkeydir-installation-wizard.php:551
+#: admin/class-turnkeydir-installation-wizard.php:576
+#: admin/class-turnkeydir-installation-wizard.php:592
 #: admin/partials/tabs/sitemap.php:188
 msgid "Set up"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:539
+#: admin/class-turnkeydir-installation-wizard.php:556
+msgid "Google"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:557
+msgid "Search Console and Analytics"
+msgstr ""
+
+#: admin/class-turnkeydir-installation-wizard.php:570
 #: admin/partials/tabs/settings.php:224
 msgid "Mapillary"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:540
+#: admin/class-turnkeydir-installation-wizard.php:571
 msgid "Free street-view photos for your listings"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:543
+#: admin/class-turnkeydir-installation-wizard.php:574
 msgid "Key saved"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:543
+#: admin/class-turnkeydir-installation-wizard.php:574
 msgid "No key yet"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:552
+#: admin/class-turnkeydir-installation-wizard.php:583
 #: admin/partials/tabs/sitemap.php:89
 msgid "Listings"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:553
+#: admin/class-turnkeydir-installation-wizard.php:584
 msgid "Add the businesses in your directory"
 msgstr ""
 
 #. translators: %s: number of listings
-#: admin/class-turnkeydir-installation-wizard.php:558
+#: admin/class-turnkeydir-installation-wizard.php:589
 #, php-format
 msgid "%s listing"
 msgid_plural "%s listings"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-turnkeydir-installation-wizard.php:559
+#: admin/class-turnkeydir-installation-wizard.php:590
 msgid "No listings yet"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:561
+#: admin/class-turnkeydir-installation-wizard.php:592
 msgid "Add more"
 msgstr ""
 
 #. translators: link label for a search engine tool link
-#: admin/class-turnkeydir-installation-wizard.php:587
-#: admin/partials/wizard-google.php:219
-#: admin/partials/wizard-google.php:304
+#: admin/class-turnkeydir-installation-wizard.php:618
+#: admin/partials/wizard-google.php:252
+#: admin/partials/wizard-google.php:354
 #: includes/turnkeydir-js-i18n.php:139
 #: includes/turnkeydir-js-i18n.php:410
 #: public/templates/dynamic-city.php:1382
@@ -752,109 +777,109 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:680
-#: admin/class-turnkeydir-installation-wizard.php:681
-#: admin/class-turnkeydir-installation-wizard.php:697
+#: admin/class-turnkeydir-installation-wizard.php:713
+#: admin/class-turnkeydir-installation-wizard.php:714
+#: admin/class-turnkeydir-installation-wizard.php:730
 #: admin/partials/admin-tabs.php:29
 #: admin/partials/tabs/setup-wizard.php:26
 msgid "Setup Wizard"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:764
+#: admin/class-turnkeydir-installation-wizard.php:797
 msgid "An error occurred."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:765
+#: admin/class-turnkeydir-installation-wizard.php:798
 msgid "Are you sure you want to skip the setup wizard?"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:766
+#: admin/class-turnkeydir-installation-wizard.php:799
 msgid "Checking…"
 msgstr ""
 
 #. translators: %s: what is still running, e.g. "Uploading your file"
-#: admin/class-turnkeydir-installation-wizard.php:768
+#: admin/class-turnkeydir-installation-wizard.php:801
 #, php-format
 msgid "Still working: %s. If you leave now, it may still finish. You can undo it from the dashboard."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:769
+#: admin/class-turnkeydir-installation-wizard.php:802
 msgid "Something is still working. If you leave now, it may still finish. You can undo it from the dashboard."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:833
+#: admin/class-turnkeydir-installation-wizard.php:866
 msgid "Credentials saved. Now click \"Connect Google Account\" below — the Google authorization window opens from that button."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:932
+#: admin/class-turnkeydir-installation-wizard.php:976
 msgid "Installation Wizard"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:933
+#: admin/class-turnkeydir-installation-wizard.php:977
 msgid "Wizard template not found."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:966
+#: admin/class-turnkeydir-installation-wizard.php:1010
 msgid "Invalid step number."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:997
+#: admin/class-turnkeydir-installation-wizard.php:1041
 msgid "Step saved successfully."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1144
+#: admin/class-turnkeydir-installation-wizard.php:1188
 msgid "Invalid Mapillary API key format. Key should start with \"MLY|\"."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1203
+#: admin/class-turnkeydir-installation-wizard.php:1247
 msgid "Credentials are set in wp-config.php and cannot be changed here."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1210
+#: admin/class-turnkeydir-installation-wizard.php:1254
 msgid "Both Client ID and Client Secret are required."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1215
+#: admin/class-turnkeydir-installation-wizard.php:1259
 msgid "Invalid Client ID format. It should end with .apps.googleusercontent.com"
 msgstr ""
 
 #. translators: %s: the storage layer(s) that failed
-#: admin/class-turnkeydir-installation-wizard.php:1250
+#: admin/class-turnkeydir-installation-wizard.php:1294
 #, php-format
 msgid "The credentials could not be stored (%s). Check wp-content/debug.log and report this — the save is NOT working on this site."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1300
+#: admin/class-turnkeydir-installation-wizard.php:1344
 msgid "Credentials saved successfully!"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1317
+#: admin/class-turnkeydir-installation-wizard.php:1361
 msgid "Credentials are set in wp-config.php and cannot be cleared here."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1329
+#: admin/class-turnkeydir-installation-wizard.php:1373
 msgid "All Google credentials cleared successfully."
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1365
+#: admin/class-turnkeydir-installation-wizard.php:1409
 msgid "Welcome to TurnKey Directories"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1366
+#: admin/class-turnkeydir-installation-wizard.php:1410
 #: admin/partials/wizard-complete.php:86
 msgid "Google Integration"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1367
+#: admin/class-turnkeydir-installation-wizard.php:1411
 msgid "Mapillary Setup"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1368
+#: admin/class-turnkeydir-installation-wizard.php:1412
 #: admin/partials/wizard-data-import.php:67
 msgid "Add Your Listings"
 msgstr ""
 
-#: admin/class-turnkeydir-installation-wizard.php:1369
+#: admin/class-turnkeydir-installation-wizard.php:1413
 msgid "Setup Complete!"
 msgstr ""
 
@@ -1096,7 +1121,7 @@ msgid "Listing ID"
 msgstr ""
 
 #: admin/partials/edit-listing.php:603
-#: admin/partials/health.php:293
+#: admin/partials/health.php:345
 #: admin/partials/security-logs.php:169
 #: admin/partials/tabs/listings.php:152
 #: admin/partials/tabs/listings.php:206
@@ -1183,11 +1208,11 @@ msgid "Save Changes"
 msgstr ""
 
 #: admin/partials/health.php:45
-#: admin/partials/health.php:176
-#: admin/partials/health.php:196
+#: admin/partials/health.php:228
+#: admin/partials/health.php:248
 #: admin/partials/tabs/sitemap.php:102
 #: admin/partials/tabs/sitemap.php:218
-#: includes/class-turnkeydir-analytics-fetcher.php:958
+#: includes/class-turnkeydir-analytics-fetcher.php:961
 #: public/templates/sitemap-html.php:55
 msgid "Never"
 msgstr ""
@@ -1239,201 +1264,232 @@ msgstr ""
 msgid "A quick status overview of your TurnKey Directories setup. Each card shows whether an integration is connected and when it last did its job. Nothing here contacts outside services — it reads the data already stored on your site."
 msgstr ""
 
-#: admin/partials/health.php:125
+#: admin/partials/health.php:127
+msgid "Saved keys or tokens can't be read."
+msgstr ""
+
+#: admin/partials/health.php:128
+msgid "Were the WordPress security keys (AUTH_KEY/AUTH_SALT) changed? Re-enter the Google keys and reconnect."
+msgstr ""
+
+#: admin/partials/health.php:130
+msgid "Open Google setup"
+msgstr ""
+
+#: admin/partials/health.php:149
 #: admin/partials/tabs/sitemap.php:151
 #: admin/partials/tabs/sitemap.php:183
 msgid "Google Search Console"
 msgstr ""
 
-#: admin/partials/health.php:131
-#: admin/partials/health.php:191
-msgid "How to connect"
+#: admin/partials/health.php:163
+msgid "Disconnected by Google"
 msgstr ""
 
-#: admin/partials/health.php:132
-msgid "Run the Setup Wizard's Google Integration step to connect your Google account."
-msgstr ""
-
-#: admin/partials/health.php:135
-msgid "Verified site URL"
-msgstr ""
-
-#: admin/partials/health.php:136
-msgid "Not yet verified"
-msgstr ""
-
-#: admin/partials/health.php:140
-msgid "Recent sync events"
-msgstr ""
-
-#: admin/partials/health.php:159
-msgid "Google Analytics 4"
-msgstr ""
-
-#: admin/partials/health.php:164
-msgid "Property not chosen"
+#: admin/partials/health.php:168
+#: admin/partials/tabs/settings.php:342
+#: includes/class-turnkeydir-google-oauth.php:1075
+msgid "Reconnect Google"
 msgstr ""
 
 #: admin/partials/health.php:172
+#: includes/class-turnkeydir-google-oauth.php:1077
+msgid "Open Google Cloud Audience"
+msgstr ""
+
+#: admin/partials/health.php:176
+#: admin/partials/health.php:243
+msgid "How to connect"
+msgstr ""
+
+#: admin/partials/health.php:177
+msgid "Run the Setup Wizard's Google Integration step to connect your Google account."
+msgstr ""
+
+#: admin/partials/health.php:181
+msgid "Last error"
+msgstr ""
+
+#: admin/partials/health.php:185
+msgid "Verified site URL"
+msgstr ""
+
+#: admin/partials/health.php:186
+msgid "Not yet verified"
+msgstr ""
+
+#: admin/partials/health.php:190
+msgid "Recent sync events"
+msgstr ""
+
+#: admin/partials/health.php:209
+msgid "Google Analytics 4"
+msgstr ""
+
+#: admin/partials/health.php:216
+msgid "Property not chosen"
+msgstr ""
+
+#: admin/partials/health.php:224
 msgid "Property ID"
 msgstr ""
 
-#: admin/partials/health.php:173
+#: admin/partials/health.php:225
 #: admin/partials/wizard-complete.php:87
 #: admin/partials/wizard-complete.php:92
 msgid "Not configured"
 msgstr ""
 
-#: admin/partials/health.php:175
+#: admin/partials/health.php:227
 msgid "Last sync"
 msgstr ""
 
-#: admin/partials/health.php:185
+#: admin/partials/health.php:237
 msgid "Mapillary street view"
 msgstr ""
 
-#: admin/partials/health.php:192
+#: admin/partials/health.php:244
 msgid "Enter your Mapillary client token under Settings → Integrations."
 msgstr ""
 
-#: admin/partials/health.php:195
+#: admin/partials/health.php:247
 msgid "Last image fetch run"
 msgstr ""
 
-#: admin/partials/health.php:198
+#: admin/partials/health.php:250
 msgid "Pending fetch jobs"
 msgstr ""
 
-#: admin/partials/health.php:202
-#: admin/partials/health.php:255
+#: admin/partials/health.php:254
+#: admin/partials/health.php:307
 msgid "Backlog"
 msgstr ""
 
-#: admin/partials/health.php:213
+#: admin/partials/health.php:265
 msgid "Scheduled tasks"
 msgstr ""
 
-#: admin/partials/health.php:219
+#: admin/partials/health.php:271
 msgid "Hook"
 msgstr ""
 
-#: admin/partials/health.php:220
+#: admin/partials/health.php:272
 msgid "Schedule"
 msgstr ""
 
-#: admin/partials/health.php:221
+#: admin/partials/health.php:273
 msgid "Next run"
 msgstr ""
 
-#: admin/partials/health.php:222
-#: admin/partials/wizard-google.php:201
-#: admin/partials/wizard-google.php:291
+#: admin/partials/health.php:274
+#: admin/partials/wizard-google.php:234
+#: admin/partials/wizard-google.php:341
 #: includes/turnkeydir-js-i18n.php:413
 msgid "Pending"
 msgstr ""
 
-#: admin/partials/health.php:223
+#: admin/partials/health.php:275
 #: includes/class-turnkeydir-activator.php:677
 #: includes/class-turnkeydir-listing-editor.php:622
 #: includes/turnkeydir-js-i18n.php:153
 msgid "Description"
 msgstr ""
 
-#: admin/partials/health.php:235
+#: admin/partials/health.php:287
 msgid "one-shot"
 msgstr ""
 
-#: admin/partials/health.php:246
+#: admin/partials/health.php:298
 msgid "Not scheduled"
 msgstr ""
 
-#: admin/partials/health.php:278
+#: admin/partials/health.php:330
 msgid "Recent migrations"
 msgstr ""
 
-#: admin/partials/health.php:280
+#: admin/partials/health.php:332
 msgid "Destructive pending"
 msgstr ""
 
-#: admin/partials/health.php:285
+#: admin/partials/health.php:337
 msgid "No migrations recorded."
 msgstr ""
 
-#: admin/partials/health.php:290
-#: admin/partials/health.php:368
+#: admin/partials/health.php:342
+#: admin/partials/health.php:420
 msgid "When"
 msgstr ""
 
-#: admin/partials/health.php:291
+#: admin/partials/health.php:343
 msgid "From"
 msgstr ""
 
-#: admin/partials/health.php:292
+#: admin/partials/health.php:344
 msgid "To"
 msgstr ""
 
-#: admin/partials/health.php:294
+#: admin/partials/health.php:346
 msgid "Message"
 msgstr ""
 
-#: admin/partials/health.php:319
+#: admin/partials/health.php:371
 msgid "Active snapshot tables"
 msgstr ""
 
-#: admin/partials/health.php:321
+#: admin/partials/health.php:373
 msgid "Created by destructive migrations. Pruned automatically after 30 days by turnkeydir_migration_snapshots_prune."
 msgstr ""
 
-#: admin/partials/health.php:341
+#: admin/partials/health.php:393
 msgid "Security activity"
 msgstr ""
 
-#: admin/partials/health.php:349
+#: admin/partials/health.php:401
 msgid "All clear"
 msgstr ""
 
 #. translators: %d: number of blocked/suspicious events
-#: admin/partials/health.php:351
+#: admin/partials/health.php:403
 #, php-format
 msgid "%d events"
 msgstr ""
 
-#: admin/partials/health.php:357
+#: admin/partials/health.php:409
 msgid "Failed logins and unusual requests that the plugin blocked automatically. Nothing here needs action from you — an empty list simply means nothing has been blocked recently."
 msgstr ""
 
-#: admin/partials/health.php:359
+#: admin/partials/health.php:411
 msgid "View the full security log"
 msgstr ""
 
-#: admin/partials/health.php:363
+#: admin/partials/health.php:415
 msgid "Nothing has been blocked recently."
 msgstr ""
 
-#: admin/partials/health.php:369
+#: admin/partials/health.php:421
 msgid "Type"
 msgstr ""
 
-#: admin/partials/health.php:370
+#: admin/partials/health.php:422
 msgid "IP"
 msgstr ""
 
-#: admin/partials/health.php:371
+#: admin/partials/health.php:423
 #: admin/partials/security-logs.php:264
 msgid "Details"
 msgstr ""
 
-#: admin/partials/health.php:413
+#: admin/partials/health.php:465
 msgid "Hooks registry"
 msgstr ""
 
 #. translators: 1: action count, 2: filter count
-#: admin/partials/health.php:420
+#: admin/partials/health.php:472
 #, php-format
 msgid "TURNKEYDIR_Hooks documents %1$d actions and %2$d filters that developers can use to extend the directory."
 msgstr ""
 
-#: admin/partials/health.php:428
+#: admin/partials/health.php:480
 msgid "Registry source:"
 msgstr ""
 
@@ -2226,7 +2282,7 @@ msgid "Italic"
 msgstr ""
 
 #: admin/partials/tabs/settings.php:211
-#: admin/partials/tabs/settings.php:389
+#: admin/partials/tabs/settings.php:415
 #: admin/partials/tabs/sitemap.php:279
 msgid "Save Settings"
 msgstr ""
@@ -2308,48 +2364,49 @@ msgid "Disabled"
 msgstr ""
 
 #. translators: %s: human-readable date
-#: admin/partials/tabs/settings.php:321
+#: admin/partials/tabs/settings.php:336
 #, php-format
 msgid "Connected since %s"
 msgstr ""
 
 #. translators: %s: error message from the last Google API call
 #. translators: %s: the street-view search's last error (in English): Mapillary's message, e.g. "Service Unavailable (HTTP 503, code 2)", or a connection error
-#: admin/partials/tabs/settings.php:326
+#: admin/partials/tabs/settings.php:347
+#: admin/partials/tabs/settings.php:352
 #: includes/class-turnkeydir-mapillary-api.php:4302
 #, php-format
 msgid "Last error: %s"
 msgstr ""
 
-#: admin/partials/tabs/settings.php:336
+#: admin/partials/tabs/settings.php:362
 msgid "Mapillary API"
 msgstr ""
 
-#: admin/partials/tabs/settings.php:338
+#: admin/partials/tabs/settings.php:364
 msgid "Configured"
 msgstr ""
 
-#: admin/partials/tabs/settings.php:338
+#: admin/partials/tabs/settings.php:364
 msgid "Not Configured"
 msgstr ""
 
-#: admin/partials/tabs/settings.php:355
+#: admin/partials/tabs/settings.php:381
 msgid "Street-view coverage"
 msgstr ""
 
-#: admin/partials/tabs/settings.php:359
+#: admin/partials/tabs/settings.php:385
 msgid "Street-view photos"
 msgstr ""
 
-#: admin/partials/tabs/settings.php:363
+#: admin/partials/tabs/settings.php:389
 msgid "No street view nearby"
 msgstr ""
 
-#: admin/partials/tabs/settings.php:376
+#: admin/partials/tabs/settings.php:402
 msgid "Refresh Images"
 msgstr ""
 
-#: admin/partials/tabs/settings.php:411
+#: admin/partials/tabs/settings.php:437
 msgid "Settings saved."
 msgstr ""
 
@@ -2390,7 +2447,7 @@ msgid "Failed to reset wizard."
 msgstr ""
 
 #: admin/partials/tabs/setup-wizard.php:77
-#: admin/partials/wizard-google.php:593
+#: admin/partials/wizard-google.php:649
 msgid "Network error. Please try again."
 msgstr ""
 
@@ -2424,7 +2481,7 @@ msgstr ""
 #. translators: %s: human-readable time difference, e.g. "5 mins"
 #: admin/partials/tabs/sitemap.php:100
 #: admin/partials/tabs/sitemap.php:215
-#: includes/class-turnkeydir-analytics-fetcher.php:961
+#: includes/class-turnkeydir-analytics-fetcher.php:964
 #: public/templates/sitemap-html.php:53
 #, php-format
 msgid "%s ago"
@@ -2460,11 +2517,11 @@ msgstr ""
 
 #: admin/partials/tabs/sitemap.php:145
 #: admin/partials/tabs/sitemap.php:300
-#: admin/partials/wizard-google.php:153
-#: admin/partials/wizard-google.php:166
-#: admin/partials/wizard-google.php:179
-#: admin/partials/wizard-google.php:257
-#: admin/partials/wizard-google.php:500
+#: admin/partials/wizard-google.php:186
+#: admin/partials/wizard-google.php:199
+#: admin/partials/wizard-google.php:212
+#: admin/partials/wizard-google.php:290
+#: admin/partials/wizard-google.php:555
 msgid "Copy"
 msgstr ""
 
@@ -2557,7 +2614,7 @@ msgid "Submitting sitemap to search engines..."
 msgstr ""
 
 #: admin/partials/tabs/sitemap.php:299
-#: admin/partials/wizard-google.php:585
+#: admin/partials/wizard-google.php:641
 msgid "Copied!"
 msgstr ""
 
@@ -2713,7 +2770,7 @@ msgstr ""
 #. translators: %d, %d: dynamic value
 #: admin/partials/wizard-complete.php:51
 #: admin/partials/wizard-data-import.php:57
-#: admin/partials/wizard-google.php:58
+#: admin/partials/wizard-google.php:75
 #: admin/partials/wizard-mapillary.php:41
 #: admin/partials/wizard-welcome.php:44
 #, php-format
@@ -2821,7 +2878,7 @@ msgid "You can add more listings at any time, and re-run this wizard from the Se
 msgstr ""
 
 #: admin/partials/wizard-data-import.php:109
-#: admin/partials/wizard-google.php:547
+#: admin/partials/wizard-google.php:603
 #: admin/partials/wizard-mapillary.php:126
 msgid "← Previous"
 msgstr ""
@@ -2830,344 +2887,401 @@ msgstr ""
 msgid "Finish setup →"
 msgstr ""
 
-#: admin/partials/wizard-google.php:50
+#: admin/partials/wizard-google.php:67
 msgid "Connect Search Console & Analytics in 3 steps"
 msgstr ""
 
-#: admin/partials/wizard-google.php:91
+#: admin/partials/wizard-google.php:108
 msgid "Google account connected!"
 msgstr ""
 
-#: admin/partials/wizard-google.php:103
+#: admin/partials/wizard-google.php:120
 msgid "Search Console and Analytics are now available in your dashboard."
 msgstr ""
 
-#: admin/partials/wizard-google.php:109
+#: admin/partials/wizard-google.php:126
 msgid "Reconnect Google Account"
 msgstr ""
 
-#: admin/partials/wizard-google.php:113
+#: admin/partials/wizard-google.php:130
 msgid "Disconnect"
 msgstr ""
 
-#: admin/partials/wizard-google.php:117
+#: admin/partials/wizard-google.php:134
 msgid "Google data not syncing, or did you recreate your Google Cloud credentials? Click \"Reconnect Google Account\" to authorize again."
 msgstr ""
 
-#: admin/partials/wizard-google.php:131
+#: admin/partials/wizard-google.php:137
+msgid "If Google disconnects after about 7 days, your Google Cloud app is still in Testing — publish it under Audience."
+msgstr ""
+
+#: admin/partials/wizard-google.php:138
+msgid "After publishing, click \"Reconnect Google Account\" once: a connection made while the app was in Testing still ends after 7 days."
+msgstr ""
+
+#: admin/partials/wizard-google.php:139
+#: admin/partials/wizard-google.php:311
+#: admin/partials/wizard-google.php:561
+msgid "Open Audience page"
+msgstr ""
+
+#: admin/partials/wizard-google.php:148
+#: includes/class-turnkeydir-google-oauth.php:1071
+msgid "Google disconnected"
+msgstr ""
+
+#: admin/partials/wizard-google.php:164
 msgid "Enable Google APIs"
 msgstr ""
 
-#: admin/partials/wizard-google.php:132
+#: admin/partials/wizard-google.php:165
 #: includes/turnkeydir-js-i18n.php:414
 msgid "Current"
 msgstr ""
 
-#: admin/partials/wizard-google.php:138
+#: admin/partials/wizard-google.php:171
 msgid "Enable 3 APIs in Google Cloud Console:"
 msgstr ""
 
-#: admin/partials/wizard-google.php:141
+#: admin/partials/wizard-google.php:174
 msgid "Open API Library"
 msgstr ""
 
-#: admin/partials/wizard-google.php:186
+#: admin/partials/wizard-google.php:219
 msgid "In the API Library, search each name, click the result, then click \"Enable\". (Or open \"Enabled APIs & services\" and use \"+ Enable APIs and services\".)"
 msgstr ""
 
-#: admin/partials/wizard-google.php:191
-#: admin/partials/wizard-google.php:281
+#: admin/partials/wizard-google.php:224
+#: admin/partials/wizard-google.php:331
 msgid "Done — Next"
 msgstr ""
 
-#: admin/partials/wizard-google.php:200
+#: admin/partials/wizard-google.php:233
 msgid "Configure OAuth (Google Auth Platform)"
 msgstr ""
 
-#: admin/partials/wizard-google.php:210
+#: admin/partials/wizard-google.php:243
 msgid "Configure"
 msgstr ""
 
-#: admin/partials/wizard-google.php:216
+#: admin/partials/wizard-google.php:249
 msgid "Open Google Auth Platform → \"Branding\", then click \"Get started\""
 msgstr ""
 
-#: admin/partials/wizard-google.php:226
+#: admin/partials/wizard-google.php:259
 msgid "App Information: enter an App name (any) + User support email"
 msgstr ""
 
-#: admin/partials/wizard-google.php:226
-#: admin/partials/wizard-google.php:231
+#: admin/partials/wizard-google.php:259
+#: admin/partials/wizard-google.php:264
 #: public/templates/dynamic-city.php:1700
 #: public/templates/modern-niche.php:1373
 #: public/templates/sitemap-html.php:206
 msgid "Next"
 msgstr ""
 
-#: admin/partials/wizard-google.php:231
+#: admin/partials/wizard-google.php:264
 msgid "Audience:"
 msgstr ""
 
-#: admin/partials/wizard-google.php:231
+#: admin/partials/wizard-google.php:264
 msgid "External"
 msgstr ""
 
-#: admin/partials/wizard-google.php:236
+#: admin/partials/wizard-google.php:269
 msgid "Contact Information: your email → Next. Then agree to the \"User Data Policy\" → Continue → Create"
 msgstr ""
 
-#: admin/partials/wizard-google.php:244
-msgid "Critical Step"
+#: admin/partials/wizard-google.php:277
+msgid "Critical Steps"
 msgstr ""
 
-#: admin/partials/wizard-google.php:251
-msgid "Add yourself as a test user!"
+#: admin/partials/wizard-google.php:284
+msgid "Add yourself as a test user (for now)"
 msgstr ""
 
-#: admin/partials/wizard-google.php:252
+#: admin/partials/wizard-google.php:285
 msgid "Go to the \"Audience\" tab → under \"Test users\" click \"Add users\" → enter your email → Save:"
 msgstr ""
 
-#: admin/partials/wizard-google.php:262
+#: admin/partials/wizard-google.php:295
 msgid "Open Audience"
 msgstr ""
 
-#: admin/partials/wizard-google.php:266
-msgid "Required while the app is in \"Testing\" — without this you'll get an \"Access blocked\" error!"
+#: admin/partials/wizard-google.php:299
+msgid "While the app is in \"Testing\", only test users can connect. Without this you get an \"Access blocked\" error. Step 2F takes the app out of Testing."
 msgstr ""
 
-#: admin/partials/wizard-google.php:273
+#: admin/partials/wizard-google.php:307
+msgid "Publish the app (stops the weekly disconnect)"
+msgstr ""
+
+#: admin/partials/wizard-google.php:308
+msgid "On the same \"Audience\" page, under \"Publishing status\", click \"Publish app\" → Confirm. It then says \"In production\"."
+msgstr ""
+
+#: admin/partials/wizard-google.php:315
+msgid "Google ends the connection of an app left in \"Testing\" after 7 days."
+msgstr ""
+
+#: admin/partials/wizard-google.php:317
+msgid "When you connect, Google shows \"Google hasn't verified this app\". Click \"Advanced\" → \"Go to [your app name] (unsafe)\". It is your own app, so this is safe. Verification is not needed for your own use."
+msgstr ""
+
+#: admin/partials/wizard-google.php:323
 msgid "Scopes (optional): the plugin requests the scopes it needs at sign-in, so you can skip the \"Data Access\" tab."
 msgstr ""
 
-#: admin/partials/wizard-google.php:290
+#: admin/partials/wizard-google.php:340
 msgid "Create Credentials"
 msgstr ""
 
-#: admin/partials/wizard-google.php:301
+#: admin/partials/wizard-google.php:351
 msgid "Open Google Auth Platform → \"Clients\""
 msgstr ""
 
-#: admin/partials/wizard-google.php:311
+#: admin/partials/wizard-google.php:361
 msgid "Click \"Create client\" (or \"Credentials\" → \"Create credentials\" → \"OAuth client ID\")"
 msgstr ""
 
-#: admin/partials/wizard-google.php:316
+#: admin/partials/wizard-google.php:366
 msgid "Application type:"
 msgstr ""
 
-#: admin/partials/wizard-google.php:316
+#: admin/partials/wizard-google.php:366
 msgid "Web application"
 msgstr ""
 
-#: admin/partials/wizard-google.php:322
+#: admin/partials/wizard-google.php:372
 msgid "Under \"Authorized redirect URIs\" click \"Add URI\" and paste this:"
 msgstr ""
 
-#: admin/partials/wizard-google.php:327
+#: admin/partials/wizard-google.php:377
 msgid "Copy URI"
 msgstr ""
 
-#: admin/partials/wizard-google.php:332
+#: admin/partials/wizard-google.php:382
 msgid "\"redirect_uri_mismatch\"? Copy using button — must match exactly."
 msgstr ""
 
-#: admin/partials/wizard-google.php:342
+#: admin/partials/wizard-google.php:392
 msgid "Click \"Create\", then paste credentials below:"
 msgstr ""
 
-#: admin/partials/wizard-google.php:367
+#: admin/partials/wizard-google.php:417
 msgid "Client ID"
 msgstr ""
 
-#: admin/partials/wizard-google.php:383
+#: admin/partials/wizard-google.php:433
 msgid "Client Secret"
 msgstr ""
 
-#: admin/partials/wizard-google.php:392
+#: admin/partials/wizard-google.php:442
 #: admin/partials/wizard-mapillary.php:96
 msgid "Saved — enter a new value to replace"
 msgstr ""
 
-#: admin/partials/wizard-google.php:402
+#: admin/partials/wizard-google.php:452
 msgid "Save Credentials"
 msgstr ""
 
-#: admin/partials/wizard-google.php:406
+#: admin/partials/wizard-google.php:456
 msgid "Stored securely in your database."
 msgstr ""
 
-#: admin/partials/wizard-google.php:425
+#: admin/partials/wizard-google.php:475
 msgid "Connect Your Google Account"
 msgstr ""
 
-#: admin/partials/wizard-google.php:426
+#: admin/partials/wizard-google.php:476
 msgid "Ready"
 msgstr ""
 
-#: admin/partials/wizard-google.php:433
-#: admin/partials/wizard-google.php:513
+#: admin/partials/wizard-google.php:483
+#: admin/partials/wizard-google.php:569
 msgid "Connect Google Account"
 msgstr ""
 
-#: admin/partials/wizard-google.php:437
+#: admin/partials/wizard-google.php:487
 msgid "Read-only access. We cannot modify or delete any data."
 msgstr ""
 
-#: admin/partials/wizard-google.php:449
+#: admin/partials/wizard-google.php:499
 msgid "Need help? Tutorials & FAQs"
 msgstr ""
 
-#: admin/partials/wizard-google.php:454
+#: admin/partials/wizard-google.php:504
 msgid "Video & Guides"
 msgstr ""
 
-#: admin/partials/wizard-google.php:458
+#: admin/partials/wizard-google.php:508
 msgid "Video: How to Enable Google APIs"
 msgstr ""
 
-#: admin/partials/wizard-google.php:462
+#: admin/partials/wizard-google.php:512
 msgid "Written Guide with Screenshots"
 msgstr ""
 
-#: admin/partials/wizard-google.php:466
+#: admin/partials/wizard-google.php:516
 msgid "Official Google OAuth Docs"
 msgstr ""
 
-#: admin/partials/wizard-google.php:471
+#: admin/partials/wizard-google.php:521
 msgid "Common Questions"
 msgstr ""
 
-#: admin/partials/wizard-google.php:473
+#: admin/partials/wizard-google.php:523
 msgid "Need a Google Cloud account?"
 msgstr ""
 
-#: admin/partials/wizard-google.php:473
+#: admin/partials/wizard-google.php:523
 msgid "No — use your regular Google account, it's free."
 msgstr ""
 
-#: admin/partials/wizard-google.php:474
+#: admin/partials/wizard-google.php:524
 msgid "Cost?"
 msgstr ""
 
-#: admin/partials/wizard-google.php:474
+#: admin/partials/wizard-google.php:524
 msgid "Free. These APIs have no charge."
 msgstr ""
 
-#: admin/partials/wizard-google.php:475
-#: admin/partials/wizard-google.php:495
+#: admin/partials/wizard-google.php:525
+#: admin/partials/wizard-google.php:550
 msgid "\"Access blocked\"?"
 msgstr ""
 
-#: admin/partials/wizard-google.php:475
-msgid "Add your email as test user in Step 2E."
+#: admin/partials/wizard-google.php:525
+msgid "Your app is still in \"Testing\". Add your email as a test user (Step 2E) or publish the app (Step 2F)."
 msgstr ""
 
-#: admin/partials/wizard-google.php:476
-msgid "Made a mistake?"
+#: admin/partials/wizard-google.php:526
+msgid "Disconnected after 7 days?"
 msgstr ""
 
-#: admin/partials/wizard-google.php:476
-msgid "Click \"Clear Credentials & Start Over\" below."
-msgstr ""
-
-#: admin/partials/wizard-google.php:489
-msgid "Credentials configured! Connect your Google account."
-msgstr ""
-
-#: admin/partials/wizard-google.php:495
-msgid "Add your email as test user:"
-msgstr ""
-
-#: admin/partials/wizard-google.php:505
-msgid "Open Audience (Test users)"
-msgstr ""
-
-#: admin/partials/wizard-google.php:519
-msgid "Read-only access. Your data stays private."
+#: admin/partials/wizard-google.php:526
+msgid "Your app is still in \"Testing\". Publish it (Step 2F), then reconnect."
 msgstr ""
 
 #: admin/partials/wizard-google.php:527
+#: admin/partials/wizard-google.php:558
+msgid "\"Google hasn't verified this app\"?"
+msgstr ""
+
+#: admin/partials/wizard-google.php:527
+#: admin/partials/wizard-google.php:558
+msgid "Normal for your own app. Click \"Advanced\" → \"Go to [your app name] (unsafe)\"."
+msgstr ""
+
+#: admin/partials/wizard-google.php:528
+msgid "Made a mistake?"
+msgstr ""
+
+#: admin/partials/wizard-google.php:528
+msgid "Click \"Clear Credentials & Start Over\" below."
+msgstr ""
+
+#: admin/partials/wizard-google.php:542
+msgid "Credentials configured! Connect your Google account."
+msgstr ""
+
+#: admin/partials/wizard-google.php:549
+msgid "Publish your Google Cloud app."
+msgstr ""
+
+#: admin/partials/wizard-google.php:549
+msgid "Google ends the connection of an app left in \"Testing\" after 7 days. On the Audience page, click \"Publish app\" → Confirm."
+msgstr ""
+
+#: admin/partials/wizard-google.php:550
+msgid "The app is still in \"Testing\". Publish it, or add your email as a test user for now:"
+msgstr ""
+
+#: admin/partials/wizard-google.php:575
+msgid "Read-only access. Your data stays private."
+msgstr ""
+
+#: admin/partials/wizard-google.php:583
 msgid "Reset credentials"
 msgstr ""
 
-#: admin/partials/wizard-google.php:532
+#: admin/partials/wizard-google.php:588
 msgid "Clear Credentials & Start Over"
 msgstr ""
 
-#: admin/partials/wizard-google.php:560
+#: admin/partials/wizard-google.php:616
 msgid "Skip This Step"
 msgstr ""
 
-#: admin/partials/wizard-google.php:565
+#: admin/partials/wizard-google.php:621
 msgid "Continue →"
 msgstr ""
 
-#: admin/partials/wizard-google.php:586
+#: admin/partials/wizard-google.php:642
 msgid "Please manually copy: "
 msgstr ""
 
-#: admin/partials/wizard-google.php:587
+#: admin/partials/wizard-google.php:643
 msgid "Please enter both Client ID and Client Secret."
 msgstr ""
 
-#: admin/partials/wizard-google.php:588
+#: admin/partials/wizard-google.php:644
 msgid "Client ID should end with .apps.googleusercontent.com"
 msgstr ""
 
-#: admin/partials/wizard-google.php:590
+#: admin/partials/wizard-google.php:646
 msgid "Credentials saved! The page will reload."
 msgstr ""
 
-#: admin/partials/wizard-google.php:591
+#: admin/partials/wizard-google.php:647
 msgid "Error: "
 msgstr ""
 
-#: admin/partials/wizard-google.php:592
+#: admin/partials/wizard-google.php:648
 msgid "Failed to save."
 msgstr ""
 
-#: admin/partials/wizard-google.php:594
+#: admin/partials/wizard-google.php:650
 msgid "Google OAuth URL not available. Please save credentials first."
 msgstr ""
 
-#: admin/partials/wizard-google.php:595
+#: admin/partials/wizard-google.php:651
 msgid "Popup was blocked! Please allow popups for this site."
 msgstr ""
 
-#: admin/partials/wizard-google.php:596
+#: admin/partials/wizard-google.php:652
 msgid "Waiting for authorization..."
 msgstr ""
 
-#: admin/partials/wizard-google.php:597
+#: admin/partials/wizard-google.php:653
 msgid "Are you sure you want to disconnect your Google account?"
 msgstr ""
 
-#: admin/partials/wizard-google.php:598
+#: admin/partials/wizard-google.php:654
 msgid "Disconnecting..."
 msgstr ""
 
-#: admin/partials/wizard-google.php:599
+#: admin/partials/wizard-google.php:655
 msgid "Failed to disconnect."
 msgstr ""
 
-#: admin/partials/wizard-google.php:600
+#: admin/partials/wizard-google.php:656
 msgid "Network error."
 msgstr ""
 
-#: admin/partials/wizard-google.php:601
+#: admin/partials/wizard-google.php:657
 msgid "This will delete your saved credentials. Continue?"
 msgstr ""
 
-#: admin/partials/wizard-google.php:602
+#: admin/partials/wizard-google.php:658
 msgid "Clearing..."
 msgstr ""
 
-#: admin/partials/wizard-google.php:603
+#: admin/partials/wizard-google.php:659
 msgid "Credentials cleared! Page will reload."
 msgstr ""
 
-#: admin/partials/wizard-google.php:604
+#: admin/partials/wizard-google.php:660
 msgid "Failed."
 msgstr ""
 
@@ -3298,47 +3412,47 @@ msgstr ""
 msgid "Status: %s"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:103
+#: admin/partials/wizard-toolbar.php:105
 msgid "Back to Manage Listings"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:104
+#: admin/partials/wizard-toolbar.php:106
 msgid "Back"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:107
+#: admin/partials/wizard-toolbar.php:109
 msgid "Exit setup"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:108
+#: admin/partials/wizard-toolbar.php:110
 msgid "Exit"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:124
+#: admin/partials/wizard-toolbar.php:126
 msgid "Leave Bulk Upload?"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:126
+#: admin/partials/wizard-toolbar.php:128
 msgid "Leave setup?"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:127
+#: admin/partials/wizard-toolbar.php:129
 msgid "What you have set up so far is saved. You can come back any time from the dashboard."
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:132
+#: admin/partials/wizard-toolbar.php:134
 msgid "Some work is still going. Choose what happens to it:"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:136
+#: admin/partials/wizard-toolbar.php:138
 msgid "Stay here"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:137
+#: admin/partials/wizard-toolbar.php:139
 msgid "Leave"
 msgstr ""
 
-#: admin/partials/wizard-toolbar.php:137
+#: admin/partials/wizard-toolbar.php:139
 msgid "Leave setup"
 msgstr ""
 
@@ -3837,7 +3951,7 @@ msgstr ""
 msgid "Failed to load cities"
 msgstr ""
 
-#: includes/class-turnkeydir-analytics-fetcher.php:620
+#: includes/class-turnkeydir-analytics-fetcher.php:623
 msgid "Max retries exceeded for API request."
 msgstr ""
 
@@ -3845,124 +3959,193 @@ msgstr ""
 msgid "You must be logged in to access this endpoint."
 msgstr ""
 
-#: includes/class-turnkeydir-encryption.php:413
+#: includes/class-turnkeydir-encryption.php:466
 msgid "TurnKey Directories: this server's PHP has no sodium extension, so API keys and tokens you save are stored unencrypted in the database. Ask your host to enable the PHP \"sodium\" extension."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:229
+#: includes/class-turnkeydir-google-oauth.php:296
 msgid "Invalid state parameter. Please try again."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:249
+#: includes/class-turnkeydir-google-oauth.php:316
 msgid "No authorization code received."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:270
+#: includes/class-turnkeydir-google-oauth.php:362
 msgid "Google account connected successfully!"
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:293
+#: includes/class-turnkeydir-google-oauth.php:385
 msgid "Failed to connect to Google. Please try again."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:301
+#: includes/class-turnkeydir-google-oauth.php:393
 msgid "Google authentication failed: "
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:305
+#: includes/class-turnkeydir-google-oauth.php:397
 msgid "No access token received from Google."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:375
+#: includes/class-turnkeydir-google-oauth.php:471
 msgid "No refresh token available. Please reconnect Google."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:390
-#: includes/class-turnkeydir-google-oauth.php:408
+#. translators: %s: the network error, e.g. "cURL error 28: Operation timed out"
+#: includes/class-turnkeydir-google-oauth.php:489
+#, php-format
+msgid "Google could not be reached to renew the access token (%s). The plugin tries again later."
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:493
+#: includes/class-turnkeydir-google-oauth.php:515
+#: includes/class-turnkeydir-google-oauth.php:563
 msgid "Failed to refresh Google token."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:399
-msgid "Your Google connection has expired. Please reconnect."
+#. translators: 1: Google's error code, e.g. invalid_client, 2: Google's description of the error
+#: includes/class-turnkeydir-google-oauth.php:537
+#, php-format
+msgid "Google refused to renew the access token (%1$s): %2$s"
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:527
+#. translators: %s: Google's error code, e.g. invalid_client
+#: includes/class-turnkeydir-google-oauth.php:544
+#, php-format
+msgid "Google refused to renew the access token (%s)."
+msgstr ""
+
+#. translators: %d: HTTP status code of Google's reply
+#: includes/class-turnkeydir-google-oauth.php:559
+#, php-format
+msgid "Google sent no access token when the plugin tried to renew it (HTTP %d). The plugin tries again later."
+msgstr ""
+
+#. translators: 1: Google account email address, 2: date, 3: number of days the connection lasted
+#: includes/class-turnkeydir-google-oauth.php:870
+#, php-format
+msgid "Google ended the connection to %1$s on %2$s, %3$d days after it was made. That is the 7-day limit Google sets for apps in \"Testing\" mode. In Google Cloud, open Google Auth Platform → Audience and click \"Publish app\", then reconnect here."
+msgstr ""
+
+#. translators: 1: date, 2: number of days the connection lasted
+#: includes/class-turnkeydir-google-oauth.php:878
+#, php-format
+msgid "Google ended the connection on %1$s, %2$d days after it was made. That is the 7-day limit Google sets for apps in \"Testing\" mode. In Google Cloud, open Google Auth Platform → Audience and click \"Publish app\", then reconnect here."
+msgstr ""
+
+#. translators: 1: Google account email address, 2: date, 3: Google's reason, e.g. "Token has been expired or revoked."
+#: includes/class-turnkeydir-google-oauth.php:888
+#, php-format
+msgid "Google ended the connection to %1$s on %2$s (%3$s). If your Google Cloud app's Audience page shows \"Testing\", Google ends connections after 7 days: click \"Publish app\" there, then reconnect here."
+msgstr ""
+
+#. translators: 1: date, 2: Google's reason, e.g. "Token has been expired or revoked."
+#: includes/class-turnkeydir-google-oauth.php:896
+#, php-format
+msgid "Google ended the connection on %1$s (%2$s). If your Google Cloud app's Audience page shows \"Testing\", Google ends connections after 7 days: click \"Publish app\" there, then reconnect here."
+msgstr ""
+
+#. translators: %s: site name
+#: includes/class-turnkeydir-google-oauth.php:1005
+#, php-format
+msgid "[%s] Google Search Console and Analytics disconnected"
+msgstr ""
+
+#. translators: %s: URL of the setup wizard's Google step
+#: includes/class-turnkeydir-google-oauth.php:1011
+#, php-format
+msgid "Reconnect: %s"
+msgstr ""
+
+#. translators: %s: URL of the Audience page in Google Cloud
+#: includes/class-turnkeydir-google-oauth.php:1014
+#, php-format
+msgid "Google Cloud Audience: %s"
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:1071
+#: includes/class-turnkeydir-mapillary-api.php:4552
+#: includes/class-turnkeydir-mapillary-api.php:4626
+msgid "TurnKey Directories:"
+msgstr ""
+
+#: includes/class-turnkeydir-google-oauth.php:1159
 msgid "You denied permission. TurnKey Directories needs access to Google Search Console and Analytics to track your directory performance."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:528
+#: includes/class-turnkeydir-google-oauth.php:1160
 msgid "Your Google connection expired. Please reconnect."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:529
+#: includes/class-turnkeydir-google-oauth.php:1161
 msgid "Invalid OAuth configuration. Please check your Google API credentials."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:530
+#: includes/class-turnkeydir-google-oauth.php:1162
 msgid "Invalid request. Please try again."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:531
+#: includes/class-turnkeydir-google-oauth.php:1163
 msgid "This application is not authorized. Please check your Google API configuration."
 msgstr ""
 
 #. translators: %s: dynamic value
-#: includes/class-turnkeydir-google-oauth.php:535
+#: includes/class-turnkeydir-google-oauth.php:1167
 #, php-format
 msgid "Google authentication error: %s"
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:603
+#: includes/class-turnkeydir-google-oauth.php:1235
 msgid "Google account disconnected."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:616
-#: includes/class-turnkeydir-google-oauth.php:657
+#: includes/class-turnkeydir-google-oauth.php:1248
+#: includes/class-turnkeydir-google-oauth.php:1289
 msgid "Google is not connected."
 msgstr ""
 
 #. translators: %s: Google Search Console URL (plain HTTPS link inside translated sentence).
-#: includes/class-turnkeydir-google-oauth.php:635
+#: includes/class-turnkeydir-google-oauth.php:1267
 #, php-format
 msgid "No Search Console property found. <a href=\"%s\" target=\"_blank\">Set one up here</a>."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:639
-#: includes/class-turnkeydir-google-oauth.php:680
+#: includes/class-turnkeydir-google-oauth.php:1271
+#: includes/class-turnkeydir-google-oauth.php:1312
 msgid "Unknown API error"
 msgstr ""
 
 #. translators: %s: URL to enable the API
-#: includes/class-turnkeydir-google-oauth.php:687
+#: includes/class-turnkeydir-google-oauth.php:1319
 #, php-format
 msgid "The Google Analytics Admin API is not enabled in your Cloud project. Please enable it at: %s — Then wait 1-2 minutes and try again. You can also enter your Property ID manually below."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:758
+#: includes/class-turnkeydir-google-oauth.php:1390
 msgid "No property ID provided."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:766
+#: includes/class-turnkeydir-google-oauth.php:1398
 msgid "GA4 skipped. Search Console data will be used."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:775
+#: includes/class-turnkeydir-google-oauth.php:1407
 msgid "Invalid property ID. Please enter a numeric GA4 property ID."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:782
+#: includes/class-turnkeydir-google-oauth.php:1414
 msgid "GA4 property saved successfully."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:823
+#: includes/class-turnkeydir-google-oauth.php:1455
 msgid "No site URL provided."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:831
+#: includes/class-turnkeydir-google-oauth.php:1463
 msgid "GSC skipped. GA4 data will be used."
 msgstr ""
 
-#: includes/class-turnkeydir-google-oauth.php:839
+#: includes/class-turnkeydir-google-oauth.php:1471
 msgid "Search Console property saved successfully."
 msgstr ""
 
@@ -4286,11 +4469,6 @@ msgstr ""
 #: includes/class-turnkeydir-mapillary-api.php:4530
 #: includes/class-turnkeydir-mapillary-api.php:4559
 msgid "Dismiss"
-msgstr ""
-
-#: includes/class-turnkeydir-mapillary-api.php:4552
-#: includes/class-turnkeydir-mapillary-api.php:4626
-msgid "TurnKey Directories:"
 msgstr ""
 
 #: includes/class-turnkeydir-mapillary-api.php:4555

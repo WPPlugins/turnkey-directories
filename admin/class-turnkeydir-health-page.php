@@ -89,9 +89,12 @@ class TURNKEYDIR_Health_Page {
      * @return array
      */
     public static function collect_all() {
+        // 'google' comes after 'gsc'/'ga4' on purpose: their verified
+        // connection check is what records a connection Google ended.
         return array(
             'gsc'          => self::collect_gsc(),
             'ga4'          => self::collect_ga4(),
+            'google'       => self::collect_google(),
             'mapillary'    => self::collect_mapillary(),
             'crons'        => self::collect_crons(),
             'migrations'   => self::collect_migrations(),
@@ -121,8 +124,83 @@ class TURNKEYDIR_Health_Page {
             'verified_site'    => (string) get_option('turnkeydir_gsc_verified_site_url', ''),
             'last_snapshot'    => '',
             'snapshot_count'   => 0,
-            'recent_sync_log'  => array(),
+            'recent_sync_log'  => self::collect_analytics_sync_log(10),
         ));
+    }
+
+    /**
+     * The newest entries of the Search Console / Analytics sync log
+     * (turnkeydir_analytics_sync_log: a list of status / message /
+     * timestamp entries, oldest first, at most 50), newest first.
+     *
+     * @param int $limit Entries to return.
+     * @return array
+     */
+    public static function collect_analytics_sync_log($limit = 10) {
+        $log = get_option('turnkeydir_analytics_sync_log', array());
+        if (!is_array($log)) {
+            return array();
+        }
+        $entries = array();
+        foreach (array_reverse($log) as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $entries[] = array(
+                'status'    => isset($entry['status']) && is_scalar($entry['status']) ? (string) $entry['status'] : 'info',
+                'message'   => isset($entry['message']) && is_scalar($entry['message']) ? (string) $entry['message'] : '',
+                'timestamp' => isset($entry['timestamp']) && is_scalar($entry['timestamp']) ? (string) $entry['timestamp'] : '',
+            );
+            if (count($entries) >= max(1, (int) $limit)) {
+                break;
+            }
+        }
+        return $entries;
+    }
+
+    /**
+     * Google connection problems: why Google ended the connection (or
+     * the last failed token refresh), plus the flag set when saved keys
+     * or tokens can no longer be decrypted (the WordPress AUTH_KEY /
+     * AUTH_SALT changed). The method_exists() guards keep this working
+     * with an OAuth class that predates these methods.
+     *
+     * @return array
+     */
+    public static function collect_google() {
+        $data = array(
+            'ended'              => false,
+            'ended_message'      => '',
+            'show_audience'      => false,
+            'last_refresh_error' => '',
+            'reconnect_url'      => admin_url('admin.php?page=turnkeydir-wizard&section=google'),
+            'audience_url'       => 'https://console.cloud.google.com/auth/audience',
+            'decrypt_failed'     => (int) get_option('turnkeydir_secret_decrypt_failed', 0),
+        );
+        if (!class_exists('TURNKEYDIR_Google_OAuth')) {
+            return $data;
+        }
+        $oauth = new TURNKEYDIR_Google_OAuth();
+        if (method_exists($oauth, 'get_reconnect_url')) {
+            $data['reconnect_url'] = (string) $oauth->get_reconnect_url();
+        }
+        if (method_exists($oauth, 'get_audience_url')) {
+            $data['audience_url'] = (string) $oauth->get_audience_url();
+        }
+        if (!$oauth->is_connected() && method_exists($oauth, 'get_ended_connection') && method_exists($oauth, 'get_ended_message')) {
+            $ended = $oauth->get_ended_connection();
+            if (!empty($ended) && is_array($ended)) {
+                $data['ended']         = true;
+                $data['ended_message'] = (string) $oauth->get_ended_message($ended);
+                // Point at the Audience page when the 7-day "Testing" limit
+                // fits, or when the connect date is unknown.
+                $data['show_audience'] = !empty($ended['testing']) || empty($ended['connected_at']);
+            }
+        }
+        if (!$data['ended'] && method_exists($oauth, 'get_last_refresh_error')) {
+            $data['last_refresh_error'] = (string) $oauth->get_last_refresh_error();
+        }
+        return $data;
     }
 
     /**

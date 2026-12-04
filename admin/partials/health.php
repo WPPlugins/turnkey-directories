@@ -109,6 +109,30 @@ $turnkeydir_health_pill = function ($state, $label = '') {
         ); ?>
     </p>
 
+    <?php
+    // Google connection problems (collected by TURNKEYDIR_Health_Page::collect_google()).
+    $gg = wp_parse_args(isset($data['google']) && is_array($data['google']) ? $data['google'] : array(), array(
+        'ended'              => false,
+        'ended_message'      => '',
+        'show_audience'      => false,
+        'last_refresh_error' => '',
+        'reconnect_url'      => '',
+        'audience_url'       => '',
+        'decrypt_failed'     => 0,
+    ));
+    ?>
+    <?php if (!empty($gg['decrypt_failed'])): ?>
+        <div class="notice notice-warning inline">
+            <p>
+                <strong><?php esc_html_e('Saved keys or tokens can\'t be read.', 'turnkey-directories'); ?></strong>
+                <?php esc_html_e('Were the WordPress security keys (AUTH_KEY/AUTH_SALT) changed? Re-enter the Google keys and reconnect.', 'turnkey-directories'); ?>
+                <?php if ($gg['reconnect_url'] !== ''): ?>
+                    <a href="<?php echo esc_url($gg['reconnect_url']); ?>"><?php esc_html_e('Open Google setup', 'turnkey-directories'); ?></a>
+                <?php endif; ?>
+            </p>
+        </div>
+    <?php endif; ?>
+
     <div class="tkd-health-grid">
 
         <?php
@@ -123,13 +147,39 @@ $turnkeydir_health_pill = function ($state, $label = '') {
             <header class="tkd-health-card-head">
                 <h2 id="tkd-health-gsc">
                     <?php esc_html_e('Google Search Console', 'turnkey-directories'); ?>
-                    <?php echo wp_kses_post( $turnkeydir_health_pill($gd['configured'] ? 'ok' : 'neutral', $gd['configured'] ? __('Connected', 'turnkey-directories') : __('Not connected', 'turnkey-directories')) ); ?>
+                    <?php
+                    if ($gd['configured']) {
+                        echo wp_kses_post( $turnkeydir_health_pill('ok', __('Connected', 'turnkey-directories')) );
+                    } elseif ($gg['ended']) {
+                        echo wp_kses_post( $turnkeydir_health_pill('warn', __('Reconnect needed', 'turnkey-directories')) );
+                    } else {
+                        echo wp_kses_post( $turnkeydir_health_pill('neutral', __('Not connected', 'turnkey-directories')) );
+                    }
+                    ?>
                 </h2>
             </header>
             <dl class="tkd-health-kv">
-                <?php if (!$gd['configured']): ?>
+                <?php if (!$gd['configured'] && $gg['ended']): ?>
+                    <dt><?php esc_html_e('Disconnected by Google', 'turnkey-directories'); ?></dt>
+                    <dd>
+                        <?php echo esc_html($gg['ended_message']); ?>
+                        <br />
+                        <?php if ($gg['reconnect_url'] !== ''): ?>
+                            <a href="<?php echo esc_url($gg['reconnect_url']); ?>"><?php esc_html_e('Reconnect Google', 'turnkey-directories'); ?></a>
+                        <?php endif; ?>
+                        <?php if ($gg['show_audience'] && $gg['audience_url'] !== ''): ?>
+                            &middot;
+                            <a href="<?php echo esc_url($gg['audience_url']); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Open Google Cloud Audience', 'turnkey-directories'); ?></a>
+                        <?php endif; ?>
+                    </dd>
+                <?php elseif (!$gd['configured']): ?>
                     <dt><?php esc_html_e('How to connect', 'turnkey-directories'); ?></dt>
                     <dd><?php esc_html_e('Run the Setup Wizard\'s Google Integration step to connect your Google account.', 'turnkey-directories'); ?></dd>
+                <?php endif; ?>
+
+                <?php if ($gg['last_refresh_error'] !== ''): ?>
+                    <dt><?php esc_html_e('Last error', 'turnkey-directories'); ?></dt>
+                    <dd><span class="tkd-health-error"><?php echo esc_html($gg['last_refresh_error']); ?></span></dd>
                 <?php endif; ?>
 
                 <dt><?php esc_html_e('Verified site URL', 'turnkey-directories'); ?></dt>
@@ -158,7 +208,9 @@ $turnkeydir_health_pill = function ($state, $label = '') {
                 <h2 id="tkd-health-ga4">
                     <?php esc_html_e('Google Analytics 4', 'turnkey-directories'); ?>
                     <?php
-                    if (!$gd4['configured']) {
+                    if (!$gd4['configured'] && $gg['ended']) {
+                        echo wp_kses_post( $turnkeydir_health_pill('warn', __('Reconnect needed', 'turnkey-directories')) );
+                    } elseif (!$gd4['configured']) {
                         echo wp_kses_post( $turnkeydir_health_pill('neutral', __('Not connected', 'turnkey-directories')) );
                     } elseif ($gd4['property_id'] === '') {
                         echo wp_kses_post( $turnkeydir_health_pill('warn', __('Property not chosen', 'turnkey-directories')) );

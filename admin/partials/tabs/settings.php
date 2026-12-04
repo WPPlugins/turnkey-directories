@@ -315,10 +315,36 @@ if (!isset($sub_tabs[$active_subtab])) {
                                     <?php
                                     $google_connected_at = (int) get_option('turnkeydir_google_connected_at', 0);
                                     $google_last_error   = (string) get_option('turnkeydir_google_last_error', '');
+                                    // Why Google ended the connection, else the last failed
+                                    // token refresh. Guarded: older OAuth classes lack these.
+                                    $google_ended_message  = '';
+                                    $google_refresh_error  = '';
+                                    $google_reconnect_url  = method_exists($google_oauth, 'get_reconnect_url') ? (string) $google_oauth->get_reconnect_url() : admin_url('admin.php?page=turnkeydir-wizard&section=google');
+                                    if (!$google_connected && method_exists($google_oauth, 'get_ended_connection') && method_exists($google_oauth, 'get_ended_message')) {
+                                        $google_ended = $google_oauth->get_ended_connection();
+                                        if (!empty($google_ended)) {
+                                            $google_ended_message = (string) $google_oauth->get_ended_message($google_ended);
+                                        }
+                                    }
+                                    if ('' === $google_ended_message && method_exists($google_oauth, 'get_last_refresh_error')) {
+                                        $google_refresh_error = (string) $google_oauth->get_last_refresh_error();
+                                    }
                                     if ($google_connected && $google_connected_at) : ?>
                                         <p class="description"><?php
+                                        // wp_date(): connected_at is a real Unix timestamp (date_i18n() would read it as local time).
                                         /* translators: %s: human-readable date */
-                                        echo esc_html( sprintf( __('Connected since %s', 'turnkey-directories'), date_i18n( get_option('date_format'), $google_connected_at ) ) );
+                                        echo esc_html( sprintf( __('Connected since %s', 'turnkey-directories'), wp_date( (string) get_option('date_format', 'F j, Y'), $google_connected_at ) ) );
+                                        ?></p>
+                                    <?php endif; ?>
+                                    <?php if ($google_ended_message !== '') : ?>
+                                        <p class="description">
+                                            <?php echo esc_html($google_ended_message); ?>
+                                            <a href="<?php echo esc_url($google_reconnect_url); ?>"><?php esc_html_e('Reconnect Google', 'turnkey-directories'); ?></a>
+                                        </p>
+                                    <?php elseif ($google_refresh_error !== '') : ?>
+                                        <p class="description"><?php
+                                        /* translators: %s: error message from the last Google API call */
+                                        echo esc_html( sprintf( __('Last error: %s', 'turnkey-directories'), $google_refresh_error ) );
                                         ?></p>
                                     <?php elseif (!$google_connected && $google_last_error !== '') : ?>
                                         <p class="description"><?php
