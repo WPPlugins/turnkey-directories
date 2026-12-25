@@ -176,7 +176,7 @@ class TURNKEYDIR_Router {
         // must go to /landing-page/?tkd_page=2, not back to /landing-page/2/
         // (up to 3.1.7 it redirected to itself in a loop).
         if (isset($query_vars['page']) && '' !== $query_vars['page'] && self::is_niche_page_request($query_vars, $path)) {
-            $page = absint($query_vars['page']);
+            $page = (int) $query_vars['page']; // -5 is page 1, not page 5
             unset($query_vars['page']);
             $landing = self::landing_page_url();
             if ($page > 1 && $landing) {
@@ -532,16 +532,27 @@ class TURNKEYDIR_Router {
                 TURNKEYDIR_Route_Registry::add_condition($where, $params, $level, $segments[$index], $scope);
             }
             if ($ok) {
-                $candidates = $wpdb->get_results($wpdb->prepare(
-                    // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the %s placeholders are inside $where (built by add_condition()).
-                    "SELECT * FROM {$table} WHERE " . implode(' AND ', $where) . ' LIMIT 500',
-                    $params
-                ));
-                foreach ((array) $candidates as $candidate) {
-                    if (sanitize_title($candidate->business_name) === $segments[4]) {
-                        $listing = $candidate;
-                        break;
+                // Every listing of the city, 2,000 names at a time (a large
+                // city can have thousands). Of two with the same name, the
+                // one with the lowest ID.
+                $last_id = 0;
+                $found   = 0;
+                do {
+                    $candidates = (array) $wpdb->get_results($wpdb->prepare(
+                        // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the %s placeholders are inside $where (built by add_condition()).
+                        "SELECT id, business_name FROM {$table} WHERE " . implode(' AND ', $where) . ' AND id > %d ORDER BY id ASC LIMIT 2000',
+                        array_merge($params, array($last_id))
+                    ));
+                    foreach ($candidates as $candidate) {
+                        $last_id = (int) $candidate->id;
+                        if (sanitize_title($candidate->business_name) === $segments[4]) {
+                            $found = $last_id;
+                            break;
+                        }
                     }
+                } while (!$found && 2000 === count($candidates));
+                if ($found) {
+                    $listing = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$table} WHERE id = %d LIMIT 1", $found));
                 }
             }
             if (!$listing) {

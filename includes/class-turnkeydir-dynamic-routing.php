@@ -26,8 +26,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class TURNKEYDIR_Dynamic_Routing {
 
+    /**
+     * "Open now" reads the hours of this many listings at a time.
+     */
+    const HOURS_BATCH = 2000;
+
     private static $instance = null;
     private static $open_ids_cache = array();
+    private static $count_cache = array();
 
     public static function get_instance() {
         if (null === self::$instance) {
@@ -367,6 +373,7 @@ class TURNKEYDIR_Dynamic_Routing {
                 COUNT(DISTINCT city) as cities_count,
                 SUM(CASE WHEN sponsored = 1 THEN 1 ELSE 0 END) as sponsored_count,
                 SUM(reviews) as total_reviews,
+                COUNT(CASE WHEN claimed = 1 THEN 1 END) as claimed_count,
                 COUNT(CASE WHEN rating >= 4.5 THEN 1 END) as highly_rated_count
              FROM {$table_name}
              WHERE " . implode(' AND ', $where),
@@ -376,6 +383,7 @@ class TURNKEYDIR_Dynamic_Routing {
         return $stats ?: array(
             'total_businesses' => 0,
             'avg_rating' => 0,
+            'claimed_count' => 0,
             'cities_count' => 0,
             'sponsored_count' => 0,
             'total_reviews' => 0,
@@ -383,6 +391,51 @@ class TURNKEYDIR_Dynamic_Routing {
         );
     }
     
+    /**
+     * Get city-wide statistics (every listing in the city, whatever page,
+     * search or star filter the visitor has chosen).
+     *
+     * @since 3.1.12
+     * @param string $category Niche slug.
+     * @param string $state    State slug.
+     * @param string $city     City slug.
+     * @return array total_businesses, avg_rating (rated listings only),
+     *               total_reviews, claimed_count.
+     */
+    public static function get_city_statistics($category, $state, $city) {
+        return self::cached_call('get_city_statistics', array($category, $state, $city));
+    }
+
+    /**
+     * Uncached query behind get_city_statistics().
+     */
+    private static function get_city_statistics_uncached($category, $state, $city) {
+        global $wpdb;
+        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+        $where  = array();
+        $params = array();
+        self::add_location_conditions($where, $params, $category, get_query_var('turnkeydir_country'), $state, $city);
+
+        $stats = $wpdb->get_row($wpdb->prepare(
+            "SELECT
+                COUNT(*) as total_businesses,
+                AVG(CASE WHEN rating > 0 THEN rating END) as avg_rating,
+                SUM(reviews) as total_reviews,
+                COUNT(CASE WHEN claimed = 1 THEN 1 END) as claimed_count
+             FROM {$table_name}
+             WHERE " . implode(' AND ', $where),
+            $params
+        ), ARRAY_A);
+
+        return $stats ?: array(
+            'total_businesses' => 0,
+            'avg_rating' => 0,
+            'total_reviews' => 0,
+            'claimed_count' => 0
+        );
+    }
+
     /**
      * Get businesses for country-level pages
      * 
@@ -585,54 +638,7 @@ class TURNKEYDIR_Dynamic_Routing {
             }
             
             // Slice for pagination
-            $paged_ids = array_slice($filtered_ids, $offset, $limit);
-            
-            if (empty($paged_ids)) {
-                return array();
-            }
-            
-            // Fetch full details for these IDs
-            // Note: IN() clause doesn't preserve order, so we need FIELD()
-            // SECURITY FIX: Use prepared statements for IN() clause to prevent SQL injection
-            $paged_ids = array_map('intval', $paged_ids);
-            
-            if (empty($paged_ids)) {
-                return array();
-            }
-            
-            // Create placeholders for IN() clause
-            $in_placeholders = implode(',', array_fill(0, count($paged_ids), '%d'));
-            
-            // We also need distance calculation if geolocation is used
-            $distance_select = "";
-            $distance_values = array();
-            
-            if (isset($filters['user_lat']) && is_numeric($filters['user_lat']) && isset($filters['user_lng']) && is_numeric($filters['user_lng'])) {
-                $user_lat = floatval($filters['user_lat']);
-                $user_lng = floatval($filters['user_lng']);
-                
-                // SECURITY FIX: Use placeholders for distance calculation
-                $distance_select = ', ' . self::distance_sql() . ' AS distance';
-
-                // Store distance values separately (will be prepended to prepare_values)
-                $distance_values = array($user_lat, $user_lng, $user_lat);
-            }
-            
-            // Create placeholders for FIELD() clause (same IDs, same order)
-            $field_placeholders = implode(',', array_fill(0, count($paged_ids), '%d'));
-            
-            // Build query with placeholders
-            // Order: distance placeholders (if present) -> IN() placeholders -> FIELD() placeholders
-            $query = "SELECT *{$distance_select} FROM {$table_name} WHERE id IN ({$in_placeholders}) ORDER BY FIELD(id, {$field_placeholders})";
-            
-            // Build prepare_values array in correct order:
-            // 1. Distance values (if present) - for SELECT clause
-            // 2. IN() IDs - for WHERE clause
-            // 3. FIELD() IDs - for ORDER BY clause
-            $prepare_values = array_merge($distance_values, $paged_ids, $paged_ids);
-            
-            // Execute with prepared statement
-            return $wpdb->get_results($wpdb->prepare($query, $prepare_values));
+            return self::get_businesses_by_ids(array_slice($filtered_ids, $offset, $limit), $filters);
         }
         // --- END OPEN NOW ENHANCEMENT ---
         
@@ -734,7 +740,7 @@ class TURNKEYDIR_Dynamic_Routing {
         // SECURITY FIX: Combine distance values with WHERE clause values for prepared statement
         // Distance values must come first (for SELECT clause placeholders), then WHERE values
         $query = $wpdb->prepare(
-            "SELECT *{$distance_select} FROM {$table_name} {$where_clause} {$having_clause}",
+            "SELECT id{$distance_select} FROM {$table_name} {$where_clause} {$having_clause}",
             array_merge($distance_values, $prepare_values)
         );
 
@@ -745,7 +751,45 @@ class TURNKEYDIR_Dynamic_Routing {
         $query .= ' ORDER BY ' . TURNKEYDIR_Listing_Image::order_by($sort_by, $has_geolocation)
             . ' LIMIT ' . max(0, (int) $limit) . ' OFFSET ' . max(0, (int) $offset);
 
-        return $wpdb->get_results($query);
+        // Only the IDs first: sorting 50,000 full rows to show the 20 on the
+        // last page takes about twice as long.
+        return self::get_businesses_by_ids($wpdb->get_col($query), $filters);
+    }
+
+    /**
+     * Full rows for listing IDs, in the order of the IDs.
+     *
+     * @since 3.1.12
+     * @param array $ids     Listing IDs.
+     * @param array $filters Filters: with the visitor's location, each row
+     *                       gets its distance.
+     * @return array Array of business objects
+     */
+    private static function get_businesses_by_ids($ids, $filters) {
+        global $wpdb;
+        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+        $ids = array_map('intval', $ids);
+        if (empty($ids)) {
+            return array();
+        }
+
+        $distance_select = "";
+        $distance_values = array();
+        if (isset($filters['user_lat']) && is_numeric($filters['user_lat']) && isset($filters['user_lng']) && is_numeric($filters['user_lng'])) {
+            $user_lat = floatval($filters['user_lat']);
+            $user_lng = floatval($filters['user_lng']);
+            $distance_select = ', ' . self::distance_sql() . ' AS distance';
+            $distance_values = array($user_lat, $user_lng, $user_lat);
+        }
+
+        // IN() doesn't keep the order, so FIELD() with the same IDs does.
+        // Values in the order of the placeholders: distance, IN(), FIELD().
+        $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+        return $wpdb->get_results($wpdb->prepare(
+            "SELECT *{$distance_select} FROM {$table_name} WHERE id IN ({$placeholders}) ORDER BY FIELD(id, {$placeholders})",
+            array_merge($distance_values, $ids, $ids)
+        ));
     }
 
     /**
@@ -768,12 +812,26 @@ class TURNKEYDIR_Dynamic_Routing {
 
     /**
      * Get count of businesses for category route with filtering
+     *
+     * Counted once per request: the page, its canonical address and its
+     * title all need the number of pages.
      * 
      * @param string $category Business category/niche
      * @param array $filters Additional filters
      * @return int Total count of businesses
      */
     public static function get_category_count($category, $filters = array()) {
+        $cache_key = md5($category . serialize($filters));
+        if (!isset(self::$count_cache[$cache_key])) {
+            self::$count_cache[$cache_key] = (int) self::get_category_count_uncached($category, $filters);
+        }
+        return self::$count_cache[$cache_key];
+    }
+
+    /**
+     * Uncached query behind get_category_count().
+     */
+    private static function get_category_count_uncached($category, $filters) {
         global $wpdb;
         $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
         
@@ -908,7 +966,7 @@ class TURNKEYDIR_Dynamic_Routing {
         }
         
         if (!empty($filters['verified']) && $filters['verified'] == 1) {
-            $where_conditions[] = "(phone IS NOT NULL AND phone != '' AND address IS NOT NULL AND address != '' AND rating IS NOT NULL AND rating > 0)";
+            $where_conditions[] = "verified = 1";
         }
         
         if (!empty($filters['min_reviews']) && $filters['min_reviews'] > 0) {
@@ -984,39 +1042,26 @@ class TURNKEYDIR_Dynamic_Routing {
             }
         }
 
-        // Only select fields needed for open-hours filtering and sorting.
-        // The order is the directory's (TURNKEYDIR_Listing_Image::order_by(),
-        // added after prepare()): paid placement, image tier, chosen sort, ID.
-        // country, state, latitude, longitude and time_zone (DB 3.1) give
-        // each business's own time zone (TURNKEYDIR_Timezone::for_listing()).
-        $has_timezone = class_exists('TURNKEYDIR_Timezone') && method_exists('TURNKEYDIR_Timezone', 'for_listing');
-        $select_fields = 'id, working_hours, country, state, latitude, longitude, sponsored, priority_boost, claimed, rating, reviews, business_name, created_at'
-            . (TURNKEYDIR_Listing_Image::has_tier_column() ? ', image_tier' : '')
-            . ($has_timezone && method_exists('TURNKEYDIR_Timezone', 'has_column') && TURNKEYDIR_Timezone::has_column() ? ', time_zone' : '');
-        $query = "SELECT {$select_fields}{$distance_select} FROM {$table_name} {$where_clause} {$having_clause}";
+        // Only the IDs of all candidates, sorted: a niche can have 50,000
+        // listings, too many to load with their hours at once. The order is
+        // the directory's (TURNKEYDIR_Listing_Image::order_by(), added after
+        // prepare()): paid placement, image tier, chosen sort, ID.
+        $query = "SELECT id{$distance_select} FROM {$table_name} {$where_clause} {$having_clause}";
 
         $all_prepare_values = array_merge($distance_values, $prepare_values);
 
         if (!empty($all_prepare_values)) {
             $query = $wpdb->prepare($query, $all_prepare_values);
         }
-        $query .= ' ORDER BY ' . TURNKEYDIR_Listing_Image::order_by($sort_by, $has_geolocation) . ' LIMIT 10000';
-        $candidates = $wpdb->get_results($query);
+        $query .= ' ORDER BY ' . TURNKEYDIR_Listing_Image::order_by($sort_by, $has_geolocation);
+        $candidate_ids = array_map('intval', $wpdb->get_col($query));
         
-        // 2. Filter candidates in PHP, each on the business's own clock (its
-        // time zone, else the site's; overnight ranges included). $now is
-        // fixed, so the local day and minute are worked out once per zone.
-        $now      = time();
+        // 2. Keep the ones that are open, in the same order.
+        $is_open  = self::open_ids_among($category, $candidate_ids);
         $open_ids = array();
-
-        foreach ($candidates as $business) {
-            if ($has_timezone) {
-                $is_open = TURNKEYDIR_Hours::is_open_now($business->working_hours, $now, TURNKEYDIR_Timezone::for_listing($business));
-            } else {
-                $is_open = TURNKEYDIR_Hours::is_open_now($business->working_hours, $now);
-            }
-            if ($is_open) {
-                $open_ids[] = $business->id;
+        foreach ($candidate_ids as $id) {
+            if (isset($is_open[$id])) {
+                $open_ids[] = $id;
             }
         }
         
@@ -1024,6 +1069,96 @@ class TURNKEYDIR_Dynamic_Routing {
         self::$open_ids_cache[$cache_key] = $open_ids;
         
         return $open_ids;
+    }
+
+    /**
+     * Which of these listings are open now.
+     *
+     * Reading the hours of tens of thousands of listings takes seconds, so
+     * on a long list the answer for each listing is kept until the next
+     * five-minute mark of the clock. Opening hours begin and end on those
+     * marks, so the kept answer is still right. One stored entry per niche,
+     * whatever page or filters the visitors ask for.
+     *
+     * @since 3.1.12
+     * @param string $category Niche slug.
+     * @param int[]  $ids      Listing IDs.
+     * @return array Listing ID => anything, for the open ones (it can hold
+     *               open listings that are not in $ids).
+     */
+    private static function open_ids_among($category, $ids) {
+        $open   = array();
+        $closed = array();
+        $now    = time();
+        $slot   = (int) floor($now / (5 * MINUTE_IN_SECONDS));
+        $keep   = count($ids) > self::HOURS_BATCH;
+
+        if ($keep) {
+            // Not through TURNKEYDIR_Cache: there every changed listing would
+            // leave an old entry behind. Here the same one is written again.
+            $scope      = array();
+            $key        = 'turnkeydir_open_ids_' . md5(wp_json_encode(TURNKEYDIR_Route_Registry::values('niche', $category, $scope)));
+            $generation = TURNKEYDIR_Cache::generation();
+            $kept       = get_transient($key);
+            if (is_array($kept) && isset($kept['slot'], $kept['generation'], $kept['open'], $kept['closed']) && $kept['slot'] === $slot && $kept['generation'] === $generation) {
+                $open   = '' === $kept['open'] ? array() : array_flip(explode(',', $kept['open']));
+                $closed = '' === $kept['closed'] ? array() : array_flip(explode(',', $kept['closed']));
+            }
+        }
+
+        $unknown = array_keys(array_diff_key(array_flip($ids), $open, $closed));
+        if (empty($unknown)) {
+            return $open;
+        }
+
+        foreach (self::read_open_status($unknown, $now) as $id => $is_open) {
+            if ($is_open) {
+                $open[$id] = true;
+            } else {
+                $closed[$id] = true;
+            }
+        }
+        if ($keep) {
+            set_transient($key, array(
+                'slot'       => $slot,
+                'generation' => $generation,
+                'open'       => implode(',', array_keys($open)),
+                'closed'     => implode(',', array_keys($closed)),
+            ), 5 * MINUTE_IN_SECONDS);
+        }
+        return $open;
+    }
+
+    /**
+     * Open or closed for each listing, each on the business's own clock (its
+     * time zone, else the site's; overnight ranges included).
+     *
+     * @since 3.1.12
+     * @param int[] $ids Listing IDs.
+     * @param int   $now Unix time, the same for all: so the local day and
+     *                   minute are worked out once per time zone.
+     * @return array Listing ID => bool.
+     */
+    private static function read_open_status($ids, $now) {
+        global $wpdb;
+        $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+        // country, state, latitude, longitude and time_zone (DB 3.1) give
+        // each business's own time zone (TURNKEYDIR_Timezone::for_listing()).
+        $has_timezone  = class_exists('TURNKEYDIR_Timezone') && method_exists('TURNKEYDIR_Timezone', 'for_listing');
+        $select_fields = 'id, working_hours, country, state, latitude, longitude'
+            . ($has_timezone && method_exists('TURNKEYDIR_Timezone', 'has_column') && TURNKEYDIR_Timezone::has_column() ? ', time_zone' : '');
+        $status = array_fill_keys($ids, false);
+
+        // In batches, to keep memory low.
+        foreach (array_chunk($ids, self::HOURS_BATCH) as $batch) {
+            foreach ($wpdb->get_results("SELECT {$select_fields} FROM {$table_name} WHERE id IN (" . implode(',', array_map('intval', $batch)) . ')') as $business) {
+                $status[(int) $business->id] = (bool) ($has_timezone
+                    ? TURNKEYDIR_Hours::is_open_now($business->working_hours, $now, TURNKEYDIR_Timezone::for_listing($business))
+                    : TURNKEYDIR_Hours::is_open_now($business->working_hours, $now));
+            }
+        }
+        return $status;
     }
 }
 

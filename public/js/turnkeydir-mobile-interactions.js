@@ -172,12 +172,21 @@ class TURNKEYDIRMobileEnhancements {
             return;
         }
         
-        this.currentPage = 1;
+        this.currentPage = this.getOpenPage();
         this.isLoading = false;
         this.hasMoreContent = true;
         
         this.createInfiniteScrollTrigger();
         this.setupInfiniteScrollObserver();
+    }
+
+    /**
+     * The page that is open (?tkd_page=N or ?page=N): "load more" goes on
+     * with the next one.
+     */
+    getOpenPage() {
+        const query = new URLSearchParams(window.location.search);
+        return Math.max(1, parseInt(query.get('tkd_page') || query.get('page'), 10) || 1);
     }
     
     createInfiniteScrollTrigger() {

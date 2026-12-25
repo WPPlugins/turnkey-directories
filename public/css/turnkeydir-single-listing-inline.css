@@ -245,6 +245,14 @@ main, article, .entry-content, .entry-content-wrap,
     }
 }
 
+/* Who the highlights come from */
+.glass-business-container .glass-highlights-note {
+    margin: 10px 0 0 !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+    opacity: 0.75;
+}
+
 /* CTA Banner Card — subtle accent background */
 .tkd-cta-card {
     background: linear-gradient(
@@ -253,6 +261,51 @@ main, article, .entry-content, .entry-content-wrap,
         rgba(var(--tkd-accent-rgb), 0.06) 50%,
         rgba(var(--tkd-accent-rgb), 0.03) 100%
     );
+}
+
+.tkd-cta-card .tkd-cta-title {
+    margin: 0 0 8px !important;
+    text-align: center !important;
+}
+
+.tkd-cta-card .tkd-cta-desc {
+    margin: 0 0 16px !important;
+    text-align: center !important;
+}
+
+/* Text on coloured buttons. The general rules paint every link and every text
+   in a card in the dashboard text colour: dark on a dark button.
+   --tkd-cta-text is set on the owner's button (dark text on a light colour). */
+.glass-business-container .tkd-cta-card a.tkd-cta-button.tkd-cta-button {
+    color: var(--tkd-cta-text, #ffffff) !important;
+}
+
+.glass-business-container .glass-submit-btn,
+.glass-business-container .glass-submit-btn i,
+.glass-business-container .glass-submit-btn span,
+.glass-business-container .tkd-claim-listing-btn,
+.glass-business-container .tkd-claim-listing-btn i {
+    color: #ffffff !important;
+}
+
+/* Paragraphs of "About This Business" */
+.glass-about-text p + p,
+#tkd-main .glass-about-text p + p {
+    margin-top: 10px !important;
+}
+
+/* Photo gallery (Pro): every photo fills its square. The general rules give
+   all images their own height, and 16:9 on phones. */
+.tkd-gallery-card .glass-card-content {
+    padding-bottom: 16px;
+}
+
+.tkd-gallery-card .tkd-gallery-item img {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    object-fit: cover !important;
 }
 
 /* Distance Display in Contact Information */

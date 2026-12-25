@@ -81,9 +81,15 @@ $state = turnkeydir_get_field($business, 'state');
 $postal_code = turnkeydir_get_field($business, 'postal_code', turnkeydir_get_field($business, 'zipcode', ''));
 $country = turnkeydir_get_field($business, 'country');
 
-// Full address for displays
-$address_parts = array_filter([$street, $city, $state, $postal_code, $country]);
-$address_display = implode(', ', $address_parts);
+// Full address for displays. The stored address often ends with the city,
+// state and postcode already; only what is missing is added.
+$address_display = turnkeydir_full_address([
+    'address' => $street,
+    'city' => $city,
+    'state' => $state,
+    'postal_code' => $postal_code,
+    'country' => $country
+], ['city', 'state', 'postal_code', 'country']);
 
 // Location coordinates
 $latitude = turnkeydir_get_field($business, 'latitude');
@@ -351,13 +357,7 @@ foreach ($related_results as $related_row) {
         break;
     }
     // Format address
-    $related_address_parts = array_filter([
-        $related_row['address'],
-        $related_row['city'],
-        $related_row['state'],
-        $related_row['postal_code']
-    ]);
-    $related_address = implode(', ', $related_address_parts);
+    $related_address = turnkeydir_full_address($related_row, ['city', 'state', 'postal_code']);
     
     // Open/closed status for related business, on its own clock (its time
     // zone): true, false, or null when its hours for today are unknown.
@@ -932,18 +932,22 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                                     <?php endif; ?>
                                 </p>
                                 <div class="glass-fallback-message">
+                                    <?php if ($is_claimed != 1): // the same check as the claim button at the top ?>
                                     <p class="glass-claim-text">
                                         <i class="fas fa-exclamation-circle"></i>
                                         <?php esc_html_e('This business has not been claimed yet', 'turnkey-directories'); ?>
 
                                     </p>
+                                    <?php endif; ?>
                                     <p class="glass-help-text">
                                         <?php esc_html_e('Know this business? Help others by uploading photos', 'turnkey-directories'); ?>
 
                                     </p>
+                                    <?php if ($is_claimed != 1): ?>
                                     <p style="margin-top:12px;">
                                         <?php /* Extension point: add-ons can render a claim button here. */ do_action( 'turnkeydir_listing_claim_cta', $listing_id, 'fallback' ); ?>
                                     </p>
+                                    <?php endif; ?>
             </div>
         </div>
         
@@ -1140,6 +1144,8 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
     $br = absint(hexdec(substr($btn_hex, 0, 2)));
     $bg = absint(hexdec(substr($btn_hex, 2, 2)));
     $bb = absint(hexdec(substr($btn_hex, 4, 2)));
+    // White text, or dark text on a light button.
+    $btn_text_color = turnkeydir_button_text_color($br, $bg, $bb);
 
     $cta_has_text  = !empty($cta_text) && !empty($cta_url);
     $cta_has_image = !empty($cta_image);
@@ -1152,7 +1158,8 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
         <?php if ($cta_type === 'image'): ?>
             <div class="tkd-cta-card tkd-cta-card-image" style="border:1px solid rgba(0,0,0,0.08);border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
                 <?php if (!empty($cta_url)): ?>
-                    <a href="<?php echo esc_url($cta_url); ?>" target="_blank" rel="noopener noreferrer" style="display:block;">
+                    <?php /* The owner's paid link: "sponsored" tells search engines so. */ ?>
+                    <a href="<?php echo esc_url($cta_url); ?>" target="_blank" rel="sponsored noopener noreferrer" style="display:block;">
                         <img src="<?php echo esc_url($cta_image); ?>" alt="<?php echo esc_attr($cta_text ?: __('Sponsored', 'turnkey-directories')); ?>" class="tkd-cta-img" />
                     </a>
                 <?php else: ?>
@@ -1168,9 +1175,10 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                     <p class="tkd-cta-desc"><?php echo esc_html($cta_desc); ?></p>
                 <?php endif; ?>
                 <?php if (!empty($cta_url)): ?>
-                    <a href="<?php echo esc_url($cta_url); ?>" target="_blank" rel="noopener noreferrer"
+                    <?php /* The owner's paid link: "sponsored" tells search engines so. */ ?>
+                    <a href="<?php echo esc_url($cta_url); ?>" target="_blank" rel="sponsored noopener noreferrer"
                        class="tkd-cta-button"
-                       style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;font-size:0.9rem;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;transition:all 0.3s ease;background:linear-gradient(135deg,rgba(<?php echo esc_attr( "$br,$bg,$bb" ); ?>,0.9),rgba(<?php echo esc_attr( "$br,$bg,$bb" ); ?>,0.7));border:2px solid rgba(<?php echo esc_attr( "$br,$bg,$bb" ); ?>,0.8);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.3);box-shadow:0 4px 12px rgba(<?php echo esc_attr( "$br,$bg,$bb" ); ?>,0.4);">
+                       style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;font-size:0.9rem;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;transition:all 0.3s ease;background:linear-gradient(135deg,rgba(<?php echo esc_attr( "$br,$bg,$bb" ); ?>,0.9),rgba(<?php echo esc_attr( "$br,$bg,$bb" ); ?>,0.7));border:2px solid rgba(<?php echo esc_attr( "$br,$bg,$bb" ); ?>,0.8);--tkd-cta-text:<?php echo esc_attr($btn_text_color); ?>;color:<?php echo esc_attr($btn_text_color); ?>;text-shadow:0 1px 2px rgba(0,0,0,0.3);box-shadow:0 4px 12px rgba(<?php echo esc_attr( "$br,$bg,$bb" ); ?>,0.4);">
                         <?php echo esc_html($cta_btn_text ?: $cta_text); ?>
                     </a>
                 <?php endif; ?>
@@ -1206,6 +1214,12 @@ $right_sidebar_enabled = !empty($turnkeydir_banners_config['sidebar_right']['ena
                         </div>
                         <?php endforeach; ?>
                     </div>
+                    <?php
+                    $highlights_note = turnkeydir_highlights_note((int) $listing_id, $business);
+                    if ('' !== $highlights_note):
+                    ?>
+                    <p class="glass-highlights-note"><?php echo esc_html($highlights_note); ?></p>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

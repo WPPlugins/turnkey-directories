@@ -1147,8 +1147,8 @@ function createCardHTML(business) {
     const businessNameRaw = business.name || tkdT('Unnamed Business');
     const businessName = turnkeydirEscapeHtml(businessNameRaw);
     const businessUrl = turnkeydirSafeUrl(business.url) || '#';
-    const addressParts = [business.address, business.city, business.state].filter(p => p && p.trim());
-    const businessAddress = turnkeydirEscapeHtml(addressParts.length > 0 ? addressParts.join(', ') : '');
+    // Shared with the "load more" cards (turnkeydir-bundle.js).
+    const businessAddress = turnkeydirEscapeHtml(typeof window.turnkeydirFullAddress === 'function' ? window.turnkeydirFullAddress(business) : (business.address || ''));
     const businessRating = parseFloat(business.rating) || 0;
     const businessReviews = parseInt(business.reviews) || 0;
     

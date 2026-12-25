@@ -47,48 +47,8 @@ $state_db       = turnkeydir_route_value('state');
 $page_title = sprintf( __( 'Best %1$s in %2$s - State Directory', 'turnkey-directories' ), $category_clean, $state_clean );
 $meta_description = "Find top-rated " . strtolower($category_clean) . " across " . $state_clean . ". Browse businesses in major cities with customer reviews and ratings.";
 
-// Pagination and filters
-// SECURITY FIX: Enhanced input validation with length limits
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$page = isset($_GET['page']) ? max(1, min(1000, intval($_GET['page']))) : 1; // Max 1000 pages
-$per_page = 10;
-$offset = ($page - 1) * $per_page;
-
-// SECURITY FIX: Validate rating (0-5 range, max 1 decimal place)
-$rating_filter = 0;
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-if (isset($_GET['rating']) && is_numeric($_GET['rating'])) {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-    $rating = floatval($_GET['rating']);
-    if ($rating >= 0 && $rating <= 5) {
-        $rating_filter = round($rating, 1);
-    }
-}
-
-// SECURITY FIX: Validate search term with length limit (max 200 chars to prevent DoS)
-$search_term = '';
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-if (isset($_GET['search'])) {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-    $search_raw = sanitize_text_field( wp_unslash( $_GET['search'] ) );
-    $search_term = mb_substr($search_raw, 0, 200); // Limit to 200 characters
-}
-
-// SECURITY FIX: Validate sort_by against allowed values
-$allowed_sorts = array('sponsored', 'rating', 'reviews', 'name', 'newest', 'distance');
-$sort_by = 'sponsored';
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-if (isset($_GET['sort']) && in_array(sanitize_text_field( wp_unslash( $_GET['sort'] ) ), $allowed_sorts)) {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-    $sort_by = sanitize_text_field( wp_unslash( $_GET['sort'] ) );
-}
-
-// Get state-wide business data
-$businesses = TURNKEYDIR_Dynamic_Routing::get_state_businesses($category, $state, $per_page, $offset, array(
-    'rating_filter' => $rating_filter,
-    'search_term' => $search_term,
-    'sort_by' => $sort_by
-));
+// The state page lists cities, not listings, and has no page numbers: it
+// doesn't run the listing query whose result it never showed.
 
 // Get top rated businesses across entire state (showcase section). Rating
 // only ('top_rated'): the box says it is based on customer ratings.
@@ -104,43 +64,12 @@ $major_cities = TURNKEYDIR_Dynamic_Routing::get_state_cities($category, $state, 
 $state_stats = TURNKEYDIR_Dynamic_Routing::get_state_statistics($category, $state);
 
 $total_count = $state_stats['total_businesses'] ?? 0;
-$total_pages = ceil($total_count / $per_page);
 $avg_rating = $state_stats['avg_rating'] ?? 0;
 $cities_count = $state_stats['cities_count'] ?? 0;
 $sponsored_count = $state_stats['sponsored_count'] ?? 0;
 $total_reviews = intval($state_stats['total_reviews'] ?? 0);
-
-// Aggregates the routing helpers don't provide, fetched once per render.
-global $wpdb;
-$turnkeydir_state_table = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
-
-// Claimed stat: get_state_statistics() doesn't aggregate `claimed`, and
-// $businesses only holds the current page of results, so a percentage
-// derived from it would misstate the state-wide figure.
-$claimed_count = (int) turnkeydir_cached_db_var($wpdb->prepare(
-    "SELECT COUNT(*) FROM {$turnkeydir_state_table}
-     WHERE business_niche = %s AND state = %s AND claimed = 1",
-    $category_db,
-    $state_db
-));
+$claimed_count = intval($state_stats['claimed_count'] ?? 0);
 $claimed_percentage = $total_count > 0 ? round(($claimed_count / $total_count) * 100) : 0;
-
-// Popular Cities grid: get_state_cities() averages rating across every row,
-// including unrated (rating = 0) imports, which drags the figure below what
-// customers actually rated. Recompute per city over rated rows only.
-$city_avg_ratings = array();
-$city_rating_rows = turnkeydir_cached_db_results($wpdb->prepare(
-    "SELECT city, AVG(rating) as avg_rating
-     FROM {$turnkeydir_state_table}
-     WHERE business_niche = %s AND state = %s AND rating > 0
-       AND city IS NOT NULL AND city != ''
-     GROUP BY city",
-    $category_db,
-    $state_db
-));
-foreach ($city_rating_rows as $city_rating_row) {
-    $city_avg_ratings[$city_rating_row->city] = floatval($city_rating_row->avg_rating);
-}
 
 /**
  * Helper Functions
@@ -743,10 +672,10 @@ echo '<script type="application/ld+json">' . wp_json_encode( $state_place, JSON_
                     $business_count = intval($city_data->count);
                     $city_url = home_url('/' . $category . '/' . $country . '/' . $state . '/' . sanitize_title($city_name) . '/');
 
-                    // Real per-city aggregates: rated-only average computed
-                    // above, featured count from get_state_cities()'s
+                    // Real per-city aggregates from get_state_cities(): the
+                    // average counts rated listings only, the featured count is
                     // SUM(sponsored). Stats without data are skipped below.
-                    $city_avg_rating = isset($city_avg_ratings[$city_name]) ? $city_avg_ratings[$city_name] : 0;
+                    $city_avg_rating = floatval($city_data->avg_rating ?? 0);
                     $city_featured_count = intval($city_data->sponsored_count ?? 0);
                 ?>
                 <div class="tkd-city-card">
@@ -813,7 +742,6 @@ echo '<script type="application/ld+json">' . wp_json_encode( $state_place, JSON_
                     $reviews_count = intval($business->reviews ?? 0);
                     $phone = trim($business->phone ?? '');
                     $website = trim($business->site ?? '');
-                    $address = trim($business->address ?? '');
                     $city_name = trim($business->city ?? '');
                     $state_name = trim($business->state ?? '');
                     $is_sponsored = !empty($business->sponsored);
@@ -824,8 +752,7 @@ echo '<script type="application/ld+json">' . wp_json_encode( $state_place, JSON_
                     if (empty($business_name)) continue;
                     
                     // Build full address
-                    $address_parts = array_filter([$address, $city_name, $state_name]);
-                    $full_address = implode(', ', $address_parts);
+                    $full_address = turnkeydir_full_address($business);
                     
                     // Category-level service labels — the same honest list for every
                     // card; these describe the niche, not this specific business.
@@ -1043,41 +970,50 @@ echo '<script type="application/ld+json">' . wp_json_encode( $state_place, JSON_
     // Get real insights data from database
     global $wpdb;
     $table_name = $wpdb->prefix . TURNKEYDIR_TABLE_NAME;
+
+    // The country too: another country can have a state with the same name.
+    $country_values  = turnkeydir_route_values('country') ?: array(turnkeydir_route_value('country'));
+    $country_in      = 'country IN (' . implode(',', array_fill(0, count($country_values), '%s')) . ')';
+    $insights_params = array_merge(array($category_db, $state_db), $country_values);
+
+    // The checker counts the array as one value; it holds one for every placeholder.
+    // phpcs:disable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
     
     // Top cities by average rating
     $top_rated_cities = turnkeydir_cached_db_results($wpdb->prepare(
         "SELECT city, AVG(rating) as avg_rating, COUNT(*) as business_count
          FROM {$table_name} 
-         WHERE business_niche = %s AND state = %s AND rating > 0
+         WHERE business_niche = %s AND state = %s AND {$country_in} AND rating > 0
          GROUP BY city 
          HAVING business_count >= 2
          ORDER BY avg_rating DESC, business_count DESC 
          LIMIT 3",
-        $category_db, $state_db
+        $insights_params
     ));
     
     // Cities with most reviews
     $most_reviewed_cities = turnkeydir_cached_db_results($wpdb->prepare(
         "SELECT city, SUM(reviews) as total_reviews, COUNT(*) as business_count
          FROM {$table_name} 
-         WHERE business_niche = %s AND state = %s AND reviews > 0
+         WHERE business_niche = %s AND state = %s AND {$country_in} AND reviews > 0
          GROUP BY city 
          HAVING business_count >= 2
          ORDER BY total_reviews DESC 
          LIMIT 3",
-        $category_db, $state_db
+        $insights_params
     ));
     
     // Busiest vs quietest cities
     $busiest_cities = turnkeydir_cached_db_results($wpdb->prepare(
         "SELECT city, COUNT(*) as business_count, AVG(rating) as avg_rating
          FROM {$table_name} 
-         WHERE business_niche = %s AND state = %s
+         WHERE business_niche = %s AND state = %s AND {$country_in}
          GROUP BY city 
          ORDER BY business_count DESC 
          LIMIT 3",
-        $category_db, $state_db
+        $insights_params
     ));
+    // phpcs:enable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
     
     if (!empty($top_rated_cities) || !empty($most_reviewed_cities) || !empty($busiest_cities)):
     ?>

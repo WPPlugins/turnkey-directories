@@ -33,12 +33,36 @@ if (!function_exists('turnkeydir_get_specialties_for_niche')) {
      * @return string[] Specialty labels.
      */
     function turnkeydir_get_specialties_for_niche($category) {
+        /**
+         * Filters the services shown for a category.
+         *
+         * @since 3.1.13
+         *
+         * @param string[] $specialties Services.
+         * @param string   $category    The business niche/category, as stored.
+         */
+        return (array) apply_filters('turnkeydir_specialties_for_niche', turnkeydir_match_specialties($category), $category);
+    }
+}
+
+if (!function_exists('turnkeydir_match_specialties')) {
+
+    /**
+     * The plugin's own services for a category (matching order: see above).
+     *
+     * @param string $category The business niche/category (any free text).
+     * @return string[] Specialty labels.
+     */
+    function turnkeydir_match_specialties($category) {
         $norm = preg_replace('/\s+/', ' ', trim(strtolower(str_replace(array('-', '_', '/'), ' ', (string) $category))));
         if ($norm === '') {
             return turnkeydir_generic_specialties($category);
         }
 
         $map = array(
+            'tree service'   => array('Tree Removal', 'Tree Trimming', 'Stump Grinding', 'Emergency Tree Service', 'Storm Cleanup', 'Tree Pruning', 'Land Clearing', 'Brush Removal', 'Tree Cabling', 'Tree Health Checks'),
+            'chimney sweep'  => array('Chimney Sweeping', 'Chimney Inspection', 'Chimney Repair', 'Chimney Caps', 'Chimney Liners', 'Creosote Removal', 'Crown Repair', 'Flashing Repair', 'Masonry Repair', 'Dryer Vent Cleaning'),
+            'insulation'     => array('Attic Insulation', 'Blown-In Insulation', 'Spray Foam Insulation', 'Batt Insulation', 'Air Sealing', 'Insulation Removal', 'Crawl Space Insulation', 'Wall Insulation', 'Basement Insulation', 'Soundproofing'),
             'plumber'        => array('Emergency Repairs', 'Installation Services', 'Maintenance', 'Drain Cleaning', 'Water Heater Repair', 'Pipe Replacement', 'Leak Detection', 'Bathroom Remodeling', 'Kitchen Plumbing', 'Sewer Line Services'),
             'electrician'    => array('Electrical Repairs', 'Installation', 'Safety Inspections', 'Panel Upgrades', 'Outlet Installation', 'Lighting Installation', 'Ceiling Fans', 'Smart Home Wiring', 'Generator Installation', 'Electrical Troubleshooting'),
             'contractor'     => array('Renovations', 'New Construction', 'Repairs', 'Kitchen Remodeling', 'Bathroom Renovation', 'Flooring Installation', 'Drywall Services', 'Painting', 'Deck Building', 'Home Additions'),
@@ -106,7 +130,10 @@ if (!function_exists('turnkeydir_get_specialties_for_niche')) {
             'heating and cooling' => 'hvac', 'air conditioning' => 'hvac', 'hvac contractor' => 'hvac', 'heating' => 'hvac', 'furnace repair' => 'hvac',
             'flooring contractor' => 'flooring', 'floor installation' => 'flooring', 'hardwood flooring' => 'flooring', 'tile' => 'flooring',
             'house cleaning' => 'cleaner', 'cleaning service' => 'cleaner', 'maid service' => 'cleaner', 'janitorial' => 'cleaner', 'cleaning' => 'cleaner',
-            'landscaping' => 'landscaper', 'lawn care' => 'landscaper', 'lawn service' => 'landscaper', 'tree service' => 'landscaper',
+            'landscaping' => 'landscaper', 'lawn care' => 'landscaper', 'lawn service' => 'landscaper',
+            'tree services' => 'tree service', 'tree company' => 'tree service', 'tree removal' => 'tree service', 'tree trimming' => 'tree service', 'arborist' => 'tree service', 'stump grinding' => 'tree service',
+            'chimney' => 'chimney sweep', 'chimney service' => 'chimney sweep', 'chimney services' => 'chimney sweep', 'chimney cleaning' => 'chimney sweep', 'chimney repair' => 'chimney sweep',
+            'insulation contractor' => 'insulation', 'insulation company' => 'insulation', 'insulation service' => 'insulation',
             'painting' => 'painter', 'painting contractor' => 'painter', 'house painting' => 'painter',
             'hair salon' => 'salon', 'beauty salon' => 'salon', 'hair stylist' => 'salon', 'hairdresser' => 'salon',
             'nail salon' => 'nails', 'nail technician' => 'nails', 'manicure' => 'nails', 'pedicure' => 'nails',

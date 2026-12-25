@@ -15,6 +15,40 @@ var tkdT = function (text) {
     }) : out;
 };
 
+/**
+ * Address of a listing for display (load more cards, quick view). The server
+ * sends it ready as full_address (turnkeydir_full_address() in PHP). For data
+ * without it: the stored address plus the city and state, unless a whole part
+ * between its commas already is the city or the state.
+ *
+ * @param {Object} business Listing.
+ * @return {string} Not escaped.
+ */
+window.turnkeydirFullAddress = function (business) {
+    var text = function (value) {
+        return value === null || value === undefined ? '' : String(value).trim();
+    };
+    if (!business) {
+        return '';
+    }
+    if (text(business.full_address)) {
+        return text(business.full_address);
+    }
+    var address = text(business.address);
+    var parts = address.toLowerCase().split(/\s*[,\r\n]+\s*/).slice(1);
+    var out = address ? [address] : [];
+    [text(business.city), text(business.state)].forEach(function (part) {
+        // "PA 15210" is the state "PA" with a postcode.
+        var has = parts.some(function (piece) {
+            return piece === part.toLowerCase() || piece.replace(/\s+[\d-]+$/, '') === part.toLowerCase();
+        });
+        if (part && !has) {
+            out.push(part);
+        }
+    });
+    return out.join(', ');
+};
+
 (function($) {
     'use strict';
     
@@ -770,12 +804,21 @@ class TURNKEYDIRLazyLoader {
             ...options
         };
         
-        this.currentPage = 1;
+        this.currentPage = this.getOpenPage();
         this.isLoading = false;
         this.hasMoreContent = true;
         this.loadQueue = [];
         
         this.init();
+    }
+
+    /**
+     * The page that is open (?tkd_page=N or ?page=N): "load more" goes on
+     * with the next one.
+     */
+    getOpenPage() {
+        const query = new URLSearchParams(window.location.search);
+        return Math.max(1, parseInt(query.get('tkd_page') || query.get('page'), 10) || 1);
     }
     
     init() {
@@ -1031,10 +1074,10 @@ class TURNKEYDIRLazyLoader {
                 ` : ''}
                 
                         <!-- Location -->
-                        ${[business.address, business.city, business.state].filter(p => p && p.trim()).length > 0 ? `
+                        ${window.turnkeydirFullAddress(business) ? `
                         <div class="tkd-business-location" style="font-size: 13px !important; color: ${textColorSecondary} !important; margin-bottom: 6px !important; display: flex; align-items: flex-start; gap: 6px;">
                     <i class="fas fa-map-marker-alt" style="font-size: 12px; margin-top: 2px; flex-shrink: 0;"></i>
-                    <span>${this.escapeHtml([business.address, business.city, business.state].filter(p => p && p.trim()).join(', '))}</span>
+                    <span>${this.escapeHtml(window.turnkeydirFullAddress(business))}</span>
                 </div>
                         ` : ''}
                 

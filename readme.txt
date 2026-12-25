@@ -4,7 +4,7 @@ Tags: directory, business directory, listings, directory plugin, local seo
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.11
+Stable tag: 3.1.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -153,6 +153,30 @@ Visit **Settings → Danger Zone → Delete all plugin data on uninstall** and c
 5. Admin dashboard with analytics.
 
 == Changelog ==
+
+= 3.1.13 =
+* Fixed: listings of tree services, chimney sweeps and insulation companies showed the wrong "Common Services", for example lawn care on a tree service page or kitchen remodeling on an insulation contractor's page. These three trades now have their own lists.
+* Fixed: the city, state and postcode appeared twice when a listing's address already contained them ("315 Carrick Ave, Pittsburgh, PA 15210, Pittsburgh, Pennsylvania"). Now only the missing parts are added, on all pages, in the Directions link and in the data for Google. Your stored addresses are not changed.
+* Fixed: on listing pages with a paid plan, photos were cut off on computers and hidden behind the next box on phones. All photos now show, and on phones each photo fills its square.
+* Fixed: some buttons had dark text on a dark color: the owner's own button, "Submit Review" and "Claim This Listing". The text is now white. On a light button color, the owner's button gets dark text.
+* Fixed: "About This Business" keeps its paragraphs.
+* New: a small line under "Business Highlights" says that they come from the business and that your site has not checked them. The filter `turnkeydir_highlights_note` changes or hides it.
+* The owner's own button and picture are now marked as paid links (`rel="sponsored"`), as Google asks for.
+* New for developers: the filter `turnkeydir_specialties_for_niche` changes the services shown for a category.
+* After the update, cached pages are cleared once (the next time an administrator opens wp-admin). If you use a CDN, clear it after updating.
+
+= 3.1.12 =
+* Fixed: on large directories, every page number above 1,000 opened page 1,000, so visitors could not page past listing 20,000. All pages now open, however many listings you have. A page number that is too high shows the last page.
+* Fixed: the canonical address (the address search engines use) always names the page the visitor sees. Before, page 1,500 told search engines it was page 1,000.
+* Fixed: the "Open now" filter only checked the first 10,000 listings. It now checks all of them. On large directories the result is kept for up to five minutes, so only the first visitor waits for it.
+* Fixed: "Open now" together with "Verified" now shows the listings that have the Verified mark, the same as "Verified" alone.
+* Fixed: a claimed listing without a photo no longer says "This business has not been claimed yet", and the claim button in that box is gone.
+* Fixed: on city pages, the Average Rating, Customer Reviews and Claimed boxes now count every listing in the city, not only the 10 listings on the page.
+* Fixed: when two countries have a state with the same name, the state page no longer mixes their numbers (Claimed box, city ratings and business insights).
+* Fixed: old listing addresses now lead to the listing in large cities too. Before, only 500 listings of a city were checked.
+* Fixed: the HTML sitemap no longer stops at page 10,000.
+* Faster: on large directories, finding the listings of a page takes about 40% less time.
+* After the update, cached pages are cleared once (the next time an administrator opens wp-admin). If you use a CDN, clear it after updating.
 
 = 3.1.11 =
 * Fixed: the Google (Search Console and Analytics) connection dropped about once a week. This is Google's rule for apps whose Google Cloud consent screen is still in "Testing": Google ends their connections after 7 days. The setup wizard now has a "Publish the app" step (Google Auth Platform → Audience → Publish app) and explains the "Google hasn't verified this app" screen. If your connection keeps dropping, publish the app there and reconnect once.
@@ -350,6 +374,12 @@ A reliability, SEO and performance release based on a full code audit. It also p
 * Initial release.
 
 == Upgrade Notice ==
+
+= 3.1.13 =
+Listing pages: the city no longer appears twice in addresses, all photos and buttons show correctly, and tree service, chimney sweep and insulation listings show the right services.
+
+= 3.1.12 =
+Large directories: visitors can now open every page of the list, also above page 1,000. City pages show the right numbers for the whole city.
 
 = 3.1.11 =
 Explains and helps fix a Google connection that drops every 7 days (Google Cloud app still in "Testing"), and keeps your Search Console and Analytics choices when you reconnect.

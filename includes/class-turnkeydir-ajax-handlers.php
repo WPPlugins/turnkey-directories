@@ -128,9 +128,8 @@ class TURNKEYDIR_Ajax_Handlers {
         }
         
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- public read-only endpoint (registered wp_ajax_nopriv; a nonce cannot gate anonymous visitors); logged-in requests are nonce-checked in verify_public_nonce(); every value is sanitized/validated here.
-        $page = isset( $_POST['page'] ) ? max( 1, min( 500, absint( wp_unslash( $_POST['page'] ) ) ) ) : 1;
+        $page = isset( $_POST['page'] ) && is_scalar( $_POST['page'] ) ? max( 1, (int) $_POST['page'] ) : 1;
         $per_page = 20;
-        $offset = ($page - 1) * $per_page;
         
         // Get current filters
         $filters = $this->extract_filters_from_request();
@@ -148,17 +147,22 @@ class TURNKEYDIR_Ajax_Handlers {
             // get_category_businesses() sorts in the database exactly like the
             // niche page (paid placement, image tier, chosen sort, listing ID:
             // TURNKEYDIR_Listing_Image::order_by()), so page N continues page
-            // N-1 without repeating or skipping a listing.
-            $businesses = TURNKEYDIR_Dynamic_Routing::get_category_businesses($category, $per_page, $offset, $filters);
+            // N-1 without repeating or skipping a listing. After the last page
+            // there is nothing more: no query with a page number that is too high.
+            $total       = (int) TURNKEYDIR_Dynamic_Routing::get_category_count($category, $filters);
+            $total_pages = (int) ceil($total / $per_page);
+            $businesses  = $page <= $total_pages
+                ? TURNKEYDIR_Dynamic_Routing::get_category_businesses($category, $per_page, ($page - 1) * $per_page, $filters)
+                : array();
             
             // Format businesses for frontend
             $formatted_businesses = array_map(array($this, 'format_business_for_ajax'), $businesses);
             
             wp_send_json_success(array(
                 'businesses' => $formatted_businesses,
-                'has_more' => count($businesses) >= $per_page,
+                'has_more' => $page < $total_pages,
                 'page' => $page,
-                'total_loaded' => $offset + count($businesses)
+                'total_loaded' => $page < $total_pages ? $page * $per_page : $total
             ));
             
         } catch (Exception $e) {
@@ -376,6 +380,8 @@ class TURNKEYDIR_Ajax_Handlers {
             'state' => $business->state,
             'city' => $business->city,
             'address' => $business->address ?? '',
+            // Ready for the cards: turnkeydirFullAddress() in turnkeydir-bundle.js.
+            'full_address' => turnkeydir_full_address($business),
             'phone' => $business->phone ?? '',
             'site' => $business->site ?? '',
             'about' => $business->about ?? '',

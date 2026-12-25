@@ -231,17 +231,12 @@ body.tkd-active .container, body.tkd-active .content-bg {
     transform: rotate(180deg);
 }
 
-/* Compact card height constraint - REMOVED for social media */
+/* Compact cards grow with what is in them (text, photos, badges). Up to
+   3.1.12 they stopped at 120px: photos were cut off on desktop, and the next
+   card covered them on phones. */
 .glass-card-wrapper.compact-card:not(.social-card) .glass-section-content {
-    max-height: 120px;
-    overflow: visible;
-}
-
-/* The About card grows with its text: the preview is already cut to 300
-   characters, and the "Read more" button and expanded text must stay inside
-   the card instead of running under the next one. */
-.glass-card-wrapper.compact-card.glass-about-card .glass-section-content {
     max-height: none;
+    overflow: visible;
 }
 
 /* Keep the text-style button transparent when themes style button:hover. */

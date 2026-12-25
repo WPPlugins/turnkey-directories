@@ -71,97 +71,33 @@ $avg_rating = $enhanced_stats['avg_rating'] ?? 0;
 $countries_count = $enhanced_stats['countries_count'] ?? 0;
 $total_reviews = $enhanced_stats['total_reviews'] ?? 0;
 
-// Pagination and filters
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-// The niche page is a real WordPress page, where ?page=N is reserved by
-// WordPress (it 404s without <!--nextpage-->): paginate with ?tkd_page=N.
-$page = turnkeydir_current_page(1000);
-// Limit per_page to prevent performance issues - max 50 instead of 100
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$per_page = isset($_GET['per_page']) ? max(20, min(50, intval($_GET['per_page']))) : 20; // Allow 20-50 results per page for performance
-$offset = ($page - 1) * $per_page;
+// Filters, listings per page, number of listings and page number: read in
+// turnkeydir-template-functions.php, so that this page, its canonical address
+// and its title always agree, and the list is counted once.
+$filter_params   = turnkeydir_niche_filters();
+$search_term     = $filter_params['search_term'];
+$location        = $filter_params['location'];
+$rating_filter   = $filter_params['rating_filter'];
+$sort_by         = $filter_params['sort_by'];
+$open_now_filter = $filter_params['open_now'];
+$verified_filter = $filter_params['verified'];
+$min_reviews     = $filter_params['min_reviews'];
+$distance_filter = $filter_params['distance'];
+$service_type    = $filter_params['service_type'];
+$user_lat        = $filter_params['user_lat'];
+$user_lng        = $filter_params['user_lng'];
 
-// Get filter parameters
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$search_term = isset($_GET['search']) ? sanitize_text_field( wp_unslash( $_GET['search'] ) ) : '';
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$location = isset($_GET['location']) ? sanitize_text_field( wp_unslash( $_GET['location'] ) ) : '';
-// SECURITY FIX: Validate rating (0-5 range, max 1 decimal place)
-$rating_filter = 0;
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-if (isset($_GET['rating']) && is_numeric($_GET['rating'])) {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-    $rating = floatval($_GET['rating']);
-    if ($rating >= 0 && $rating <= 5) {
-        $rating_filter = round($rating, 1);
-    }
-}
-// SECURITY FIX: Validate sort_by against allowed values
-$allowed_sorts = array('featured', 'rating', 'reviews', 'distance', 'name', 'newest');
-$sort_by = 'featured';
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-if (isset($_GET['sort']) && in_array(sanitize_text_field( wp_unslash( $_GET['sort'] ) ), $allowed_sorts)) {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-    $sort_by = sanitize_text_field( wp_unslash( $_GET['sort'] ) );
-}
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$open_now_filter = isset($_GET['open_now']) ? intval($_GET['open_now']) : 0;
+$per_page       = turnkeydir_list_per_page('niche');
+$total_filtered = turnkeydir_list_total('niche');
+$total_pages    = (int) ceil($total_filtered / $per_page);
+$page           = turnkeydir_current_page($total_pages, 'niche'); // a number that is too high: the last page
+$offset         = ($page - 1) * $per_page;
+
 // "Open now" results change during the day: LiteSpeed Cache keeps this page
 // for at most 5 minutes (the badges on it correct themselves in the browser).
 if ($open_now_filter && function_exists('turnkeydir_open_now_page_cache_ttl')) {
     add_action('wp_footer', 'turnkeydir_open_now_page_cache_ttl', 1000);
 }
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$verified_filter = isset($_GET['verified']) ? intval($_GET['verified']) : 0;
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$min_reviews = isset($_GET['min_reviews']) ? intval($_GET['min_reviews']) : 0;
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$distance_filter = isset($_GET['distance']) ? intval($_GET['distance']) : 0;
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$service_type = isset($_GET['service_type']) ? sanitize_text_field( wp_unslash( $_GET['service_type'] ) ) : '';
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$user_lat = isset($_GET['user_lat']) ? floatval($_GET['user_lat']) : null;
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$user_lng = isset($_GET['user_lng']) ? floatval($_GET['user_lng']) : null;
-
-// Parse location into components if provided
-$location_parts = array();
-$country_filter = '';
-$state_filter = '';
-$city_filter = '';
-
-if (!empty($location)) {
-    $location_parts = array_map('trim', explode(',', $location));
-    
-    // Parse location components (City, State, Country format)
-    if (count($location_parts) >= 3) {
-        $city_filter = $location_parts[0];
-        $state_filter = $location_parts[1];
-        $country_filter = $location_parts[2];
-    } elseif (count($location_parts) == 2) {
-        $state_filter = $location_parts[0];
-        $country_filter = $location_parts[1];
-    } elseif (count($location_parts) == 1) {
-        $country_filter = $location_parts[0];
-    }
-}
-
-// Get businesses with filters
-$filter_params = array(
-    'search_term' => $search_term,
-    'country_filter' => $country_filter,
-    'state_filter' => $state_filter,
-    'city_filter' => $city_filter,
-    'rating_filter' => $rating_filter,
-    'sort_by' => $sort_by,
-    'open_now' => $open_now_filter,
-    'verified' => $verified_filter,
-    'min_reviews' => $min_reviews,
-    'distance' => $distance_filter,
-    'service_type' => $service_type,
-    'user_lat' => $user_lat,
-    'user_lng' => $user_lng
-);
 
 // Is the visitor looking at a narrowed set? Computed ONCE here and reused by
 // the reset button and the results header, so the two can't drift apart.
@@ -188,15 +124,9 @@ $has_active_filters = !empty($search_term)
     || !empty($filter_summary)
     || $sort_by !== 'featured';
 
-// Get total count for pagination (efficient separate query)
-$total_filtered = TURNKEYDIR_Dynamic_Routing::get_category_count($category, $filter_params);
-
 // Load only the businesses needed for the current page
 // Sorting is now handled at the database level in get_category_businesses()
 $businesses = TURNKEYDIR_Dynamic_Routing::get_category_businesses($category, $per_page, $offset, $filter_params);
-
-// Calculate total pages
-$total_pages = ceil($total_filtered / $per_page);
 
 // Generate SEO content
 $page_title = TURNKEYDIR_SEO_Content_Generator::generate_dynamic_title($category, $enhanced_stats);
@@ -1232,12 +1162,7 @@ if ( ! wp_style_is( 'turnkeydir-leaflet', 'enqueued' ) ) {
                                     
                                     <div class="tkd-card-body">
                                         <?php
-                                        $address_parts = array_filter([
-                                            trim($business->address ?? ''),
-                                            trim($business->city ?? ''),
-                                            trim($business->state ?? '')
-                                        ]);
-                                        $full_address = implode(', ', $address_parts);
+                                        $full_address = turnkeydir_full_address($business);
                                         ?>
                                         <?php if (!empty($full_address)): ?>
                                         <div class="tkd-location-info" style="display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: rgba(<?php echo esc_html( $text_r ); ?>, <?php echo esc_html( $text_g ); ?>, <?php echo esc_html( $text_b ); ?>, 0.8); margin-bottom: 6px;">

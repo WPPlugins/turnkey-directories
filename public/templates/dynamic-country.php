@@ -54,13 +54,8 @@ $page_title = sprintf( __( 'Best %1$s in %2$s - National Directory', 'turnkey-di
 /* translators: 1: business category (lower case), 2: country. */
 $meta_description = sprintf( __( 'Find top-rated %1$s across %2$s. Browse businesses in all states and cities with customer reviews and ratings.', 'turnkey-directories' ), strtolower($category_clean), $country_clean );
 
-// Pagination and filters
+// Filters (the country page has no page numbers)
 // SECURITY FIX: Enhanced input validation with length limits
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$page = isset($_GET['page']) ? max(1, min(1000, intval($_GET['page']))) : 1; // Max 1000 pages
-$per_page = 15;
-$offset = ($page - 1) * $per_page;
-
 // SECURITY FIX: Validate rating (0-5 range, max 1 decimal place)
 $rating_filter = 0;
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
@@ -171,7 +166,6 @@ $verified_count = (int) turnkeydir_cached_db_var($wpdb->prepare(
 ));
 
 $total_count = $country_stats['total_businesses'] ?? 0;
-$total_pages = ceil($total_count / $per_page);
 $avg_rating = $country_stats['avg_rating'] ?? 0;
 $states_count = $country_stats['states_count'] ?? 0;
 $cities_count = $country_stats['cities_count'] ?? 0;

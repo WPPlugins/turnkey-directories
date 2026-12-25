@@ -147,7 +147,7 @@ class TURNKEYDIR_SEO {
 			return false;
 		}
 
-		$page     = turnkeydir_current_page( 1000 );
+		$page     = turnkeydir_current_page( null, $type ); // the page the visitor sees
 		$niche    = turnkeydir_route_label( 'niche' );
 		if ( '' === $niche && 'niche_page' === $type ) {
 			$niche = (string) get_option( 'turnkeydir_niche_page_category', '' );

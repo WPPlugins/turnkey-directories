@@ -288,9 +288,11 @@ class TURNKEYDIR_Sitemap {
         $stats = self::get_statistics();
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-        $page = isset($_GET['page']) ? max(1, min(10000, intval($_GET['page']))) : 1;
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
         $per_page = isset($_GET['per_page']) ? max(20, min(100, intval($_GET['per_page']))) : 50;
+        // At most the last page there is.
+        $last_page = max(1, (int) ceil(self::listing_count() / $per_page));
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
+        $page = isset($_GET['page']) ? max(1, min($last_page, intval($_GET['page']))) : 1;
         $urls_data = self::get_urls($page, $per_page, '');
 
         $template_path = TURNKEYDIR_PLUGIN_DIR . 'public/templates/sitemap-html.php';

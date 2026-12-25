@@ -87,6 +87,7 @@ class TURNKEYDIR_Hooks {
 			'turnkeydir_related_businesses'     => self::hook( 'Related businesses shown on a listing page.', array( '$related (array)', '$listing_id (int)' ), 'public/templates/single-listing.php' ),
 			'turnkeydir_show_listing_section'   => self::hook( 'Whether an optional listing-page section (e.g. "video") is shown.', array( '$show (bool)', '$listing_id (int)', '$section (string)' ), 'public/templates/single-listing.php' ),
 			'turnkeydir_listing_highlights_registry' => self::hook( 'Available listing highlight badges (Pro).', array( '$registry (array)' ), 'public/templates/single-listing.php' ),
+			'turnkeydir_highlights_note'        => self::hook( 'The small line under the "Business Highlights" of a listing ("Provided by the business. Not checked by ..."); return an empty text to show no line.', array( '$note (string)', '$listing_id (int)', '$business (object|null)' ), 'includes/turnkeydir-template-functions.php' ),
 			'turnkeydir_listing_ad_config'      => self::hook( 'Ad banner configuration for the listing page (Pro).', array( '$config (array)' ), 'public/templates/single-listing.php' ),
 			'turnkeydir_listing_customer_reviews' => self::hook( 'On-site reviews for a listing (Pro).', array( '$reviews (array)', '$listing_id (int)' ), 'public/templates/single-listing.php' ),
 			'turnkeydir_listing_review_stats'   => self::hook( 'On-site review statistics for a listing (Pro).', array( '$stats (array|null)', '$listing_id (int)' ), 'public/templates/single-listing.php' ),

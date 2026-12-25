@@ -252,14 +252,22 @@ class TURNKEYDIR_Listing {
             $schema['email'] = $get_field('email_1');
         }
         
-        // Add address
+        // Add address. The stored address often ends with the city, state
+        // and postcode; streetAddress is only the street.
         $address_parts = [
-            'streetAddress' => $get_field('address', $get_field('street')),
+            'streetAddress' => '',
             'addressLocality' => $get_field('city'),
             'addressRegion' => $get_field('state'),
             'postalCode' => $get_field('postal_code', $get_field('zipcode')),
             'addressCountry' => $get_field('country')
         ];
+        $address_parts['streetAddress'] = turnkeydir_street_address([
+            'address' => $get_field('address', $get_field('street')),
+            'city' => $address_parts['addressLocality'],
+            'state' => $address_parts['addressRegion'],
+            'postal_code' => $address_parts['postalCode'],
+            'country' => $address_parts['addressCountry']
+        ]);
         
         // Only add address if we have meaningful data
         if (!empty($address_parts['streetAddress']) || !empty($address_parts['addressLocality'])) {

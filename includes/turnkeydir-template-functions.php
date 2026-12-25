@@ -154,25 +154,185 @@ function turnkeydir_country_display_name( $country ) {
 }
 
 /**
- * Current page number for directory pagination.
+ * The filters of a niche search page (modern-niche.php), from its address.
  *
- * The niche landing page is a real WordPress page, where `?page=N` is
- * reserved by WordPress (it 404s without <!--nextpage-->), so it uses
- * `?tkd_page=N`; virtual country/state/city pages keep `?page=N`.
+ * Read here, not in the template, because the canonical address needs the
+ * number of pages of the filtered list before the template runs.
  *
- * @param int $max Upper bound.
+ * @since 3.1.12
+ * @return array Filters for TURNKEYDIR_Dynamic_Routing::get_category_count() and
+ *               get_category_businesses(), and 'location' as the visitor chose it.
+ */
+function turnkeydir_niche_filters() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only request parameters; sanitized/validated here; no state change.
+	$location = isset( $_GET['location'] ) ? sanitize_text_field( wp_unslash( $_GET['location'] ) ) : '';
+
+	// Rating: 0-5, at most 1 decimal place.
+	$rating = 0;
+	if ( isset( $_GET['rating'] ) && is_numeric( $_GET['rating'] ) && (float) $_GET['rating'] >= 0 && (float) $_GET['rating'] <= 5 ) {
+		$rating = round( (float) $_GET['rating'], 1 );
+	}
+
+	$sort = isset( $_GET['sort'] ) ? sanitize_text_field( wp_unslash( $_GET['sort'] ) ) : '';
+	if ( ! in_array( $sort, array( 'featured', 'rating', 'reviews', 'distance', 'name', 'newest' ), true ) ) {
+		$sort = 'featured';
+	}
+
+	$filters = array(
+		'search_term'    => isset( $_GET['search'] ) ? sanitize_text_field( wp_unslash( $_GET['search'] ) ) : '',
+		'location'       => $location,
+		'country_filter' => '',
+		'state_filter'   => '',
+		'city_filter'    => '',
+		'rating_filter'  => $rating,
+		'sort_by'        => $sort,
+		'open_now'       => isset( $_GET['open_now'] ) ? intval( $_GET['open_now'] ) : 0,
+		'verified'       => isset( $_GET['verified'] ) ? intval( $_GET['verified'] ) : 0,
+		'min_reviews'    => isset( $_GET['min_reviews'] ) ? intval( $_GET['min_reviews'] ) : 0,
+		'distance'       => isset( $_GET['distance'] ) ? intval( $_GET['distance'] ) : 0,
+		'service_type'   => isset( $_GET['service_type'] ) ? sanitize_text_field( wp_unslash( $_GET['service_type'] ) ) : '',
+		'user_lat'       => isset( $_GET['user_lat'] ) ? floatval( $_GET['user_lat'] ) : null,
+		'user_lng'       => isset( $_GET['user_lng'] ) ? floatval( $_GET['user_lng'] ) : null,
+	);
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+	// "City, State, Country", "State, Country" or "Country".
+	if ( ! empty( $location ) ) {
+		$parts = array_map( 'trim', explode( ',', $location ) );
+		if ( count( $parts ) >= 3 ) {
+			list( $filters['city_filter'], $filters['state_filter'], $filters['country_filter'] ) = $parts;
+		} elseif ( 2 === count( $parts ) ) {
+			list( $filters['state_filter'], $filters['country_filter'] ) = $parts;
+		} else {
+			$filters['country_filter'] = $parts[0];
+		}
+	}
+
+	return $filters;
+}
+
+/**
+ * The filters of a city page (dynamic-city.php), from its address.
+ *
+ * @since 3.1.12
+ * @return array Filters for TURNKEYDIR_Dynamic_Routing::get_route_businesses().
+ */
+function turnkeydir_city_filters() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only request parameters; sanitized/validated here; no state change.
+	// Rating: 0-5, at most 1 decimal place.
+	$rating = 0;
+	if ( isset( $_GET['rating'] ) && is_numeric( $_GET['rating'] ) && (float) $_GET['rating'] >= 0 && (float) $_GET['rating'] <= 5 ) {
+		$rating = round( (float) $_GET['rating'], 1 );
+	}
+
+	$sort = isset( $_GET['sort'] ) ? sanitize_text_field( wp_unslash( $_GET['sort'] ) ) : '';
+	if ( ! in_array( $sort, array( 'sponsored', 'rating', 'reviews', 'name', 'newest', 'distance' ), true ) ) {
+		$sort = 'sponsored';
+	}
+
+	return array(
+		'rating_filter' => $rating,
+		// At most 200 characters.
+		'search_term'   => isset( $_GET['search'] ) ? mb_substr( sanitize_text_field( wp_unslash( $_GET['search'] ) ), 0, 200 ) : '',
+		'sort_by'       => $sort,
+	);
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+}
+
+/**
+ * Listings per page: 20 to 50 on niche pages (?per_page=), 10 on city pages.
+ *
+ * @since 3.1.12
+ * @param string $type Page type, see TURNKEYDIR_Router::route_type().
  * @return int
  */
-function turnkeydir_current_page( $max = 1000 ) {
-	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only pagination parameter.
-	$page = 1;
-	if ( isset( $_GET['tkd_page'] ) ) {
-		$page = absint( $_GET['tkd_page'] );
-	} elseif ( isset( $_GET['page'] ) ) {
-		$page = absint( $_GET['page'] );
+function turnkeydir_list_per_page( $type ) {
+	if ( 'city' === $type ) {
+		return 10;
 	}
-	// phpcs:enable WordPress.Security.NonceVerification.Recommended
-	return max( 1, min( (int) $max, $page ) );
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; limited here; no state change.
+	return isset( $_GET['per_page'] ) ? max( 20, min( 50, intval( $_GET['per_page'] ) ) ) : 20;
+}
+
+/**
+ * How many listings the list on the current page has, with its filters.
+ * Counted once per page load, however often this is called.
+ *
+ * @since 3.1.12
+ * @param string $type Page type, see TURNKEYDIR_Router::route_type().
+ * @return int 0 for pages without a list of listings.
+ */
+function turnkeydir_list_total( $type ) {
+	if ( 'city' === $type ) {
+		$filters = turnkeydir_city_filters();
+		unset( $filters['sort_by'] ); // The order doesn't change the number.
+		return (int) TURNKEYDIR_Dynamic_Routing::get_route_count( $filters );
+	}
+	if ( ! in_array( $type, array( 'niche', 'niche_page' ), true ) ) {
+		return 0;
+	}
+	$category = (string) get_query_var( 'turnkeydir_category' );
+	if ( '' === $category ) {
+		// The landing page before TURNKEYDIR_Router::template_redirect() has set
+		// its niche (Rank Math asks for the canonical address on `wp`).
+		$category = sanitize_title( (string) get_option( 'turnkeydir_niche_page_category' ) );
+		if ( '' === $category ) {
+			$category = (string) get_option( 'turnkeydir_niche_page_slug' );
+		}
+	}
+	return (int) TURNKEYDIR_Dynamic_Routing::get_category_count( $category, turnkeydir_niche_filters() );
+}
+
+/**
+ * The page number asked for in the address: a whole number from 1 (nothing,
+ * 0, a negative number or text: 1). It may be higher than the list has
+ * pages, so don't use it in a query or a cache key: use
+ * turnkeydir_current_page().
+ *
+ * The niche landing page is a real WordPress page, where `?page=N` is
+ * reserved by WordPress (it 404s without <!--nextpage-->), so niche pages
+ * use `?tkd_page=N`; city pages use `?page=N`. Country, state and listing
+ * pages show no page numbers.
+ *
+ * @since 3.1.12
+ * @param string $type Page type, see TURNKEYDIR_Router::route_type().
+ * @return int
+ */
+function turnkeydir_requested_page( $type ) {
+	if ( in_array( $type, array( 'country', 'state', 'listing' ), true ) ) {
+		return 1;
+	}
+	foreach ( 'city' === $type ? array( 'page' ) : array( 'tkd_page', 'page' ) as $name ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only pagination parameter.
+		if ( isset( $_GET[ $name ] ) ) {
+			return is_scalar( $_GET[ $name ] ) ? max( 1, (int) $_GET[ $name ] ) : 1;
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+	}
+	return 1;
+}
+
+/**
+ * Current page number for directory pagination, limited to the pages the
+ * list really has (a number that is too high: the last page).
+ *
+ * @since 3.1.4
+ * @since 3.1.12 The limit is the number of pages of the list, with its
+ *               filters and "per page" (it was always 1,000). Added $type.
+ *
+ * @param int|null $max  Upper bound; null = the number of pages of the list.
+ * @param string   $type Page type; '' = TURNKEYDIR_Router::route_type().
+ * @return int
+ */
+function turnkeydir_current_page( $max = null, $type = '' ) {
+	if ( '' === $type ) {
+		$type = TURNKEYDIR_Router::route_type();
+	}
+	$page = turnkeydir_requested_page( $type );
+	if ( $page > 1 && null === $max ) {
+		$max = (int) ceil( turnkeydir_list_total( $type ) / turnkeydir_list_per_page( $type ) );
+	}
+	return 1 === $page ? 1 : max( 1, min( (int) $max, $page ) );
 }
 
 /**
@@ -286,6 +446,78 @@ function turnkeydir_get_field( $data, $key, $default = '' ) {
 		return isset( $data[ $key ] ) && '' !== $data[ $key ] && null !== $data[ $key ] ? $data[ $key ] : $default;
 	}
 	return $default;
+}
+
+/**
+ * Address of a listing for display: the stored address, plus the wanted
+ * parts it doesn't end with yet. Many listings store the whole address
+ * ("315 Carrick Ave, Pittsburgh, PA 15210"), others only the street.
+ *
+ * @since 3.1.13
+ * @param object|array $listing Listing row (address, city, state, postal_code, country).
+ * @param string[]     $parts   Parts to show: city, state, postal_code, country.
+ * @return string Not escaped.
+ */
+function turnkeydir_full_address( $listing, $parts = array( 'city', 'state' ) ) {
+	return TURNKEYDIR_Address::full( $listing, $parts );
+}
+
+/**
+ * Only the street part of a listing's address, for structured data
+ * (streetAddress), where the city, state and postcode have their own fields.
+ *
+ * @since 3.1.13
+ * @param object|array $listing Listing row (address, city, state, postal_code, country).
+ * @return string Not escaped.
+ */
+function turnkeydir_street_address( $listing ) {
+	return TURNKEYDIR_Address::street( $listing );
+}
+
+/**
+ * The small line under a listing's highlights ("Family Owned", "Licensed"):
+ * they come from the business itself.
+ *
+ * @since 3.1.13
+ * @param int         $listing_id Listing id.
+ * @param object|null $business   Listing row.
+ * @return string Plain text, '' for no line. Not escaped.
+ */
+function turnkeydir_highlights_note( $listing_id, $business = null ) {
+	$site = trim( wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
+	$site = '' !== $site ? $site : (string) wp_parse_url( home_url(), PHP_URL_HOST );
+	/* translators: %s: name of the website */
+	$note = sprintf( __( 'Provided by the business. Not checked by %s.', 'turnkey-directories' ), $site );
+
+	/**
+	 * Filters the small line under the "Business Highlights" of a listing.
+	 *
+	 * @since 3.1.13
+	 * @param string      $note       Plain text. Return '' to show no line.
+	 * @param int         $listing_id Listing id.
+	 * @param object|null $business   Listing row.
+	 */
+	return trim( (string) apply_filters( 'turnkeydir_highlights_note', $note, (int) $listing_id, $business ) );
+}
+
+/**
+ * White or dark text for a button in the given colour. The owner's button
+ * runs from 90% to 70% of its colour, so the lighter end counts.
+ *
+ * @since 3.1.13
+ * @param int $r Red, 0-255.
+ * @param int $g Green, 0-255.
+ * @param int $b Blue, 0-255.
+ * @return string Hex colour.
+ */
+function turnkeydir_button_text_color( $r, $g, $b ) {
+	$light = 0;
+	foreach ( array( array( $r, 0.2126 ), array( $g, 0.7152 ), array( $b, 0.0722 ) ) as $part ) {
+		$value  = ( 0.7 * $part[0] + 0.3 * 255 ) / 255;
+		$light += $part[1] * ( $value <= 0.03928 ? $value / 12.92 : pow( ( $value + 0.055 ) / 1.055, 2.4 ) );
+	}
+	// Contrast with white (WCAG): at least 3 to 1.
+	return 1.05 / ( $light + 0.05 ) >= 3 ? '#ffffff' : '#1a1a1a';
 }
 
 /**

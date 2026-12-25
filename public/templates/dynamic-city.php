@@ -50,48 +50,23 @@ $city_db        = turnkeydir_route_value('city');
 $page_title = sprintf( __( 'Best %1$s in %2$s, %3$s - Local Directory', 'turnkey-directories' ), $category_clean, $city_clean, $state_clean );
 $meta_description = "Find top-rated " . strtolower($category_clean) . " in " . $city_clean . ", " . $state_clean . ". Compare local businesses with reviews, ratings, and contact information.";
 
-// Pagination and filters
-// SECURITY FIX: Enhanced input validation with length limits
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-$page = isset($_GET['page']) ? max(1, min(1000, intval($_GET['page']))) : 1; // Max 1000 pages
-$per_page = 10;
-$offset = ($page - 1) * $per_page;
+// Filters, number of listings and page number: read in
+// turnkeydir-template-functions.php, so that this page, its canonical address
+// and its title always agree. The page number is limited to the pages the
+// list really has before it is used in a query or a cache key.
+$city_filters  = turnkeydir_city_filters();
+$rating_filter = $city_filters['rating_filter'];
+$search_term   = $city_filters['search_term'];
+$sort_by       = $city_filters['sort_by'];
 
-// SECURITY FIX: Validate rating (0-5 range, max 1 decimal place)
-$rating_filter = 0;
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-if (isset($_GET['rating']) && is_numeric($_GET['rating'])) {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-    $rating = floatval($_GET['rating']);
-    if ($rating >= 0 && $rating <= 5) {
-        $rating_filter = round($rating, 1);
-    }
-}
-
-// SECURITY FIX: Validate search term with length limit (max 200 chars to prevent DoS)
-$search_term = '';
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-if (isset($_GET['search'])) {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-    $search_raw = sanitize_text_field( wp_unslash( $_GET['search'] ) );
-    $search_term = mb_substr($search_raw, 0, 200); // Limit to 200 characters
-}
-
-// SECURITY FIX: Validate sort_by against allowed values
-$allowed_sorts = array('sponsored', 'rating', 'reviews', 'name', 'newest', 'distance');
-$sort_by = 'sponsored';
-// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-if (isset($_GET['sort']) && in_array(sanitize_text_field( wp_unslash( $_GET['sort'] ) ), $allowed_sorts)) {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only request parameter; sanitized/validated at use; no state change.
-    $sort_by = sanitize_text_field( wp_unslash( $_GET['sort'] ) );
-}
+$per_page    = turnkeydir_list_per_page('city');
+$total_count = turnkeydir_list_total('city');
+$total_pages = (int) ceil($total_count / $per_page);
+$page        = turnkeydir_current_page($total_pages, 'city');
+$offset      = ($page - 1) * $per_page;
 
 // Get businesses for main listing
-$businesses = TURNKEYDIR_Dynamic_Routing::get_route_businesses($per_page, $offset, array(
-    'rating_filter' => $rating_filter,
-    'search_term' => $search_term,
-    'sort_by' => $sort_by
-));
+$businesses = TURNKEYDIR_Dynamic_Routing::get_route_businesses($per_page, $offset, $city_filters);
 
 // Get top rated businesses (separate query for showcase). 'top_rated' sorts
 // by rating only: the box says it is based on customer ratings, so paid
@@ -101,21 +76,15 @@ $top_rated_businesses = TURNKEYDIR_Dynamic_Routing::get_route_businesses(5, 0, a
     'rating_filter' => 4.0 // Only show 4+ star businesses in top rated
 ));
 
-$total_count = TURNKEYDIR_Dynamic_Routing::get_route_count(array(
-    'rating_filter' => $rating_filter,
-    'search_term' => $search_term
-));
-
-$total_pages = ceil($total_count / $per_page);
 $sponsored_count = count(array_filter($businesses, function($b) { return !empty($b->sponsored); }));
 
-// Calculate average rating from actual data
-$avg_rating = 0;
-if (!empty($businesses)) {
-    $ratings = array_map(function($b) { return floatval($b->rating ?? 0); }, $businesses);
-    $avg_rating = round(array_sum($ratings) / count($ratings), 1);
-}
-
+// City-wide statistics: every listing in the city, not the 10 on this page.
+// A search or star filter doesn't change them.
+$city_stats         = TURNKEYDIR_Dynamic_Routing::get_city_statistics($category, $state, $city);
+$city_total         = intval($city_stats['total_businesses'] ?? 0);
+$avg_rating         = round(floatval($city_stats['avg_rating'] ?? 0), 1); // listings without a rating don't count
+$total_reviews      = intval($city_stats['total_reviews'] ?? 0);
+$claimed_percentage = $city_total > 0 ? round((intval($city_stats['claimed_count'] ?? 0) / $city_total) * 100) : 0;
 
 // Get the dynamic colors for professional styling. get_option values are
 // admin-supplied but land in style attributes, so constrain each to a valid
@@ -411,7 +380,6 @@ if (!empty($businesses)) {
 
         $phone = trim($business->phone ?? '');
         $website = trim($business->site ?? '');
-        $address = trim($business->address ?? '');
         $city_name = trim($business->city ?? '');
         $state_name = trim($business->state ?? '');
         $rating = !empty($business->rating) ? floatval($business->rating) : null;
@@ -425,9 +393,11 @@ if (!empty($businesses)) {
         // Determine most specific business type
         $business_type = turnkeydir_get_specific_business_type($category_clean);
 
-        // Build structured address - only include if we have address data
-        $address_parts = array_filter([$address, $city_name, $state_name]);
-        $full_address = implode(', ', $address_parts);
+        // Build structured address - only include if we have address data.
+        // streetAddress is only the street, without the city and state the
+        // stored address often ends with.
+        $street_address = turnkeydir_street_address($business);
+        $full_address = turnkeydir_full_address($business);
 
         // schema.org openingHours ("Mo 08:00-17:00", one entry per range)
         // from the listing's stored working hours, in any stored format.
@@ -464,8 +434,8 @@ if (!empty($businesses)) {
             $turnkeydir_address = array(
                 '@type' => 'PostalAddress',
             );
-            if (!empty($address)) {
-                $turnkeydir_address['streetAddress'] = $address;
+            if (!empty($street_address)) {
+                $turnkeydir_address['streetAddress'] = $street_address;
             }
             if (!empty($city_name)) {
                 $turnkeydir_address['addressLocality'] = $city_name;
@@ -604,7 +574,7 @@ $turnkeydir_category_lower = strtolower($category_clean);
 
 $turnkeydir_faq_first_answer = (isset($avg_rating) && $avg_rating > 0)
     /* translators: 1: number of listings, 2: business category (lowercase), 3: city name, 4: state name, 5: average star rating, e.g. "4.5". */
-    ? sprintf( __( 'We list %1$d %2$s in %3$s, %4$s with an average rating of %5$s stars.', 'turnkey-directories' ), (int) $total_count, $turnkeydir_category_lower, $city_clean, $state_clean, number_format($avg_rating, 1) )
+    ? sprintf( __( 'We list %1$d %2$s in %3$s, %4$s with an average rating of %5$s stars.', 'turnkey-directories' ), $city_total, $turnkeydir_category_lower, $city_clean, $state_clean, number_format($avg_rating, 1) )
     /* translators: 1: number of listings, 2: business category (lowercase), 3: city name, 4: state name. */
     : sprintf( __( 'We list %1$d %2$s in %3$s, %4$s.', 'turnkey-directories' ), (int) $total_count, $turnkeydir_category_lower, $city_clean, $state_clean );
 
@@ -628,7 +598,7 @@ if (isset($avg_rating) && $avg_rating > 0) {
         'acceptedAnswer' => array(
             '@type' => 'Answer',
             /* translators: 1: business category (lowercase), 2: city name, 3: state name, 4: average star rating, e.g. "4.5". */
-            'text'  => sprintf( __( 'The average rating for %1$s in %2$s, %3$s is %4$s out of 5 stars across the listings shown.', 'turnkey-directories' ), $turnkeydir_category_lower, $city_clean, $state_clean, number_format($avg_rating, 1) ),
+            'text'  => sprintf( __( 'The average rating for %1$s in %2$s, %3$s is %4$s out of 5 stars.', 'turnkey-directories' ), $turnkeydir_category_lower, $city_clean, $state_clean, number_format($avg_rating, 1) ),
         ),
     );
 }
@@ -753,31 +723,18 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
                 </div>
                 <?php endif; ?>
                 
-                <?php
-                // Total reviews across the listings on this page — a lower
-                // bound for the location, hence the trailing "+".
-                $total_reviews = 0;
-                foreach ($businesses as $biz) {
-                    $total_reviews += intval($biz->reviews ?? 0);
-                }
-                ?>
                 <?php if ($total_reviews > 0): ?>
                 <div class="tkd-stat-item">
                     <i class="fas fa-comments tkd-stat-icon"></i>
                     <span class="tkd-stat-text">
-                        <span class="tkd-stat-number"><?php echo esc_html( number_format($total_reviews) ); ?>+</span>
+                        <span class="tkd-stat-number"><?php echo esc_html( number_format($total_reviews) ); ?></span>
                         <?php esc_html_e( 'Customer Reviews', 'turnkey-directories' ); ?>
 
                     </span>
                 </div>
                 <?php endif; ?>
 
-                <?php
-                // Share of the listings shown that were claimed by their
-                // owners (the `claimed` column); omitted when none are.
-                $claimed_count = count(array_filter($businesses, function($b) { return !empty($b->claimed); }));
-                $claimed_percentage = !empty($businesses) ? round(($claimed_count / count($businesses)) * 100) : 0;
-                ?>
+                <?php /* Share of the city's listings claimed by their owners; omitted when it rounds to 0%. */ ?>
                 <?php if ($claimed_percentage > 0): ?>
                 <div class="tkd-stat-item">
                     <i class="fas fa-circle-check tkd-stat-icon"></i>
@@ -974,7 +931,6 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
                     $reviews_count = intval($business->reviews ?? 0);
                     $phone = trim($business->phone ?? '');
                     $website = trim($business->site ?? '');
-                    $address = trim($business->address ?? '');
                     $city_name = trim($business->city ?? '');
                     $state_name = trim($business->state ?? '');
                     $is_sponsored = !empty($business->sponsored);
@@ -985,8 +941,7 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
                     if (empty($business_name)) continue;
                     
                     // Build full address
-                    $address_parts = array_filter([$address, $city_name, $state_name]);
-                    $full_address = implode(', ', $address_parts);
+                    $full_address = turnkeydir_full_address($business);
                     
                     // Category-level service labels — the same honest list for every
                     // card; these describe the niche, not this specific business.
@@ -1248,7 +1203,6 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
             $reviews_count = intval($business->reviews ?? 0);
             $phone = trim($business->phone ?? '');
             $website = trim($business->site ?? '');
-            $address = trim($business->address ?? '');
             $city_name = trim($business->city ?? '');
             $state_name = trim($business->state ?? '');
             $is_sponsored = !empty($business->sponsored);
@@ -1300,8 +1254,7 @@ echo '<script type="application/ld+json">' . wp_json_encode( $turnkeydir_place_s
             }
             
             // Build full address
-            $address_parts = array_filter([$address, $city_name, $state_name]);
-            $full_address = implode(', ', $address_parts);
+            $full_address = turnkeydir_full_address($business);
         ?>
         
         <?php /* Individual Business Listing */ ?>
